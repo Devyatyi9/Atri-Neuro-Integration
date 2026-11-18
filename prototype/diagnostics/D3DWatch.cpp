@@ -162,16 +162,38 @@ std::atomic<bool> g_FailNextLock(false);
 // True from a refused lock until the next one that succeeds.
 std::atomic<bool> g_Refusing(false);
 
-// Wall-clock time and private bytes, in the form the other logs use, so a line
-// here can be lined up with the game's own log.
+// The window the game made its device for, taken from its CreateDevice call.
+std::atomic<HWND> g_GameWindow(nullptr);
+
+// Where the player's attention is, which decides whether a device can be
+// trusted: whether the game's window is the foreground one or minimized, and
+// whether the input desktop is the one this process runs on (a locked session
+// or a secure prompt is another desktop).
+void DescribeAttention(char *out, size_t size) {
+	HWND const game = g_GameWindow.load(std::memory_order_relaxed);
+	HWND const front = GetForegroundWindow();
+	char const *focus = !front ? "none" : (front == game ? "game" : "other");
+	HDESK const input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
+	char const *desktop = input ? "input" : "away";
+	if (input) {
+		CloseDesktop(input);
+	}
+	sprintf_s(out, size, "foreground=%s%s desktop=%s", focus,
+	          (game && IsIconic(game)) ? " minimized" : "", desktop);
+}
+
+// Wall-clock time, private bytes and the state of the window, in the form the
+// other logs use, so a line here can be lined up with the game's own log.
 void Stamp(char *out, size_t size) {
 	SYSTEMTIME now = {};
 	GetLocalTime(&now);
 	PROCESS_MEMORY_COUNTERS counters = {};
 	K32GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters));
-	sprintf_s(out, size, "at %02d:%02d:%02d.%03d private=%zuMB", now.wHour,
+	char attention[64];
+	DescribeAttention(attention, sizeof(attention));
+	sprintf_s(out, size, "at %02d:%02d:%02d.%03d private=%zuMB %s", now.wHour,
 	          now.wMinute, now.wSecond, now.wMilliseconds,
-	          counters.PagefileUsage / (1024 * 1024));
+	          counters.PagefileUsage / (1024 * 1024), attention);
 }
 
 bool WatchGameDevice(IDirect3DDevice9 *game);
@@ -375,7 +397,7 @@ HRESULT STDMETHODCALLTYPE WatchedLockRect(IDirect3DTexture9 *texture,
 		g_Locked.fetch_add(1, std::memory_order_relaxed);
 		if (g_Refusing.load(std::memory_order_relaxed) &&
 		    g_Refusing.exchange(false)) {
-			char stamp[96];
+			char stamp[128];
 			Stamp(stamp, sizeof(stamp));
 			char line[224];
 			sprintf_s(line,
@@ -400,7 +422,7 @@ HRESULT STDMETHODCALLTYPE WatchedLockRect(IDirect3DTexture9 *texture,
 		texture->GetLevelDesc(level, &desc);
 		char where[128];
 		DescribeAddress(caller, where, sizeof(where));
-		char stamp[96];
+		char stamp[128];
 		Stamp(stamp, sizeof(stamp));
 		char line[448];
 		sprintf_s(line,
@@ -496,7 +518,7 @@ HRESULT STDMETHODCALLTYPE WatchedReset(IDirect3DDevice9 *device,
 	    (watched && watched->reset) ? watched->reset : g_OriginalReset;
 	long long const number =
 	    g_DeviceResets.fetch_add(1, std::memory_order_relaxed) + 1;
-	char stamp[96];
+	char stamp[128];
 	Stamp(stamp, sizeof(stamp));
 	char params[160];
 	DescribePresent(present, params, sizeof(params));
@@ -522,7 +544,10 @@ HRESULT STDMETHODCALLTYPE WatchedCreateDevice(IDirect3D9 *self,
                                               IDirect3DDevice9 **device) {
 	long long const number =
 	    g_DeviceCreations.fetch_add(1, std::memory_order_relaxed) + 1;
-	char stamp[96];
+	if (focus) {
+		g_GameWindow.store(focus, std::memory_order_relaxed);
+	}
+	char stamp[128];
 	Stamp(stamp, sizeof(stamp));
 	char params[160];
 	DescribePresent(present, params, sizeof(params));
@@ -671,7 +696,7 @@ void NoteGameDevice(IDirect3DTexture9 *texture) {
 		if (previous != nullptr) {
 			long long const changes =
 			    g_DeviceChanges.fetch_add(1, std::memory_order_relaxed) + 1;
-			char stamp[96];
+			char stamp[128];
 			Stamp(stamp, sizeof(stamp));
 			char line[320];
 			sprintf_s(
