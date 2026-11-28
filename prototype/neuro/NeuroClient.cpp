@@ -542,7 +542,8 @@ bool CreateSession() {
 	// times a second to check its outbound queue and sleeps again.
 	description.poll_ms = 10;
 	description.callback_log = NeuroLogCallback;
-	description.flags = NeuroSDK_ContextCreateFlags_None;
+	// Without it the SDK says nothing, not even why it dropped a message.
+	description.flags = NeuroSDK_ContextCreateFlags_ValidationLayers;
 	{
 		std::lock_guard<std::mutex> lock(g_ContextMutex);
 		neurosdk_error_e const error =
