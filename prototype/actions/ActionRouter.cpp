@@ -31,39 +31,21 @@ std::unordered_set<std::string> g_ActionIdSet;
 constexpr size_t kMaxRememberedActionIds = 256;
 
 // An action of Neuro's is being answered right now. The server takes one
-// action at a time and refuses a force while a result is still owed, so the
-// force below waits for this to clear.
+// action at a time and refuses a force while a result is still owed, so a force
+// waits for this to clear.
 std::atomic<bool> g_ActionInFlight(false);
 
-// A modal is on screen and its force has not gone out yet. Set from the screen
-// on every poll while the modal stands, not once when it appeared: a force that
-// could not go out on the tick it arrived has to be tried again, and the screen
-// is what says it is still wanted. Cleared when it is sent, and when any other
-// screen takes over.
-std::atomic<bool> g_DialogForcePending(false);
+// Counts changes of screen. A modal lasts from one change to the next.
+std::atomic<unsigned int> g_ScreenEpisode(1);
 
-// A force of ours the server has not worked through yet. It takes one at a
-// time and warns that a second while the first is in progress causes problems,
-// and there is no message to cancel one. The dialog closing is not enough to
-// call it done: a dialog dismissed by hand leaves the force sitting in the
-// server's queue, and piling a second one on top is exactly what the
-// specification warns against. Only the arrival of the forced action itself
-// clears this -- including a late one, answered with a failure because the
-// dialog is long gone, which is what drains the queue on the server side.
-std::atomic<bool> g_ForceOutstanding(false);
-
-// Whether the deferral above has already been reported for this wait.
-std::atomic<bool> g_ForceDeferredSaid(false);
-
-// Whether a force has already gone out for the modal now on screen.
+// The episode whose modal needs no force any more: one has gone out for it, or
+// it has been answered. One each, because the modal is still drawn for a moment
+// after the answer and a force sent then has nothing to ask.
 //
-// The modal is what says a force is wanted, but it says so for as long as it
-// stands -- including the moment after the answer, when the dialog is still
-// drawn and the earlier force has just been retired. Arming from the screen
-// alone sent a second force into that gap, and the server answered "Multiple
-// actions/force at once". So the screen decides that a force is due, and this
-// decides that it is due only once.
-std::atomic<bool> g_ForceSentHere(false);
+// A force does not carry over to the next episode. Leaving the screen
+// unregisters its actions and the server may drop the force with them, so
+// holding the next one back for an answer could hold it for good.
+std::atomic<unsigned int> g_ForcedEpisode(0);
 
 // Kind in the high half, payload in the low half. Sharing one half lets a
 // payload reach a kind constant, which registers the wrong screen entirely.
@@ -187,28 +169,14 @@ void HandleNeuroAction(std::string const &id,
 	if (!NeuroActionIsRegistered(name.c_str())) {
 		Log(("[Action] Unoffered: " + name + "\n").c_str());
 	}
-	// The force is retired when the answer has been carried out, not when it
-	// arrives: the server retires its own only once the action is complete, and
-	// clearing on arrival let a fast open-close-open send the next force while
-	// the server still held the first.
-	bool const answersForce = name == "answer_dialog" ||
-	                          name == "close_edit_menu" ||
-	                          name == "edit_comment" || name == "edit_copy" ||
-	                          name == "edit_move" || name == "edit_erase";
-	struct ForceGuard {
-		bool active;
-		~ForceGuard() {
-			// Only a successful answer retires it. A forced action that fails
-			// leaves the server's force standing -- the specification has it ask
-			// again -- so treating the failure as an answer let the next force go
-			// out while the server still held the first, which is what it
-			// reports as "Multiple actions/force at once".
-			if (active &&
-			    g_LastActionResultSucceeded.load(std::memory_order_acquire)) {
-				g_ForceOutstanding.store(false, std::memory_order_release);
-			}
-		}
-	} forceGuard{answersForce};
+	// Read before the handler runs: it may change the screen, and its answer
+	// settles the modal it was given to, not whatever comes after.
+	unsigned int const episode = g_ScreenEpisode.load(std::memory_order_acquire);
+	bool const answersModal =
+	    (name == "answer_dialog" || name == "close_edit_menu" ||
+	     name == "edit_comment" || name == "edit_copy" || name == "edit_move" ||
+	     name == "edit_erase" || name == "confirm_language") &&
+	    NeuroActionIsRegistered(name.c_str());
 	// Cleared before the handler runs so a handler that answers nothing at all
 	// cannot be read as a success left over from the previous action.
 	g_LastActionResultSucceeded.store(false, std::memory_order_release);
@@ -217,10 +185,18 @@ void HandleNeuroAction(std::string const &id,
 	// in which a result is owed. The refresh reads it to hold back a force.
 	g_ActionInFlight.store(true, std::memory_order_release);
 	struct InFlightGuard {
+		bool answersModal;
+		unsigned int episode;
 		~InFlightGuard() {
+			// A failed answer leaves the modal wanting its force. Settled before
+			// the flag clears, so the refresh cannot slip one in between.
+			if (answersModal &&
+			    g_LastActionResultSucceeded.load(std::memory_order_acquire)) {
+				g_ForcedEpisode.store(episode, std::memory_order_release);
+			}
 			g_ActionInFlight.store(false, std::memory_order_release);
 		}
-	} guard;
+	} guard{answersModal, episode};
 
 	// Every action belongs to the screen that offers it, and each module answers
 	// for its own names. An action nobody claims is answered here rather than
@@ -314,19 +290,6 @@ void SyncCapabilities(int kind, int payload = 0) {
 		ScreenNotebook::NoteJumpAsked(ScreenMenu::DialogAsksForJump());
 	} else if (previousKind == kCapabilityStateDialog) {
 		ScreenNotebook::NoteJumpDialogClosed();
-	}
-	bool const modal =
-	    kind == kCapabilityStateDialog || kind == kCapabilityStateEditMenu;
-	g_DialogForcePending.store(modal, std::memory_order_release);
-	// The modal that was forced is gone, so the next one is a new episode and
-	// deserves its own force. Leaving this set would silence every modal for the
-	// rest of the session.
-	//
-	// The language screen counts as a modal here but is not armed above: its
-	// force waits for its notice to land, so the arming happens where that is
-	// known. Clearing, though, has to cover it like any other.
-	if (!modal && kind != kCapabilityStateLanguageSelect) {
-		g_ForceSentHere.store(false, std::memory_order_release);
 	}
 	// A slot list waiting to be announced describes a screen that is gone once
 	// we are somewhere else. The edit menu is not somewhere else -- it stands
@@ -457,6 +420,11 @@ void SyncCapabilities(int kind, int payload = 0) {
 	if (NeuroIsReady()) {
 		g_AnnouncedKind.store(kind, std::memory_order_release);
 	}
+	// After the registration: an action arriving in between is then counted
+	// against the screen being left.
+	if (previousKind != kind) {
+		g_ScreenEpisode.fetch_add(1, std::memory_order_acq_rel);
+	}
 	g_SyncedCapabilityState.store(key, std::memory_order_release);
 }
 
@@ -465,26 +433,18 @@ void SyncCapabilities(int kind, int payload = 0) {
 // Everything we hold that belongs to one server rather than to the game.
 //
 // A reconnect brings a server that never saw any of it: not the set we sent,
-// not the force it still owes us, not the ids it handed out. Left standing,
-// `g_ForceOutstanding` is the worst of them -- only a successful answer to a
-// forced action clears it, so a drop while a force was unanswered leaves every
-// later force refused by our own check for the rest of the session, and from
-// outside that looks like Neuro ignoring dialogs.
+// not the force we asked for, not the ids it handed out.
 //
 // Clearing the synced capability state is what makes the next refresh treat the
-// screen as new, re-register the set and arm whatever force it deserves.
+// screen as new, re-register the set and force whatever modal is up.
 void ForgetSession() {
 	g_SyncedCapabilityState.store(kCapabilityStateUnknown,
 	                              std::memory_order_release);
 	// The two notices are deliberately not reset here. What she was told
 	// survives a disconnect -- "Context survives disconnects: what you told her
 	// before is still known to her when you come back" -- so re-sending them on
-	// every reconnect would say the same thing twice. The forces below are the
-	// opposite: the new server never saw them, so they have to go again.
-	g_DialogForcePending.store(false, std::memory_order_release);
-	g_ForceOutstanding.store(false, std::memory_order_release);
-	g_ForceDeferredSaid.store(false, std::memory_order_release);
-	g_ForceSentHere.store(false, std::memory_order_release);
+	// every reconnect would say the same thing twice. A force is the opposite:
+	// the new server never saw it, so it has to go again.
 	g_ActionInFlight.store(false, std::memory_order_release);
 	std::lock_guard<std::mutex> lock(g_ActionIdsMutex);
 	g_ActionIds.clear();
@@ -574,40 +534,22 @@ void SyncScreenByControls(bool stateChanged) {
 	}
 }
 
-// A tick after the set changed, not in the same breath. What raises a modal --
-// a confirmation, or the per-slot edit menu -- is usually an action of Neuro's
-// own, and the server refuses a force while that action's result is still owed;
-// deferring puts the force behind the result without having to guess at thread
-// timing.
+// Called on every poll while a modal stands, and sends its force once. What
+// raises a modal -- a confirmation, or the per-slot edit menu -- is usually an
+// action of Neuro's own, and the server refuses a force while that action's
+// result is still owed, so the first calls may have to wait.
 template <typename Send>
-void TryIssuePendingForce(char const *what, Send send) {
-	if (!g_DialogForcePending.load(std::memory_order_acquire)) {
-		return;
-	}
-	if (g_ForceOutstanding.load(std::memory_order_acquire)) {
-		// Kept pending rather than dropped. The modal is still on screen, so it
-		// still deserves a force; what stands in the way is the earlier one, and
-		// that can clear at any moment. Dropping it here meant the dialog went
-		// unforced for as long as it stood, and only a reconnect ever put that
-		// right.
-		//
-		// Said once per episode: this runs five times a second, and the same
-		// line at that rate buries everything around it.
-		if (!g_ForceDeferredSaid.exchange(true, std::memory_order_acq_rel)) {
-			Log("[Action] Not forced yet: an earlier force is still unanswered\n");
-		}
-		return;
-	}
-	g_ForceDeferredSaid.store(false, std::memory_order_release);
+void ForceModalOnce(char const *what, Send send) {
+	// Asked first: an action that has just finished has settled its modal by the
+	// time the flag reads clear.
 	if (g_ActionInFlight.load(std::memory_order_acquire)) {
 		return;
 	}
-	g_DialogForcePending.store(false, std::memory_order_release);
-	g_ForceOutstanding.store(true, std::memory_order_release);
-	g_ForceSentHere.store(true, std::memory_order_release);
-	// Logged because the refusal below already was, and only one of the two
-	// being visible made a force that went out look like one that never did --
-	// which is exactly the question a reconnect raises.
+	unsigned int const episode = g_ScreenEpisode.load(std::memory_order_acquire);
+	if (g_ForcedEpisode.load(std::memory_order_acquire) == episode) {
+		return;
+	}
+	g_ForcedEpisode.store(episode, std::memory_order_release);
 	Log((std::string("[Action] Forced: ") + what + "\n").c_str());
 	send();
 }
@@ -620,11 +562,7 @@ void ForceLanguageOnceNoticed() {
 	if (!ScreenMenu::TrySendLanguageNotice()) {
 		return;
 	}
-	if (!g_ForceSentHere.load(std::memory_order_acquire)) {
-		g_DialogForcePending.store(true, std::memory_order_release);
-	}
-	TryIssuePendingForce("language",
-	                     []() { ScreenMenu::ForceLanguageConfirm(); });
+	ForceModalOnce("language", []() { ScreenMenu::ForceLanguageConfirm(); });
 }
 
 void RefreshPrototypeActionState() {
@@ -669,14 +607,7 @@ void RefreshPrototypeActionState() {
 
 	if (screen.dialogVisible) {
 		SyncCapabilities(kCapabilityStateDialog);
-		// Armed from the screen, not from the moment it appeared: a dialog that
-		// is still up still wants an answer, and a force that could not go out
-		// on the tick it arrived would otherwise never be tried again. Once one
-		// has gone out for this dialog, no more are armed for it.
-		if (!g_ForceSentHere.load(std::memory_order_acquire)) {
-			g_DialogForcePending.store(true, std::memory_order_release);
-		}
-		TryIssuePendingForce("dialog", []() { ScreenMenu::ForceDialogAnswer(); });
+		ForceModalOnce("dialog", []() { ScreenMenu::ForceDialogAnswer(); });
 		return;
 	}
 
@@ -742,10 +673,7 @@ void RefreshPrototypeActionState() {
 		ScreenSlots::ReadPayload(screen, payload);
 		if (ScreenSlots::PayloadHasEditMenu(payload)) {
 			SyncCapabilities(kCapabilityStateEditMenu, payload);
-			if (!g_ForceSentHere.load(std::memory_order_acquire)) {
-				g_DialogForcePending.store(true, std::memory_order_release);
-			}
-			TryIssuePendingForce("edit menu", [payload]() {
+			ForceModalOnce("edit menu", [payload]() {
 				ScreenSlots::ForceEditMenuChoice(payload);
 			});
 		} else {

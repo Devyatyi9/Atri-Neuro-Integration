@@ -495,6 +495,14 @@ void HandleOpenEditMenuAction(std::string const &id, std::string const &data) {
 	                      ("Opened the edit menu for " + label + ".").c_str());
 }
 
+// A success, because a forced action that fails is asked for again, and no
+// retry can reach a menu that is gone.
+void AnswerEditMenuGone(std::string const &id) {
+	NeuroSendActionResult(
+	    id.c_str(), true,
+	    "The edit menu is already closed, so nothing was done.");
+}
+
 constexpr int kEditCommentLimit = 120;
 
 void HandleEditCommentAction(std::string const &id, std::string const &data) {
@@ -528,8 +536,7 @@ void HandleEditCommentAction(std::string const &id, std::string const &data) {
 	int shown = 0;
 	int items = 0;
 	if (!ProbeEditMenuItems(shown, items, "edit_comment items")) {
-		NeuroSendActionResult(id.c_str(), false,
-		                      "The edit menu is no longer open.");
+		AnswerEditMenuGone(id);
 		return;
 	}
 	if ((items & 1) == 0) {
@@ -558,8 +565,11 @@ void HandleEditCommentAction(std::string const &id, std::string const &data) {
 	// The menu is dismissed the way cancelling dismisses it, because the entry
 	// itself is not pressed.
 	if (!DispatchCloseEditMenu("edit_comment close")) {
-		NeuroSendActionResult(id.c_str(), false,
-		                      "The edit menu is no longer open.");
+		if (!ProbeEditMenuItems(shown, items, "edit_comment gone")) {
+			AnswerEditMenuGone(id);
+			return;
+		}
+		AnswerPress(id, false, "", "The edit menu did not close.");
 		return;
 	}
 	// Waited out by asking, not by sleeping: the menu is gone when its entries
@@ -574,14 +584,18 @@ void HandleEditCommentAction(std::string const &id, std::string const &data) {
 		    kPageChangeSettleMs);
 	}
 
+	// The menu is closed by now, so these failures are reported as successes:
+	// a forced action that fails is asked for again, with nothing left to take
+	// it.
 	if (ProbeCommentWindowOpen("edit_comment window")) {
 		NeuroSendActionResult(
-		    id.c_str(), false,
-		    "The game's own comment window is open; it has to be closed first.");
+		    id.c_str(), true,
+		    "The comment was not written: the game's own comment window is open "
+		    "and has to be closed first.");
 		return;
 	}
 	if (!DispatchSetComment(position, text, "edit_comment set")) {
-		NeuroSendActionResult(id.c_str(), false,
+		NeuroSendActionResult(id.c_str(), true,
 		                      LastPressWasBusy()
 		                          ? kPressStillRunning
 		                          : "The comment could not be written.");
@@ -596,8 +610,7 @@ void HandleEditMenuItemAction(std::string const &id, int item) {
 	int shown = 0;
 	int items = 0;
 	if (!ProbeEditMenuItems(shown, items, "edit menu items")) {
-		NeuroSendActionResult(id.c_str(), false,
-		                      "The edit menu is no longer open.");
+		AnswerEditMenuGone(id);
 		return;
 	}
 	if ((items & (1 << item)) == 0) {
@@ -612,14 +625,23 @@ void HandleEditMenuItemAction(std::string const &id, int item) {
 	}
 	bool const ok =
 	    DispatchEditMenuItem(kEditItemControls[item], "edit menu dispatch");
+	if (!ok && !ProbeEditMenuItems(shown, items, "edit menu gone")) {
+		AnswerEditMenuGone(id);
+		return;
+	}
 	AnswerPress(id, ok, "Chose it from the edit menu.",
 	            "That entry of the edit menu did not respond.");
 }
 
 void HandleCloseEditMenuAction(std::string const &id) {
 	bool const ok = DispatchCloseEditMenu("close_edit_menu dispatch");
-	AnswerPress(id, ok, "Closed the edit menu.",
-	            "The edit menu is no longer open.");
+	int shown = 0;
+	int items = 0;
+	if (!ok && !ProbeEditMenuItems(shown, items, "close_edit_menu gone")) {
+		AnswerEditMenuGone(id);
+		return;
+	}
+	AnswerPress(id, ok, "Closed the edit menu.", "The edit menu did not close.");
 }
 
 int ParseSaveTab(std::string const &data) {

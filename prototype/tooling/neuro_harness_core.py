@@ -114,6 +114,7 @@ class Harness:
             if data.get("success"):
                 self._forced_names = None
             self._forced_action_id = None
+            self._drop_dead_force()
         sent_at = self._pending_actions.pop(action_id, None)
         if sent_at is None:
             self._protocol_notes.append(
@@ -154,6 +155,7 @@ class Harness:
                         f"unregister of already-inactive action: {name}")
                 else:
                     existing["active"] = False
+            self._drop_dead_force()
         elif command == "actions/force":
             # The server handles one thing at a time: it refuses a force while
             # an action result is still owed, and it handles one force at a
@@ -174,6 +176,14 @@ class Harness:
                     self._protocol_notes.append(
                         f"actions/force names an action that is not "
                         f"registered: {name}")
+
+    def _drop_dead_force(self) -> None:
+        """Drop a waiting force that has no registered action left, as gary does."""
+        if self._forced_names is None or self._forced_action_id is not None:
+            return
+        if not any(self._actions.get(name, {}).get("active")
+                   for name in self._forced_names):
+            self._forced_names = None
 
     def actions(self) -> dict[str, Any]:
         """Current server-side view: which actions the game could actually call."""

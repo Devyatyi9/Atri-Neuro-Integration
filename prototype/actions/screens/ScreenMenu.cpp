@@ -257,10 +257,17 @@ void HandleConfirmLanguageAction(std::string const &id,
 	bool const ok = ProbeLanguageScreen("confirm_language screen") &&
 	                ProbeScreenButtonReady("back", "confirm_language button") &&
 	                DispatchScreenButton("back", "confirm_language dispatch");
+	// A success for the same reason as with a dialog already closed.
+	if (!ok && !ProbeLanguageScreen("confirm_language gone")) {
+		NeuroSendActionResult(
+		    id.c_str(), true,
+		    "The language screen is already gone; there is nothing to confirm.");
+		return;
+	}
 	AnswerPress(id, ok,
 	            "Language confirmed. The game is going on to the title "
 	            "screen.",
-	            "The language screen is no longer up.");
+	            "The language screen did not answer.");
 }
 
 }  // namespace
