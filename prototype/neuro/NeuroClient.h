@@ -42,6 +42,15 @@ std::string NeuroCharacterId();
 bool NeuroIsReady();
 
 bool NeuroSendContext(char const *message, bool silent);
+// A line of the game starting to be spoken, ordered with the context. Any line
+// still open is ended first. Empty text is left out of the message; without
+// expectReply Neuro is not prompted to answer once the dialogue goes quiet.
+bool NeuroSendSpeechStarted(char const *speaker,
+                            char const *text,
+                            int durationMs,
+                            bool expectReply);
+// Ends the open line, if there is one.
+void NeuroSendSpeechEnded();
 
 // Replaces the entire registered action set and queues one ordered snapshot:
 // removed names are unregistered first, then the full new set is registered.

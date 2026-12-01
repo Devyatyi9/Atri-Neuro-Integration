@@ -98,6 +98,29 @@ kag.voices[0].open = function(n) { global.kag.voices[0].storage = n; };
 kag.voices[0].totalTime = 3400;
 kag.voices[0].play = function() { global.__stubCalls.add("voice:play"); };
 kag.voicePlayingRatio = 0;
+
+// The engine's voice callbacks, wrapped by the context hooks, and the plugin
+// bindings those wrappers report to.
+kag.onVoiceStart = function(id, type, loop) {
+	global.__stubCalls.add("voiceStart:" + id);
+	return "orig-start";
+};
+kag.onVoiceStop = function(id, type, loop) {
+	global.__stubCalls.add("voiceStop:" + id);
+	return "orig-stop";
+};
+global.__stubSpeech = [];
+
+// The scene player, which names the line on screen and keeps what was said.
+kag.kagPlugins[0].player = %[
+	curSceneName: "b999.ks*start",
+	curTextId: 3,
+	getHistoryCount: function() { return 2; },
+	getHistoryData: function(i) {
+		if (i == 1) return %[ voice: [ %[ voice: "ATR_b999_001" ] ] ];
+		return %[];
+	}
+];
 kag.voicevolume = 100;
 kag.voiceenable = 1;
 kag.sevolume = 80;
@@ -235,7 +258,11 @@ System.getTickCount = function() { return 1000; };
 // from any process the plugin failed to load into.
 global.Neuro = %[
     execFile: function(path, mode) { return ""; },
-    sendContextFromTJS: function(data) { }
+    sendContextFromTJS: function(data) { },
+    voiceStopped: function() { global.__stubSpeech.add("stopped"); },
+    voiceReplayed: function(ms, name, text) {
+        global.__stubSpeech.add("replayed|" + ms + "|" + name + "|" + text);
+    }
 ];
 
 // Assertion helper for the checks files. Throwing is how a check fails: tjsbox

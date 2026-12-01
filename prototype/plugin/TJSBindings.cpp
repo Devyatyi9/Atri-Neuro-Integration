@@ -437,23 +437,75 @@ NeuroSendContextFromTJS(tTJSVariant *result,
 	LogTagFile(utf8Output.c_str());
 	ScreenNotebook::NoteMonitorOutput(utf8Output);
 
-	ContextPayload payload = BuildContextPayload(utf8Output);
+	// Kept for the whole run: what she was told survives a reconnect.
+	static ToldLines told;
+	std::vector<ContextPayload> payloads =
+	    BuildContextPayloads(utf8Output, told, GetPluginConfig().SpeechMessages);
 	// Sound first: the scenario starts it before the line it belongs to.
 	if (GetPluginConfig().AudioContext &&
 	    g_AudioTableLoaded.load(std::memory_order_acquire)) {
 		std::string const heard = g_AudioContext.Describe(utf8Output);
 		if (!heard.empty()) {
-			payload.message =
-			    payload.message.empty() ? heard : heard + "\n" + payload.message;
+			if (payloads.empty() || payloads.front().spoken) {
+				ContextPayload sound;
+				sound.message = heard;
+				payloads.insert(payloads.begin(), sound);
+			} else {
+				payloads.front().message = heard + "\n" + payloads.front().message;
+			}
 		}
 	}
-	if (!payload.Empty()) {
-		NeuroSendContext(payload.message.c_str(), payload.silent);
+	for (ContextPayload const &payload : payloads) {
+		if (payload.spoken) {
+			NeuroSendSpeechStarted(payload.speaker.c_str(), payload.message.c_str(),
+			                       payload.durationMs, true);
+		} else {
+			NeuroSendContext(payload.message.c_str(), payload.silent);
+		}
 	}
 
 	if (result) {
 		*result = (tTVInteger)1;
 	}
+	return TJS_S_OK;
+}
+
+// Called by the voice hooks: nothing is sounding on the voice buffers.
+static tjs_error TJS_INTF_METHOD NeuroVoiceStopped(tTJSVariant *result,
+                                                   tjs_int numparams,
+                                                   tTJSVariant **param,
+                                                   iTJSDispatch2 *objthis) {
+	NeuroSendSpeechEnded();
+	return TJS_S_OK;
+}
+
+// Called by the voice hooks for a line played again: its length, then the name
+// and the words, both empty when the history no longer holds the line.
+static tjs_error TJS_INTF_METHOD NeuroVoiceReplayed(tTJSVariant *result,
+                                                    tjs_int numparams,
+                                                    tTJSVariant **param,
+                                                    iTJSDispatch2 *objthis) {
+	if (numparams < 3 || !param) {
+		return TJS_E_BADPARAMCOUNT;
+	}
+	if (!GetPluginConfig().SpeechMessages) {
+		return TJS_S_OK;
+	}
+	tTVInteger const length = *param[0];
+	std::string name;
+	std::string text;
+	ttstr const wideName = *param[1];
+	ttstr const wideText = *param[2];
+	if (!Utf16ToUtf8(wideName.c_str(), wideName.GetLen(), name) ||
+	    !Utf16ToUtf8(wideText.c_str(), wideText.GetLen(), text)) {
+		return TJS_S_OK;
+	}
+	ContextPayload const line =
+	    DescribeSpokenLine(text.empty() ? "A replayed voice line" : name, text,
+	                       static_cast<int>(length));
+	// Heard before, so nothing here asks for a reaction.
+	NeuroSendSpeechStarted(line.speaker.c_str(), line.message.c_str(),
+	                       line.durationMs, false);
 	return TJS_S_OK;
 }
 
@@ -1103,6 +1155,8 @@ static tjs_error TJS_INTF_METHOD NeuroStubProbe(tTJSVariant *result,
 
 NCB_ATTACH_FUNCTION(stubProbe, Neuro, NeuroStubProbe);
 NCB_ATTACH_FUNCTION(sendContextFromTJS, Neuro, NeuroSendContextFromTJS);
+NCB_ATTACH_FUNCTION(voiceStopped, Neuro, NeuroVoiceStopped);
+NCB_ATTACH_FUNCTION(voiceReplayed, Neuro, NeuroVoiceReplayed);
 NCB_ATTACH_FUNCTION(dump, Neuro, NeuroDump);
 NCB_ATTACH_FUNCTION(getCurrentContext, Neuro, NeuroGetCurrentContext);
 NCB_ATTACH_FUNCTION(buildVoiceMap, Neuro, NeuroBuildVoiceMap);

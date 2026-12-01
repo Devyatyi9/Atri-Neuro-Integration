@@ -100,6 +100,10 @@ wchar_t const *const kDefaultConfigText =
     L"Takes effect at the next start.\n"
     L"d3d_watch = on\n"
     L"\n"
+    L"; Send voiced lines as speech, so that Neuro does not talk over them. "
+    L"Off sends them as context.\n"
+    L"speech_messages = on\n"
+    L"\n"
     L"; Tell Neuro what she would hear: music and sound effects, worded by "
     L"neuro-assets\\audio_context.tsv.\n"
     L"audio_context = on\n"
@@ -282,6 +286,10 @@ void ApplySetting(PluginConfig &config,
 		ReadSwitch(value, config.D3DWatch);
 		return;
 	}
+	if (key == L"speech_messages") {
+		ReadSwitch(value, config.SpeechMessages);
+		return;
+	}
 	if (key == L"audio_context") {
 		ReadSwitch(value, config.AudioContext);
 		return;
@@ -439,6 +447,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.NotebookStoryGate = true;
 	config.TitleOverlay = true;
 	config.D3DWatch = true;
+	config.SpeechMessages = true;
 	config.AudioContext = true;
 	config.AudioContextMusic = true;
 	config.AudioContextSounds = true;

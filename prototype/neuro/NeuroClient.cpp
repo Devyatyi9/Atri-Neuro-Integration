@@ -48,12 +48,24 @@ std::mutex g_ActionsMutex;
 // caller's thread. The poll thread reacquires g_ContextMutex every poll_ms in a
 // tight loop, and std::mutex is not fair on Windows, so a caller that blocks on
 // it can starve indefinitely.
+// The game's dialogue sent as speech travels in the same queue, so that it
+// keeps its place among the context.
 struct OutboundContext {
+	neurosdk_message_kind_e kind = NeuroSDK_MessageKind_Context;
 	std::string message;
-	bool silent;
+	bool silent = true;
+	// Speech only.
+	std::string id;
+	std::string speaker;
+	int durationMs = 0;
+	bool expectReply = false;
 };
 constexpr size_t kMaxQueuedContext = 64;
+constexpr int kMaxSpeechDurationMs = 600000;
 std::vector<OutboundContext> g_OutboundContext;
+// The spoken line not yet ended. Guarded, like the queue, by the mutex below.
+std::string g_OpenSpeechId;
+unsigned int g_SpeechCount = 0;
 std::mutex g_OutboundContextMutex;
 
 // All protocol messages (action results, force actions, register/unregister)
@@ -249,6 +261,26 @@ void RequeueUnsent(std::vector<OutboundMessage> &pending, std::size_t from) {
 	Log(line);
 }
 
+// Both of these are called with g_OutboundContextMutex held.
+void QueueContextEntry(OutboundContext entry) {
+	if (g_OutboundContext.size() >= kMaxQueuedContext) {
+		// Prefer the newest context: an unbounded backlog would only replay
+		// stale scene descriptions once the connection recovers.
+		g_OutboundContext.erase(g_OutboundContext.begin());
+	}
+	g_OutboundContext.push_back(std::move(entry));
+}
+
+void QueueSpeechEnd() {
+	if (g_OpenSpeechId.empty()) {
+		return;
+	}
+	OutboundContext entry;
+	entry.kind = NeuroSDK_MessageKind_SpeechEnded;
+	entry.id.swap(g_OpenSpeechId);
+	QueueContextEntry(std::move(entry));
+}
+
 // Runs on the poll thread, which owns the SDK context.
 void FlushOutboundContext() {
 	std::vector<OutboundContext> pending;
@@ -259,9 +291,23 @@ void FlushOutboundContext() {
 	for (std::size_t index = 0; index < pending.size(); ++index) {
 		OutboundContext const &entry = pending[index];
 		neurosdk_message_t message = {};
-		message.kind = NeuroSDK_MessageKind_Context;
-		message.value.context.message = const_cast<char *>(entry.message.c_str());
-		message.value.context.silent = entry.silent;
+		message.kind = entry.kind;
+		if (entry.kind == NeuroSDK_MessageKind_SpeechStarted) {
+			neurosdk_message_speech_started_t &line = message.value.speech_started;
+			line.id = const_cast<char *>(entry.id.c_str());
+			line.speaker = const_cast<char *>(entry.speaker.c_str());
+			line.text = entry.message.empty()
+			                ? nullptr
+			                : const_cast<char *>(entry.message.c_str());
+			line.expected_duration_ms = entry.durationMs;
+			line.reply = entry.expectReply ? NeuroSDK_SpeechReply_Maybe
+			                               : NeuroSDK_SpeechReply_Never;
+		} else if (entry.kind == NeuroSDK_MessageKind_SpeechEnded) {
+			message.value.speech_ended.id = const_cast<char *>(entry.id.c_str());
+		} else {
+			message.value.context.message = const_cast<char *>(entry.message.c_str());
+			message.value.context.silent = entry.silent;
+		}
 		neurosdk_error_e const error = SendMessage(&message);
 		if (error != NeuroSDK_None) {
 			LogError("Send context failed", error);
@@ -458,6 +504,19 @@ neurosdk_error_e ProcessMessages(neurosdk_message_t *messages, int count) {
 					        .c_str());
 					break;
 				}
+				case NeuroSDK_MessageKind_SpeechFinished: {
+					neurosdk_message_speech_finished_t const &speech =
+					    message->value.speech_finished;
+					if (speech.is_final) {
+						Log((std::string("[Neuro] Speech finished") +
+						     (speech.cancelled ? ", cancelled" : "") +
+						     (speech.reason ? ": " + std::string(speech.reason)
+						                    : std::string()) +
+						     "\n")
+						        .c_str());
+					}
+					break;
+				}
 				default:
 					break;
 			}
@@ -491,6 +550,24 @@ void ClearOutboundQueues() {
 	std::size_t unanswered = 0;
 	{
 		std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+		// A line that waited out a dropped link is no longer being spoken, and
+		// the server ends the open ones itself: what remains is what was said.
+		std::vector<OutboundContext> remembered;
+		for (OutboundContext &entry : g_OutboundContext) {
+			if (entry.kind == NeuroSDK_MessageKind_SpeechStarted) {
+				if (entry.message.empty()) {
+					continue;
+				}
+				entry.kind = NeuroSDK_MessageKind_Context;
+				entry.message = entry.speaker + ": " + entry.message;
+				entry.silent = true;
+			} else if (entry.kind == NeuroSDK_MessageKind_SpeechEnded) {
+				continue;
+			}
+			remembered.push_back(std::move(entry));
+		}
+		g_OutboundContext.swap(remembered);
+		g_OpenSpeechId.clear();
 		kept = g_OutboundContext.size();
 	}
 	{
@@ -765,14 +842,42 @@ bool NeuroSendContext(char const *message, bool silent) {
 	// Queue only; the poll thread does the actual send. Callers are game-thread
 	// or polling-loop code that must never block on the SDK context mutex, so
 	// this returns immediately and reports "accepted", not "delivered".
+	OutboundContext entry;
+	entry.message = message;
+	entry.silent = silent;
 	std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
-	if (g_OutboundContext.size() >= kMaxQueuedContext) {
-		// Prefer the newest context: an unbounded backlog would only replay
-		// stale scene descriptions once the connection recovers.
-		g_OutboundContext.erase(g_OutboundContext.begin());
-	}
-	g_OutboundContext.push_back({message, silent});
+	QueueContextEntry(std::move(entry));
 	return true;
+}
+
+bool NeuroSendSpeechStarted(char const *speaker,
+                            char const *text,
+                            int durationMs,
+                            bool expectReply) {
+	if (!speaker || !text || !NeuroIsReady()) {
+		return false;
+	}
+	OutboundContext entry;
+	entry.kind = NeuroSDK_MessageKind_SpeechStarted;
+	entry.speaker = speaker;
+	entry.message = text;
+	entry.durationMs = durationMs < 0                      ? 0
+	                   : durationMs > kMaxSpeechDurationMs ? kMaxSpeechDurationMs
+	                                                       : durationMs;
+	entry.expectReply = expectReply;
+	std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+	QueueSpeechEnd();
+	// The tick keeps ids apart between runs of the game, the count within one.
+	g_OpenSpeechId = "line-" + std::to_string(GetTickCount64()) + "-" +
+	                 std::to_string(++g_SpeechCount);
+	entry.id = g_OpenSpeechId;
+	QueueContextEntry(std::move(entry));
+	return true;
+}
+
+void NeuroSendSpeechEnded() {
+	std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+	QueueSpeechEnd();
 }
 
 bool NeuroSetRegisteredActions(NeuroRegisteredAction const *actions,

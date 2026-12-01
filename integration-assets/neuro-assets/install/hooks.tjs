@@ -35,6 +35,68 @@
 		return clean;
 	} incontextof global;
 
+	// Which line is on screen, the same however the story reached it: the scene
+	// and the number of the text within it. Empty when the scene player cannot
+	// say.
+	global.__cm_lineKey = function() {
+		try {
+			var player = kag.kagPlugins[0].player;
+			if (player.curSceneName === void || player.curTextId === void) return "";
+			return "" + player.curSceneName + "#" + player.curTextId;
+		} catch (e) {}
+		return "";
+	} incontextof global;
+
+	// The length of what is sounding on the voice buffers, 0 when none is.
+	global.__cm_voiceMs = function() {
+		var length = 0;
+		try {
+			for (var i = 0; i < kag.voices.count; i++) {
+				var buffer = kag.voices[i];
+				if (buffer.status != "play") continue;
+				// At least 1, so that a buffer still loading counts as sounding.
+				var total = +buffer.totalTime;
+				if (total < 1) total = 1;
+				if (total > length) length = total;
+			}
+		} catch (e) {}
+		return length;
+	} incontextof global;
+
+	// A voice that starts outside the processing of a tag is a line played again:
+	// from the quick menu, the backlog or the voice collection. The words are
+	// looked up in the scene player's history, which holds what was said under
+	// the same file name. Read through the saved getLangInfo, because the wrapper
+	// takes whatever passes through it for the line on screen.
+	global.__cm_reportReplay = function(channel) {
+		var state = "" + SystemHook.currentState;
+		if (state != "game" && state != "backlog" && state != "voice"
+				&& state != "save" && state != "load") return;
+		var buffer = kag.voices[+channel];
+		var file = ("" + buffer.storage).toLowerCase();
+		var dot = file.indexOf(".");
+		if (dot >= 0) file = file.substr(0, dot);
+		var name = "";
+		var said = "";
+		try {
+			var player = kag.kagPlugins[0].player;
+			var count = player.getHistoryCount();
+			for (var i = count - 1; i >= 0 && said == ""; i--) {
+				var entry = player.getHistoryData(i);
+				if (typeof entry.voice != "Object") continue;
+				for (var j = 0; j < entry.voice.count; j++) {
+					if (("" + entry.voice[j].voice).toLowerCase() != file) continue;
+					var language = kag.languageType;
+					name = "" + global.__cm_origGetLangInfo(entry, "disp", language);
+					said = global.__cm_cleanText(
+							global.__cm_origGetLangInfo(entry, "text", language));
+					break;
+				}
+			}
+		} catch (e) {}
+		global.Neuro.voiceReplayed(global.__cm_voiceMs(), name, said);
+	} incontextof global;
+
 	global.__cm_ensureHooks = function() {
     // --- Localized text and speaker name, via a kag.getLangInfo call-through.
     //     getLangInfo(arg0, field) is the single choke point the engine's own
@@ -93,18 +155,56 @@
     //     C++ side can split on a fixed number of separators.
     if (typeof global.__cm_events == "undefined") global.__cm_events = [];
 
-    // dialogue: fires on [p], i.e. once a page is fully shown. Localized values
+    // A line of text, at [p], i.e. once a page is fully shown. Localized values
     // come from the getLangInfo snapshot above, which is current at this point.
+    // The voice of a line starts before its [p], so a voiced line with a buffer
+    // sounding is being spoken out loud; anything else is only on screen --
+    // including a voiced line passed in skip mode, where nothing plays.
+    //     spoken    <ms>    <line>  <name>  <text>
+    //     dialogue  <skip>  <line>  <name>  <text>
     if (typeof global.__cm_origP == "undefined") {
       global.__cm_origP = kag.tagHandlers["p"];
       kag.tagHandlers["p"] = function(p) {
         // This IS the [p] handler now. If the capture throws, the call-through
         // below must still run so [p] keeps working exactly as before.
         try {
-          global.__cm_events.add("dialogue\t" + global.__cm_langName + "\t" + global.__cm_langText);
+          var length = 0;
+          var entry = global.__cm_langEntry;
+          if (typeof entry == "Object" && typeof entry.voice == "Object") {
+            length = global.__cm_voiceMs();
+          }
+          var head = (length > 0)
+              ? "spoken\t" + length
+              : "dialogue\t" + (global.kag.skipMode ? 1 : 0);
+          global.__cm_events.add(head + "\t" + global.__cm_lineKey() + "\t"
+              + global.__cm_langName + "\t" + global.__cm_langText);
         } catch (e) {}
         return global.__cm_origP(p);
       };
+    }
+
+    // The end of a spoken line, and a line played again. Both are told at once
+    // rather than queued: a voice stops while the game waits for a click, when
+    // no tag is there to carry an event out.
+    if (typeof global.__cm_origVoiceStop == "undefined" &&
+        typeof kag.onVoiceStop == "Object" &&
+        typeof kag.onVoiceStart == "Object") {
+      global.__cm_origVoiceStart = kag.onVoiceStart;
+      kag.onVoiceStart = function(args*) {
+        try {
+          if (!global.__neuroInsideTag) global.__cm_reportReplay(args[0]);
+        } catch (e) {}
+        if (typeof global.__cm_origVoiceStart != "Object") return;
+        return global.__cm_origVoiceStart(args*);
+      } incontextof kag;
+      global.__cm_origVoiceStop = kag.onVoiceStop;
+      kag.onVoiceStop = function(args*) {
+        try {
+          if (global.__cm_voiceMs() == 0) global.Neuro.voiceStopped();
+        } catch (e) {}
+        if (typeof global.__cm_origVoiceStop != "Object") return;
+        return global.__cm_origVoiceStop(args*);
+      } incontextof kag;
     }
 
     // se: one-shot story sound effects. Unlike music and looping backgrounds,

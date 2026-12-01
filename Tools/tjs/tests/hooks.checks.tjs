@@ -81,6 +81,67 @@ assert(global.__cm_langEntry === plain, "the wrong entry was remembered");
 kag.getLangInfo(marked, "disp");
 assert(global.__cm_langName == "lang1:disp", "the name was captured wrong, got " + global.__cm_langName);
 
+// --- Lines on screen, spoken or not ------------------------------------------
+// A voiced line with a buffer sounding is spoken; the same line with nothing
+// playing, as in skip mode, is only on screen.
+global.__cm_langName = "Atri";
+global.__cm_langText = "I am here.";
+global.__cm_langEntry = %[ voice: [ %[ voice: "ATR_b999_001" ] ] ];
+kag.voices[0].status = "play";
+global.__cm_events.clear();
+global.__stubCalls.clear();
+assert(kag.tagHandlers["p"](%[]) == "orig-p", "the [p] call-through lost the result");
+assert(global.__cm_events[0] == "spoken\t3400\tb999.ks*start#3\tAtri\tI am here.",
+	"wrong spoken event, got " + global.__cm_events[0]);
+kag.voices[0].status = "stop";
+kag.skipMode = 3;
+global.__cm_events.clear();
+kag.tagHandlers["p"](%[]);
+assert(global.__cm_events[0] == "dialogue\t1\tb999.ks*start#3\tAtri\tI am here.",
+	"wrong skipped event, got " + global.__cm_events[0]);
+// An unvoiced line is not spoken even while some other voice is sounding.
+kag.skipMode = 0;
+kag.voices[0].status = "play";
+global.__cm_langEntry = %[];
+global.__cm_events.clear();
+kag.tagHandlers["p"](%[]);
+assert(global.__cm_events[0] == "dialogue\t0\tb999.ks*start#3\tAtri\tI am here.",
+	"wrong unvoiced event, got " + global.__cm_events[0]);
+
+// --- The voice callbacks -----------------------------------------------------
+// Nothing is over while a buffer still sounds.
+global.__stubSpeech.clear();
+global.__stubCalls.clear();
+assert(kag.onVoiceStop(0, 0, 0) == "orig-stop", "the stop call-through lost the result");
+assert(global.__stubSpeech.count == 0, "a voice still sounding was reported as over");
+kag.voices[0].status = "stop";
+kag.onVoiceStop(0, 0, 0);
+assert(global.__stubSpeech.count == 1 && global.__stubSpeech[0] == "stopped",
+	"the end of the voice was not reported");
+// Inside a tag a voice belongs to the line being shown; outside one it is a
+// replay, answered with the words found under its file name.
+kag.voices[0].status = "play";
+global.__stubSpeech.clear();
+global.__neuroInsideTag = true;
+assert(kag.onVoiceStart(0, 0, 0) == "orig-start", "the start call-through lost the result");
+assert(global.__stubSpeech.count == 0, "a line's own voice was reported as a replay");
+global.__neuroInsideTag = false;
+var textBefore = global.__cm_langText;
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech[0] == "replayed|3400|lang1:disp|lang1:text",
+	"wrong replay report, got " + global.__stubSpeech[0]);
+assert(global.__cm_langText == textBefore, "the replay lookup overwrote the line on screen");
+// The settings screen plays voice samples, which are nobody's line.
+SystemHook.currentState = "option";
+global.__stubSpeech.clear();
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech.count == 0, "a settings sample was reported as a replay");
+SystemHook.currentState = "game";
+global.__cm_origVoiceStart = void;
+global.__cm_origVoiceStop = void;
+kag.onVoiceStart(0, 0, 0);
+kag.onVoiceStop(0, 0, 0);
+
 // --- The two call-throughs that run on engine dispatch -----------------------
 // Both sit where an exception is not caught by anything above, so each has to
 // survive its saved original being gone, and each has to call that original
