@@ -31,6 +31,11 @@
             }
             kag.conductor.__neuroOrigOnTag = kag.conductor.onTag;
             kag.conductor.onTag = function(tag) {
+                // A new line: whatever was spoken before it no longer waits for
+                // its text.
+                try {
+                    if (tag.tagname == "msg") global.__cm_spokenLine = "";
+                } catch(e) {}
                 var result = this.__neuroOrigOnTag(tag);
                 try {
                     var data = global.Neuro.execFile('neuro-assets/context_monitor.tjs', 1);

@@ -259,7 +259,11 @@ System.getTickCount = function() { return 1000; };
 global.Neuro = %[
     execFile: function(path, mode) { return ""; },
     sendContextFromTJS: function(data) { },
-    voiceStopped: function() { global.__stubSpeech.add("stopped"); },
+    voiceStarted: function(ms, name, text) {
+        global.__stubSpeech.add("started|" + ms + "|" + name + "|" + text);
+    },
+    voiceStopped: function(drawing) { global.__stubSpeech.add("stopped|" + drawing); },
+    lineShown: function() { global.__stubSpeech.add("shown"); },
     voiceReplayed: function(ms, name, text) {
         global.__stubSpeech.add("replayed|" + ms + "|" + name + "|" + text);
     }

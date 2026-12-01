@@ -3,7 +3,6 @@
 #include "TestMain.h"
 
 #include <string>
-#include <vector>
 
 // The one message Neuro reads for a poll tick. What matters here is not that a
 // line survives the trip -- it is what the trip is allowed to change: a record
@@ -12,76 +11,52 @@
 
 namespace {
 
-// A tick whose events are all expected to become one context message.
+// A tick of events, with nothing handed over before it.
 ContextPayload Context(std::string const &output) {
 	ToldLines told;
-	std::vector<ContextPayload> const payloads =
-	    BuildContextPayloads(output, told, true);
-	CHECK(payloads.size() <= 1);
-	return payloads.empty() ? ContextPayload() : payloads.front();
+	return BuildContextPayload(output, told);
 }
 
-void RunSpokenLineTests() {
+void RunLineMemoryTests() {
 	ToldLines told;
-
-	// A line being spoken travels on its own, with what speech needs.
-	std::vector<ContextPayload> spoken = BuildContextPayloads(
-	    "[event] spoken\t3400\tb1*start#1\tAtri\t\"I'll be your leg!\"\n", told,
-	    true);
-	CHECK(spoken.size() == 1 && spoken[0].spoken);
-	CHECK(spoken[0].speaker == "Atri");
-	CHECK(spoken[0].message == "\"I'll be your leg!\"");
-	CHECK(spoken[0].durationMs == 3400);
-
-	// Speech needs a speaker, and a voiced line with no name plate has an
-	// unknown one.
-	spoken = BuildContextPayloads(
-	    "[event] spoken\t10\t\t\xE3\x80\x80\tone\\ntwo\n", told, true);
-	CHECK(spoken.size() == 1 && spoken[0].speaker == "???");
-	CHECK(spoken[0].message == "one\ntwo");
-
-	// It keeps its place between the context around it, which is not merged
-	// across it.
-	spoken = BuildContextPayloads(
-	    "[event] dialogue\t0\ta#1\t\tBefore.\n"
-	    "[event] spoken\t10\ta#2\tAtri\tAloud.\n"
-	    "[event] dialogue\t0\ta#3\t\tAfter.\n",
-	    told, true);
-	CHECK(spoken.size() == 3);
-	CHECK(spoken.size() == 3 && spoken[0].message == "Before." &&
-	      spoken[1].spoken && spoken[2].message == "After.");
-
-	// With speech messages off it is context she only watches.
-	spoken = BuildContextPayloads("[event] spoken\t10\ta#4\tAtri\tAloud.\n", told,
-	                              false);
-	CHECK(spoken.size() == 1 && !spoken[0].spoken && spoken[0].silent);
-	CHECK(spoken.size() == 1 && spoken[0].message == "Atri: Aloud.");
 
 	// An unvoiced line is hers to answer once; read again, it is only recalled.
 	std::string const line = "[event] dialogue\t0\tb2*start#7\t\tOnce.\n";
-	spoken = BuildContextPayloads(line, told, true);
-	CHECK(spoken.size() == 1 && !spoken[0].silent);
-	spoken = BuildContextPayloads(line, told, true);
-	CHECK(spoken.size() == 1 && spoken[0].silent);
+	CHECK(!BuildContextPayload(line, told).silent);
+	CHECK(BuildContextPayload(line, told).silent);
 
 	// A line the game cannot name is never taken for a repeat.
 	std::string const unnamed = "[event] dialogue\t0\t\t\tAgain.\n";
-	BuildContextPayloads(unnamed, told, true);
-	spoken = BuildContextPayloads(unnamed, told, true);
-	CHECK(spoken.size() == 1 && !spoken[0].silent);
+	BuildContextPayload(unnamed, told);
+	CHECK(!BuildContextPayload(unnamed, told).silent);
 
 	// Skipped past, and then it counts as handed over.
-	spoken = BuildContextPayloads("[event] dialogue\t1\tb2*start#8\t\tFast.\n",
-	                              told, true);
-	CHECK(spoken.size() == 1 && spoken[0].silent);
-	spoken = BuildContextPayloads("[event] dialogue\t0\tb2*start#8\t\tFast.\n",
-	                              told, true);
-	CHECK(spoken.size() == 1 && spoken[0].silent);
+	CHECK(BuildContextPayload("[event] dialogue\t1\tb2*start#8\t\tFast.\n", told)
+	          .silent);
+	CHECK(BuildContextPayload("[event] dialogue\t0\tb2*start#8\t\tFast.\n", told)
+	          .silent);
+}
+
+void RunSpokenLineTests() {
+	SpokenLine const line = DescribeSpokenLine("Atri", "\"I'll be your leg!\"");
+	CHECK(line.speaker == "Atri");
+	CHECK(line.text == "\"I'll be your leg!\"");
+
+	// Speech needs a speaker, and a voiced line with no name plate has an
+	// unknown one.
+	SpokenLine const hidden = DescribeSpokenLine("\xE3\x80\x80", "one\\ntwo");
+	CHECK(hidden.speaker == "???");
+	CHECK(hidden.text == "one\ntwo");
+
+	// The same line for a server without speech messages.
+	CHECK(DescribeDialogue("Atri", "Aloud.") == "Atri: Aloud.");
+	CHECK(DescribeDialogue("\xE3\x80\x80", "Aloud.") == "Aloud.");
 }
 
 }  // namespace
 
 void RunContextPayloadTests() {
+	RunLineMemoryTests();
 	RunSpokenLineTests();
 
 	// Nothing happened, so there is nothing to say. An empty message must not

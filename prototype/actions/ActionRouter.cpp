@@ -572,6 +572,10 @@ void RefreshPrototypeActionState() {
 	if (!ProbeScreen(screen)) {
 		return;
 	}
+	// Off the story screen no text is going to finish appearing.
+	if (screen.state != "game") {
+		NeuroReleaseSpeechEnd();
+	}
 
 	// Both of these wait for a list to stop moving, so they are driven from
 	// here rather than from the capability sync: that runs only when something

@@ -63,8 +63,10 @@ struct OutboundContext {
 constexpr size_t kMaxQueuedContext = 64;
 constexpr int kMaxSpeechDurationMs = 600000;
 std::vector<OutboundContext> g_OutboundContext;
-// The spoken line not yet ended. Guarded, like the queue, by the mutex below.
+// The spoken line not yet ended, and whether its end only waits for the text.
+// Guarded, like the queue, by the mutex below.
 std::string g_OpenSpeechId;
+bool g_SpeechEndHeld = false;
 unsigned int g_SpeechCount = 0;
 std::mutex g_OutboundContextMutex;
 
@@ -272,6 +274,7 @@ void QueueContextEntry(OutboundContext entry) {
 }
 
 void QueueSpeechEnd() {
+	g_SpeechEndHeld = false;
 	if (g_OpenSpeechId.empty()) {
 		return;
 	}
@@ -568,6 +571,7 @@ void ClearOutboundQueues() {
 		}
 		g_OutboundContext.swap(remembered);
 		g_OpenSpeechId.clear();
+		g_SpeechEndHeld = false;
 		kept = g_OutboundContext.size();
 	}
 	{
@@ -875,9 +879,20 @@ bool NeuroSendSpeechStarted(char const *speaker,
 	return true;
 }
 
-void NeuroSendSpeechEnded() {
+void NeuroSendSpeechEnded(bool textAppearing) {
 	std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+	if (textAppearing) {
+		g_SpeechEndHeld = !g_OpenSpeechId.empty();
+		return;
+	}
 	QueueSpeechEnd();
+}
+
+void NeuroReleaseSpeechEnd() {
+	std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+	if (g_SpeechEndHeld) {
+		QueueSpeechEnd();
+	}
 }
 
 bool NeuroSetRegisteredActions(NeuroRegisteredAction const *actions,

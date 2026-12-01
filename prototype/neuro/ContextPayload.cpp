@@ -1,7 +1,6 @@
 #include "ContextPayload.h"
 
 #include <cstddef>
-#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -47,28 +46,13 @@ std::string RestoreBreaks(std::string const &text) {
 	return restored;
 }
 
-// Dialogue text carries its own quotation marks in the scenario data, so none
-// are added here; a speaker-less line is narration and stands on its own.
-std::string DescribeDialogue(std::string const &speaker,
-                             std::string const &escaped) {
-	std::string const text = RestoreBreaks(escaped);
-	if (text.empty()) {
-		return {};
-	}
-	return HasVisibleCharacters(speaker) ? speaker + ": " + text : text;
-}
-
-// Context items next to each other become one message.
-void AppendContext(std::vector<ContextPayload> &payloads,
+// Events next to each other become one message.
+void AppendContext(ContextPayload &payload,
                    std::string const &description,
                    bool silent) {
 	if (description.empty()) {
 		return;
 	}
-	if (payloads.empty() || payloads.back().spoken) {
-		payloads.push_back({});
-	}
-	ContextPayload &payload = payloads.back();
 	if (!payload.message.empty()) {
 		payload.message += "\n";
 	}
@@ -119,23 +103,26 @@ bool HasVisibleCharacters(std::string const &text) {
 	return false;
 }
 
-ContextPayload DescribeSpokenLine(std::string const &name,
-                                  std::string const &text,
-                                  int durationMs) {
-	ContextPayload payload;
-	payload.spoken = true;
-	// The name is hidden on screen, so it is not given away here either.
-	payload.speaker = HasVisibleCharacters(name) ? name : "???";
-	payload.message = RestoreBreaks(text);
-	payload.durationMs = durationMs;
-	return payload;
+// Dialogue text carries its own quotation marks in the scenario data, so none
+// are added here; a speaker-less line is narration and stands on its own.
+std::string DescribeDialogue(std::string const &name,
+                             std::string const &escaped) {
+	std::string const text = RestoreBreaks(escaped);
+	if (text.empty()) {
+		return {};
+	}
+	return HasVisibleCharacters(name) ? name + ": " + text : text;
 }
 
-std::vector<ContextPayload> BuildContextPayloads(
-    std::string const &monitorOutput,
-    ToldLines &told,
-    bool speechMessages) {
-	std::vector<ContextPayload> payloads;
+SpokenLine DescribeSpokenLine(std::string const &name,
+                              std::string const &text) {
+	// The name is hidden on screen, so it is not given away here either.
+	return {HasVisibleCharacters(name) ? name : "???", RestoreBreaks(text)};
+}
+
+ContextPayload BuildContextPayload(std::string const &monitorOutput,
+                                   ToldLines &told) {
+	ContextPayload payload;
 
 	size_t lineStart = 0;
 	while (lineStart < monitorOutput.size()) {
@@ -160,28 +147,20 @@ std::vector<ContextPayload> BuildContextPayloads(
 		}
 
 		// dialogue  <skip>  <line>  <name>  <text>
-		// spoken    <ms>    <line>  <name>  <text>
 		if (fields[0] == "dialogue" && fields.size() >= 5) {
 			std::string const description = DescribeDialogue(fields[3], fields[4]);
 			// A line read again after a load or a jump is only recalled, and so
 			// is one rushed past in skip mode.
 			bool const again = !fields[2].empty() && !told.insert(fields[2]).second;
-			AppendContext(payloads, description, again || fields[1] == "1");
-		} else if (fields[0] == "spoken" && fields.size() >= 5) {
-			if (!speechMessages) {
-				AppendContext(payloads, DescribeDialogue(fields[3], fields[4]), true);
-			} else if (!fields[4].empty()) {
-				payloads.push_back(
-				    DescribeSpokenLine(fields[3], fields[4], atoi(fields[1].c_str())));
-			}
+			AppendContext(payload, description, again || fields[1] == "1");
 		} else if (fields[0] == "choice_shown") {
-			AppendContext(payloads, DescribeChoiceShown(fields), false);
+			AppendContext(payload, DescribeChoiceShown(fields), false);
 		} else if (fields[0] == "choice_made") {
-			AppendContext(payloads, DescribeChoiceMade(fields), false);
+			AppendContext(payload, DescribeChoiceMade(fields), false);
 		}
 		// Unknown event names are dropped rather than forwarded raw: the context
 		// is a curated product surface, not a debug stream.
 	}
 
-	return payloads;
+	return payload;
 }

@@ -63,6 +63,41 @@
 		return length;
 	} incontextof global;
 
+	// The file a voice buffer holds, without its extension, as the scenario names
+	// it.
+	global.__cm_voiceFile = function(channel) {
+		var file = ("" + kag.voices[+channel].storage).toLowerCase();
+		var dot = file.indexOf(".");
+		return dot >= 0 ? file.substr(0, dot) : file;
+	} incontextof global;
+
+	// A voice that starts while its line's tag is processed is that line being
+	// spoken. Told here rather than at [p], which only comes once the text has
+	// been drawn. The scene player already holds the line; the saved getLangInfo
+	// reads it, because the wrapper is the renderer's.
+	global.__cm_reportLine = function(channel) {
+		var key = global.__cm_lineKey();
+		// A line of several voices starts them one buffer at a time.
+		if (key == "" || key == global.__cm_spokenLine) return;
+		var entry = kag.kagPlugins[0].player.curText;
+		if (typeof entry.voice != "Object") return;
+		var file = global.__cm_voiceFile(channel);
+		var own = false;
+		for (var i = 0; i < entry.voice.count; i++) {
+			if (("" + entry.voice[i].voice).toLowerCase() == file) own = true;
+		}
+		if (!own) return;
+		var language = kag.languageType;
+		var name = "" + global.__cm_origGetLangInfo(entry, "disp", language);
+		var said = global.__cm_cleanText(
+				global.__cm_origGetLangInfo(entry, "text", language));
+		if (said == "") return;
+		// With several voices the longest is not known yet, so none is claimed.
+		var length = entry.voice.count > 1 ? 0 : global.__cm_voiceMs();
+		global.__cm_spokenLine = key;
+		global.Neuro.voiceStarted(length, name, said);
+	} incontextof global;
+
 	// A voice that starts outside the processing of a tag is a line played again:
 	// from the quick menu, the backlog or the voice collection. The words are
 	// looked up in the scene player's history, which holds what was said under
@@ -72,10 +107,7 @@
 		var state = "" + SystemHook.currentState;
 		if (state != "game" && state != "backlog" && state != "voice"
 				&& state != "save" && state != "load") return;
-		var buffer = kag.voices[+channel];
-		var file = ("" + buffer.storage).toLowerCase();
-		var dot = file.indexOf(".");
-		if (dot >= 0) file = file.substr(0, dot);
+		var file = global.__cm_voiceFile(channel);
 		var name = "";
 		var said = "";
 		try {
@@ -172,13 +204,15 @@
     //     Field separator is \t, and free text is always the last field, so the
     //     C++ side can split on a fixed number of separators.
     if (typeof global.__cm_events == "undefined") global.__cm_events = [];
+    // The line sent as speech whose [p] has not come yet. Cleared as the next
+    // line's tag starts, by the tag hook.
+    if (typeof global.__cm_spokenLine == "undefined") global.__cm_spokenLine = "";
 
     // A line of text, at [p], i.e. once a page is fully shown. Localized values
     // come from the getLangInfo snapshot above, which is current at this point.
-    // The voice of a line starts before its [p], so a voiced line with a buffer
-    // sounding is being spoken out loud; anything else is only on screen --
-    // including a voiced line passed in skip mode, where nothing plays.
-    //     spoken    <ms>    <line>  <name>  <text>
+    // A line already sent as speech is only reported as drawn; anything else is
+    // only on screen -- including a voiced line passed in skip mode, where
+    // nothing plays.
     //     dialogue  <skip>  <line>  <name>  <text>
     if (typeof global.__cm_origP == "undefined") {
       global.__cm_origP = kag.tagHandlers["p"];
@@ -186,22 +220,21 @@
         // This IS the [p] handler now. If the capture throws, the call-through
         // below must still run so [p] keeps working exactly as before.
         try {
-          var length = 0;
-          var entry = global.__cm_langEntry;
-          if (typeof entry == "Object" && typeof entry.voice == "Object") {
-            length = global.__cm_voiceMs();
+          var key = global.__cm_lineKey();
+          if (key != "" && key == global.__cm_spokenLine) {
+            global.__cm_spokenLine = "";
+            global.Neuro.lineShown();
+          } else {
+            global.__cm_events.add("dialogue\t"
+                + (global.kag.skipMode ? 1 : 0) + "\t" + key + "\t"
+                + global.__cm_langName + "\t" + global.__cm_langText);
           }
-          var head = (length > 0)
-              ? "spoken\t" + length
-              : "dialogue\t" + (global.kag.skipMode ? 1 : 0);
-          global.__cm_events.add(head + "\t" + global.__cm_lineKey() + "\t"
-              + global.__cm_langName + "\t" + global.__cm_langText);
         } catch (e) {}
         return global.__cm_origP(p);
       };
     }
 
-    // The end of a spoken line, and a line played again. Both are told at once
+    // The start and end of a spoken line, and a line played again. Told at once
     // rather than queued: a voice stops while the game waits for a click, when
     // no tag is there to carry an event out.
     if (typeof global.__cm_origVoiceStop == "undefined" &&
@@ -210,7 +243,8 @@
       global.__cm_origVoiceStart = kag.onVoiceStart;
       kag.onVoiceStart = function(args*) {
         try {
-          if (!global.__neuroInsideTag) global.__cm_reportReplay(args[0]);
+          if (global.__neuroInsideTag) global.__cm_reportLine(args[0]);
+          else global.__cm_reportReplay(args[0]);
         } catch (e) {}
         if (typeof global.__cm_origVoiceStart != "Object") return;
         return global.__cm_origVoiceStart(args*);
@@ -218,7 +252,11 @@
       global.__cm_origVoiceStop = kag.onVoiceStop;
       kag.onVoiceStop = function(args*) {
         try {
-          if (global.__cm_voiceMs() == 0) global.Neuro.voiceStopped();
+          // Over a line still being drawn, the end waits for the text.
+          if (global.__cm_voiceMs() == 0) {
+            global.Neuro.voiceStopped(global.__cm_spokenLine != ""
+                && SystemHook.currentState == "game" ? 1 : 0);
+          }
         } catch (e) {}
         if (typeof global.__cm_origVoiceStop != "Object") return;
         return global.__cm_origVoiceStop(args*);

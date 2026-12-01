@@ -49,8 +49,12 @@ bool NeuroSendSpeechStarted(char const *speaker,
                             char const *text,
                             int durationMs,
                             bool expectReply);
-// Ends the open line, if there is one.
-void NeuroSendSpeechEnded();
+// Ends the open line, if there is one. While its text is still appearing the
+// end is held until NeuroReleaseSpeechEnd, so that Neuro does not answer a line
+// the players have not seen whole.
+void NeuroSendSpeechEnded(bool textAppearing);
+// Sends an end held back, if there is one.
+void NeuroReleaseSpeechEnd();
 
 // Replaces the entire registered action set and queues one ordered snapshot:
 // removed names are unregistered first, then the full new set is registered.

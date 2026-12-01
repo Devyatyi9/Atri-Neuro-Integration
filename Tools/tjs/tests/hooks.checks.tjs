@@ -82,51 +82,68 @@ kag.getLangInfo(marked, "disp");
 assert(global.__cm_langName == "lang1:disp", "the name was captured wrong, got " + global.__cm_langName);
 
 // --- Lines on screen, spoken or not ------------------------------------------
-// A voiced line with a buffer sounding is spoken; the same line with nothing
-// playing, as in skip mode, is only on screen.
+// A line nothing has spoken is queued as context.
 global.__cm_langName = "Atri";
 global.__cm_langText = "I am here.";
-global.__cm_langEntry = %[ voice: [ %[ voice: "ATR_b999_001" ] ] ];
-kag.voices[0].status = "play";
 global.__cm_events.clear();
+global.__stubSpeech.clear();
 global.__stubCalls.clear();
 assert(kag.tagHandlers["p"](%[]) == "orig-p", "the [p] call-through lost the result");
-assert(global.__cm_events[0] == "spoken\t3400\tb999.ks*start#3\tAtri\tI am here.",
-	"wrong spoken event, got " + global.__cm_events[0]);
-kag.voices[0].status = "stop";
+assert(global.__cm_events[0] == "dialogue\t0\tb999.ks*start#3\tAtri\tI am here.",
+	"wrong event, got " + global.__cm_events[0]);
 kag.skipMode = 3;
 global.__cm_events.clear();
 kag.tagHandlers["p"](%[]);
 assert(global.__cm_events[0] == "dialogue\t1\tb999.ks*start#3\tAtri\tI am here.",
 	"wrong skipped event, got " + global.__cm_events[0]);
-// An unvoiced line is not spoken even while some other voice is sounding.
 kag.skipMode = 0;
-kag.voices[0].status = "play";
-global.__cm_langEntry = %[];
-global.__cm_events.clear();
-kag.tagHandlers["p"](%[]);
-assert(global.__cm_events[0] == "dialogue\t0\tb999.ks*start#3\tAtri\tI am here.",
-	"wrong unvoiced event, got " + global.__cm_events[0]);
 
-// --- The voice callbacks -----------------------------------------------------
-// Nothing is over while a buffer still sounds.
+// --- A spoken line -----------------------------------------------------------
+// Told as its voice starts inside the tag, once even with several voices.
+var player = kag.kagPlugins[0].player;
+player.curText = %[ voice: [ %[ voice: "ATR_b999_001" ] ] ];
+kag.voices[0].status = "play";
+global.__neuroInsideTag = true;
+global.__stubSpeech.clear();
+var textBefore = global.__cm_langText;
+assert(kag.onVoiceStart(0, 0, 0) == "orig-start", "the start call-through lost the result");
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech.count == 1
+		&& global.__stubSpeech[0] == "started|3400|lang1:disp|lang1:text",
+	"wrong start report, got " + global.__stubSpeech.join(";"));
+assert(global.__cm_langText == textBefore, "the line lookup overwrote the line on screen");
+// A voice that stops before the text is drawn leaves the end waiting, and [p]
+// then reports the text instead of queueing the line again.
+kag.voices[0].status = "stop";
 global.__stubSpeech.clear();
 global.__stubCalls.clear();
 assert(kag.onVoiceStop(0, 0, 0) == "orig-stop", "the stop call-through lost the result");
-assert(global.__stubSpeech.count == 0, "a voice still sounding was reported as over");
-kag.voices[0].status = "stop";
+assert(global.__stubSpeech[0] == "stopped|1", "the end did not wait, got " + global.__stubSpeech[0]);
+global.__cm_events.clear();
+global.__stubSpeech.clear();
+kag.tagHandlers["p"](%[]);
+assert(global.__stubSpeech.count == 1 && global.__stubSpeech[0] == "shown",
+	"the drawn text was not reported");
+assert(global.__cm_events.count == 0, "a spoken line was queued as context too");
+// After [p] the end is immediate, and nothing sounding means nothing to report.
+global.__stubSpeech.clear();
 kag.onVoiceStop(0, 0, 0);
-assert(global.__stubSpeech.count == 1 && global.__stubSpeech[0] == "stopped",
-	"the end of the voice was not reported");
-// Inside a tag a voice belongs to the line being shown; outside one it is a
-// replay, answered with the words found under its file name.
+assert(global.__stubSpeech[0] == "stopped|0", "wrong end, got " + global.__stubSpeech[0]);
 kag.voices[0].status = "play";
 global.__stubSpeech.clear();
-global.__neuroInsideTag = true;
-assert(kag.onVoiceStart(0, 0, 0) == "orig-start", "the start call-through lost the result");
-assert(global.__stubSpeech.count == 0, "a line's own voice was reported as a replay");
+kag.onVoiceStop(0, 0, 0);
+assert(global.__stubSpeech.count == 0, "a voice still sounding was reported as over");
+// A voice that is not the line's own is nobody's line.
+player.curText = %[ voice: [ %[ voice: "MIN_b101_001" ] ] ];
+kag.onVoiceStart(0, 0, 0);
+player.curText = %[];
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech.count == 0, "a foreign voice was reported as the line");
+
+// Outside a tag a voice is a replay, answered with the words found under its
+// file name.
 global.__neuroInsideTag = false;
-var textBefore = global.__cm_langText;
+textBefore = global.__cm_langText;
 kag.onVoiceStart(0, 0, 0);
 assert(global.__stubSpeech[0] == "replayed|3400|lang1:disp|lang1:text",
 	"wrong replay report, got " + global.__stubSpeech[0]);
