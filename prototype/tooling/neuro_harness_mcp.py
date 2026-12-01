@@ -128,10 +128,44 @@ def harness_force_action(query: str,
                          action_names: list[str],
                          state: str | None = None,
                          ephemeral_context: bool = False,
-                         priority: str = "low") -> str:
+                         priority: str = "low",
+                         silent: bool = False) -> str:
     """Send actions/force, telling the game it must pick one of action_names now."""
-    HARNESS.force_action(query, action_names, state, ephemeral_context, priority)
+    HARNESS.force_action(query, action_names, state, ephemeral_context, priority,
+                         silent)
     return json.dumps({"sent": True, "sequence": HARNESS.status()["last_sequence"]})
+
+
+@MCP.tool()
+def harness_speech() -> str:
+    """Return the in-game lines reported with speech/started on this connection,
+    with start and end times, and the ids still open. Broken rules (a reused id,
+    an end for an unknown line, a line also sent as context) show up in the
+    protocol notes of harness_actions."""
+    return json.dumps(HARNESS.speech())
+
+
+@MCP.tool()
+def harness_speech_finished(is_final: bool = True,
+                            cancelled: bool = False,
+                            reason: str | None = None) -> str:
+    """Send one speech_finished message, the report on Neuro's own speech."""
+    HARNESS.speech_finished(is_final, cancelled, reason)
+    return json.dumps({"sent": True, "sequence": HARNESS.status()["last_sequence"]})
+
+
+@MCP.tool()
+def harness_speak(duration_ms: int,
+                  progress_every_ms: int = 0,
+                  cancelled: bool = False) -> str:
+    """Act out Neuro saying something for duration_ms, in the background:
+    non-final speech_finished messages every progress_every_ms (none when 0),
+    then the final one, marked cancelled if asked."""
+    if not 0 <= duration_ms <= 600_000:
+        return json.dumps({"error": f"duration out of range: {duration_ms}"})
+    HARNESS.speak(duration_ms, progress_every_ms, cancelled)
+    return json.dumps({"speaking": True,
+                       "sequence": HARNESS.status()["last_sequence"]})
 
 
 @MCP.tool()
