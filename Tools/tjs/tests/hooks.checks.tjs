@@ -131,6 +131,26 @@ kag.onVoiceStart(0, 0, 0);
 assert(global.__stubSpeech[0] == "replayed|3400|lang1:disp|lang1:text",
 	"wrong replay report, got " + global.__stubSpeech[0]);
 assert(global.__cm_langText == textBefore, "the replay lookup overwrote the line on screen");
+// A line no longer in the history is read from the voice collection's record.
+kag.voices[0].storage = "MIN_b101_001.opus";
+global.__cm_saveStore = %[
+	isExistData: function(i) { return i == 2; },
+	getItemInfo: function(i) {
+		return %[ name: "Minamo", text: "%n3;kept", voice: [ %[ voice: "MIN_b101_001" ] ] ];
+	}
+];
+SystemHook.currentState = "voice";
+global.__stubSpeech.clear();
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech[0] == "replayed|3400|Minamo|kept",
+	"the kept record was not used, got " + global.__stubSpeech[0]);
+// A record that cannot be read leaves the words empty rather than failing.
+global.__cm_saveStore = void;
+global.__stubSpeech.clear();
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech[0] == "replayed|3400||",
+	"a missing store was not survived, got " + global.__stubSpeech[0]);
+SystemHook.currentState = "game";
 // The settings screen plays voice samples, which are nobody's line.
 SystemHook.currentState = "option";
 global.__stubSpeech.clear();

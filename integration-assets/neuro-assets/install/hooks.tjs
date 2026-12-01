@@ -94,6 +94,24 @@
 				}
 			}
 		} catch (e) {}
+		// A line kept in the voice collection long ago has left the history, but
+		// the record it was kept in still holds the words.
+		if (said == "" && state == "voice") {
+			try {
+				var store = global.__cm_saveStore;
+				for (var slot = 0; slot < 1000 && said == ""; slot++) {
+					if (!store.isExistData(slot)) continue;
+					var kept = store.getItemInfo(slot);
+					if (typeof kept.voice != "Object") continue;
+					for (var part = 0; part < kept.voice.count; part++) {
+						if (("" + kept.voice[part].voice).toLowerCase() != file) continue;
+						name = "" + kept.name;
+						said = global.__cm_cleanText(kept.text);
+						break;
+					}
+				}
+			} catch (e) {}
+		}
 		global.Neuro.voiceReplayed(global.__cm_voiceMs(), name, said);
 	} incontextof global;
 
