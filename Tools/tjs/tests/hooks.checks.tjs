@@ -109,7 +109,7 @@ var textBefore = global.__cm_langText;
 assert(kag.onVoiceStart(0, 0, 0) == "orig-start", "the start call-through lost the result");
 kag.onVoiceStart(0, 0, 0);
 assert(global.__stubSpeech.count == 1
-		&& global.__stubSpeech[0] == "started|3400|lang1:disp|lang1:text",
+		&& global.__stubSpeech[0] == "started|3400|lang1:disp|lang1:text|atr_b999_001",
 	"wrong start report, got " + global.__stubSpeech.join(";"));
 assert(global.__cm_langText == textBefore, "the line lookup overwrote the line on screen");
 // A voice that stops before the text is drawn leaves the end waiting, and [p]
@@ -133,6 +133,14 @@ kag.voices[0].status = "play";
 global.__stubSpeech.clear();
 kag.onVoiceStop(0, 0, 0);
 assert(global.__stubSpeech.count == 0, "a voice still sounding was reported as over");
+// Several voices name no single one, and claim no length.
+global.__cm_spokenLine = "";
+player.curText = %[ voice: [ %[ voice: "ATR_b999_001" ], %[ voice: "MIN_b999_001" ] ] ];
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech[0] == "started|0|lang1:disp|lang1:text|",
+	"wrong report for several voices, got " + global.__stubSpeech[0]);
+global.__cm_spokenLine = "";
+global.__stubSpeech.clear();
 // A voice that is not the line's own is nobody's line.
 player.curText = %[ voice: [ %[ voice: "MIN_b101_001" ] ] ];
 kag.onVoiceStart(0, 0, 0);
@@ -161,6 +169,34 @@ global.__stubSpeech.clear();
 kag.onVoiceStart(0, 0, 0);
 assert(global.__stubSpeech[0] == "replayed|3400|Minamo|kept",
 	"the kept record was not used, got " + global.__stubSpeech[0]);
+// The scene, when it can be read, gives the words in the language shown now,
+// whether or not the record knows the line's number.
+global.__cm_saveStore = %[
+	isExistData: function(i) { return i == 2; },
+	getItemInfo: function(i) {
+		return %[ name: "Minamo", text: "kept", scene: "b101.ks*start",
+				voice: [ %[ voice: "MIN_b101_001" ] ] ];
+	}
+];
+global.world_object = %[
+	getTextData: function(scene, id, all) {
+		if (id == 1) return %[ language: [] ];
+		if (id == 2) return %[ language: [], voice: [ %[ voice: "MIN_b101_001" ] ] ];
+		return %[];
+	}
+];
+global.__stubSpeech.clear();
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech[0] == "replayed|3400|lang1:disp|lang1:text",
+	"the scene's entry was not used, got " + global.__stubSpeech[0]);
+// A voice the scene does not have leaves the record's words.
+global.world_object.getTextData = function(scene, id, all) {
+	return id == 1 ? %[ language: [] ] : %[];
+};
+global.__stubSpeech.clear();
+kag.onVoiceStart(0, 0, 0);
+assert(global.__stubSpeech[0] == "replayed|3400|Minamo|kept",
+	"the record was lost, got " + global.__stubSpeech[0]);
 // A record that cannot be read leaves the words empty rather than failing.
 global.__cm_saveStore = void;
 global.__stubSpeech.clear();

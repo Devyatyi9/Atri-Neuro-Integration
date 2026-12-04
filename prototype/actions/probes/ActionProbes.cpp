@@ -986,8 +986,9 @@ bool ProbeSaveWindow(int &offset, int &page) {
 
 bool ProbeVoiceSaveMode(char const *tag) {
 	return Ask(
-	    L"(function(){ try { return typeof tf.VoiceSave == 'Object' "
-	    L"? 1 : 0; } catch (e) { return 0; } })()",
+	    L"(function(){ try { var s = global.__cm_saveStore;"
+	    L"return s.getCurrentMode() == 'voice' && s._issave ? 1 : 0; }"
+	    L"catch (e) { return 0; } })()",
 	    tag);
 }
 

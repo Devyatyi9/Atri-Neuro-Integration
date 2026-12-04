@@ -95,7 +95,28 @@
 		// With several voices the longest is not known yet, so none is claimed.
 		var length = entry.voice.count > 1 ? 0 : global.__cm_voiceMs();
 		global.__cm_spokenLine = key;
-		global.Neuro.voiceStarted(length, name, said);
+		// The file tells whose voice it is, which several voices do not.
+		global.Neuro.voiceStarted(length, name, said, entry.voice.count > 1 ? "" : file);
+	} incontextof global;
+
+	// The scene's own entry for a line kept in the voice collection, which holds
+	// every language. A record without the line's number is found by its voice
+	// file; an entry past the end of a scene has no languages.
+	global.__cm_keptEntry = function(kept, file) {
+		if (typeof global.world_object != "Object" || typeof kept.scene != "String")
+			return void;
+		var known = typeof kept.id == "Integer" ? kept.id : 0;
+		for (var id = known > 0 ? known : 1; id <= 2000; id++) {
+			var entry = global.world_object.getTextData(kept.scene, id, true);
+			if (typeof entry != "Object" || typeof entry.language != "Object") break;
+			if (typeof entry.voice == "Object") {
+				for (var i = 0; i < entry.voice.count; i++) {
+					if (("" + entry.voice[i].voice).toLowerCase() == file) return entry;
+				}
+			}
+			if (known > 0) break;
+		}
+		return void;
 	} incontextof global;
 
 	// A voice that starts outside the processing of a tag is a line played again:
@@ -126,8 +147,9 @@
 				}
 			}
 		} catch (e) {}
-		// A line kept in the voice collection long ago has left the history, but
-		// the record it was kept in still holds the words.
+		// A line kept in the voice collection long ago has left the history. The
+		// record it was kept in still holds the words, in the language it was kept
+		// in, and says which scene to read them from in the language shown now.
 		if (said == "" && state == "voice") {
 			try {
 				var store = global.__cm_saveStore;
@@ -139,6 +161,18 @@
 						if (("" + kept.voice[part].voice).toLowerCase() != file) continue;
 						name = "" + kept.name;
 						said = global.__cm_cleanText(kept.text);
+						try {
+							var found = global.__cm_keptEntry(kept, file);
+							if (found !== void) {
+								var shown = kag.languageType;
+								var now = global.__cm_cleanText(
+										global.__cm_origGetLangInfo(found, "text", shown));
+								if (now != "") {
+									name = "" + global.__cm_origGetLangInfo(found, "disp", shown);
+									said = now;
+								}
+							}
+						} catch (e) {}
 						break;
 					}
 				}

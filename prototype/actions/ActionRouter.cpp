@@ -61,6 +61,8 @@ long long CapabilityKey(int kind, int payload) {
 // re-registers the set without changing which screen the key names.
 constexpr long long kCapabilityKindMask = 0xFFFF;
 constexpr int kNotebookKeyShift = 48;
+// The voice collection's two modes, in the same way. No kind has both.
+constexpr int kVoiceKeepingKeyShift = 48;
 // Whether the "still starting up" notice reached the server. It cannot simply
 // be sent once on entering the loading state, because that happens before the
 // SDK connects.
@@ -267,6 +269,9 @@ void SyncCapabilities(int kind, int payload = 0) {
 		key |= static_cast<long long>(ScreenNotebook::StateKey())
 		       << kNotebookKeyShift;
 	}
+	if (kind == kCapabilityStateVoice && ProbeVoiceSaveMode("voice mode key")) {
+		key |= 1LL << kVoiceKeepingKeyShift;
+	}
 	int const previousKind = SyncedCapabilityKind();
 	int const announcedKind = g_AnnouncedKind.load(std::memory_order_acquire);
 	if (key == g_SyncedCapabilityState.load(std::memory_order_acquire)) {
@@ -295,7 +300,7 @@ void SyncCapabilities(int kind, int payload = 0) {
 	// we are somewhere else. The edit menu is not somewhere else -- it stands
 	// over the same screen and returns to it.
 	if (kind != kCapabilityStateLoad && kind != kCapabilityStateSave &&
-	    kind != kCapabilityStateEditMenu) {
+	    kind != kCapabilityStateVoice && kind != kCapabilityStateEditMenu) {
 		ScreenSlots::ForgetPendingContext();
 	}
 	if (kind != kCapabilityStateGallery) {
@@ -393,7 +398,7 @@ void SyncCapabilities(int kind, int payload = 0) {
 		ActionSet set;
 		ScreenSlots::AppendActions(set, ScreenSlots::Mode::Voice, payload);
 		NeuroSetRegisteredActions(set.data(), set.count());
-		ScreenSlots::SendEnteringContext(ScreenSlots::Mode::Voice, payload);
+		ScreenSlots::QueueEnteringContext(ScreenSlots::Mode::Voice, payload);
 		Log(("[Action] Capabilities: voice (" + set.names() + ")\n").c_str());
 	} else if (kind == kCapabilityStateLanguageSelect) {
 		ActionSet set;
@@ -687,6 +692,11 @@ void RefreshPrototypeActionState() {
 			                     : kCapabilityStateVoice,
 			                 payload);
 		}
+	} else if (screen.state == "load" || screen.state == "save" ||
+	           screen.state == "voice") {
+		// These screens run their own scenarios, so one of their states on
+		// another is the screen on its way out, as while a save is loading.
+		SyncCapabilities(kCapabilityStateBare);
 	} else if (screen.state == "cgmode") {
 		int payload = 0;
 		if (ScreenGallery::ReadPayload(payload)) {

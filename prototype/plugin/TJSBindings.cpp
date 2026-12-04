@@ -29,6 +29,7 @@
 #include "TJSBindings.h"
 #include "TJSExecutor.h"
 #include "UtfConversion.h"
+#include "VoiceDescriptions.h"
 
 namespace {
 
@@ -52,20 +53,21 @@ static tjs_error TJS_INTF_METHOD NeuroTestFunction(tTJSVariant *result,
 	return TJS_S_OK;
 }
 
-// The table is filled once by the init thread and only read afterwards, on the
-// game's main thread; the flag is what keeps the two apart without a lock.
+// The tables are filled once by the init thread and only read afterwards, on
+// the game's main thread; the flags are what keep the two apart without a lock.
 static AudioContext g_AudioContext;
 static std::atomic<bool> g_AudioTableLoaded(false);
+static VoiceDescriptions g_VoiceDescriptions;
+static std::atomic<bool> g_VoiceTableLoaded(false);
 
-void ReadAudioContextTable() {
-	if (!GetPluginConfig().AudioContext) {
-		return;
-	}
+// A text file from neuro-assets beside the game, empty when it cannot be read.
+static std::string ReadAssetText(wchar_t const *name) {
 	wchar_t exe[MAX_PATH] = {};
 	DWORD const length = GetModuleFileNameW(nullptr, exe, MAX_PATH);
 	std::wstring path(exe, length);
 	path.resize(path.find_last_of(L'\\') + 1);
-	path += L"neuro-assets\\audio_context.tsv";
+	path += L"neuro-assets\\";
+	path += name;
 
 	std::string text;
 	HANDLE const file =
@@ -89,13 +91,40 @@ void ReadAudioContextTable() {
 	if (text.compare(0, 3, "\xEF\xBB\xBF") == 0) {
 		text.erase(0, 3);
 	}
-	g_AudioContext.LoadTable(text);
+	return text;
+}
+
+static void ReadAudioContextTable() {
+	if (!GetPluginConfig().AudioContext) {
+		return;
+	}
+	g_AudioContext.LoadTable(ReadAssetText(L"audio_context.tsv"));
 	g_AudioContext.SetKinds(GetPluginConfig().AudioContextMusic,
 	                        GetPluginConfig().AudioContextSounds);
 	g_AudioTableLoaded.store(true, std::memory_order_release);
 	Log(("[Audio] table: " + std::to_string(g_AudioContext.RowCount()) +
 	     " row(s)\n")
 	        .c_str());
+}
+
+static void ReadVoiceDescriptionTable() {
+	if (!GetPluginConfig().VoiceDescriptions) {
+		return;
+	}
+	g_VoiceDescriptions.LoadTable(ReadAssetText(L"voice_descriptions.tsv"));
+	g_VoiceTableLoaded.store(true, std::memory_order_release);
+	Log(("[Voice] table: " + std::to_string(g_VoiceDescriptions.RowCount()) +
+	     " row(s)\n")
+	        .c_str());
+}
+
+// The speaker of a line voiced by this file, as Neuro is to read it.
+static std::string DescribedSpeaker(std::string const &file,
+                                    std::string const &speaker) {
+	if (!g_VoiceTableLoaded.load(std::memory_order_acquire)) {
+		return speaker;
+	}
+	return g_VoiceDescriptions.Speaker(file, speaker);
 }
 
 // For the driver of a long run: it sets the mark that keeps notebooks in the
@@ -472,7 +501,8 @@ static bool ReadVoiceLine(tTJSVariant **param,
 	       Utf16ToUtf8(wideText.c_str(), wideText.GetLen(), text);
 }
 
-// Called by the voice hooks: the line on screen has started to be spoken.
+// Called by the voice hooks: the line on screen has started to be spoken. The
+// optional fourth argument names its voice file, when there is one voice.
 static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
                                                    tjs_int numparams,
                                                    tTJSVariant **param,
@@ -486,11 +516,20 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 	if (!ReadVoiceLine(param, length, name, text)) {
 		return TJS_S_OK;
 	}
+	std::string file;
+	if (numparams > 3) {
+		ttstr const wideFile = *param[3];
+		Utf16ToUtf8(wideFile.c_str(), wideFile.GetLen(), file);
+	}
 	if (GetPluginConfig().SpeechMessages) {
 		SpokenLine const line = DescribeSpokenLine(name, text);
-		NeuroSendSpeechStarted(line.speaker.c_str(), line.text.c_str(), length,
-		                       true);
+		NeuroSendSpeechStarted(DescribedSpeaker(file, line.speaker).c_str(),
+		                       line.text.c_str(), length, true);
 	} else {
+		// Context drops a name that does not show, and a description with it.
+		if (HasVisibleCharacters(name)) {
+			name = DescribedSpeaker(file, name);
+		}
 		NeuroSendContext(DescribeDialogue(name, text).c_str(), true);
 	}
 	return TJS_S_OK;
@@ -535,8 +574,8 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceReplayed(tTJSVariant *result,
 	if (!ReadVoiceLine(param, length, name, text)) {
 		return TJS_S_OK;
 	}
-	SpokenLine const line =
-	    DescribeSpokenLine(text.empty() ? "A replayed voice line" : name, text);
+	// No name without the words: the speaker comes out as unknown.
+	SpokenLine const line = DescribeSpokenLine(text.empty() ? "" : name, text);
 	// Heard before, so nothing here asks for a reaction.
 	NeuroSendSpeechStarted(line.speaker.c_str(), line.text.c_str(), length,
 	                       false);
@@ -1024,8 +1063,9 @@ static tjs_error TJS_INTF_METHOD NeuroExec(tTJSVariant *result,
 
 }  // namespace
 
-void LoadAudioContextTable() {
+void LoadAssetTables() {
 	ReadAudioContextTable();
+	ReadVoiceDescriptionTable();
 }
 
 // Everything the plugin gives TJS hangs off one global object, Neuro, which

@@ -150,6 +150,8 @@ if(ATRI_BUILD_PROTOTYPE)
         prototype/neuro/AudioContext.h
         prototype/neuro/ContextPayload.cpp
         prototype/neuro/ContextPayload.h
+        prototype/neuro/VoiceDescriptions.cpp
+        prototype/neuro/VoiceDescriptions.h
         prototype/Logging.cpp
         prototype/PluginConfig.cpp
         prototype/PluginConfig.h
@@ -239,11 +241,13 @@ if(ATRI_BUILD_PROTOTYPE)
         prototype/UtfConversion.cpp
         prototype/neuro/AudioContext.cpp
         prototype/neuro/ContextPayload.cpp
+        prototype/neuro/VoiceDescriptions.cpp
         prototype/tests/ActionJsonTests.cpp
         prototype/tests/AudioContextTests.cpp
         prototype/tests/NotebookGateTests.cpp
         prototype/tests/NotebookStoreTests.cpp
         prototype/tests/ContextPayloadTests.cpp
+        prototype/tests/VoiceDescriptionsTests.cpp
         prototype/tests/ParseNumberTests.cpp
         prototype/tests/PluginConfigTests.cpp
         prototype/tests/SlotPayloadTests.cpp

@@ -289,10 +289,9 @@ bool ProbeVoiceExists(int index, char const *tag);
 // the record holds and cannot be asked for in another language: it was frozen
 // in whatever language the game was in when it was kept.
 bool ProbeVoiceLine(int index, std::string &out);
-// Which way the voice collection was opened: keeping the current line, or
-// browsing what is already kept. The screen is the same either way, and the
-// slots do opposite things -- vsave leaves the line in tf.VoiceSave, vload
-// deletes it.
+// Whether the voice collection is waiting to keep the current line, rather
+// than browsing what is already kept. The screen is the same either way, the
+// slots do opposite things, and keeping a line turns one into the other.
 bool ProbeVoiceSaveMode(char const *tag);
 
 // Which of the backlog's four scroll controls are usable right now, plus which

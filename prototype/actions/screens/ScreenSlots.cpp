@@ -14,6 +14,7 @@
 #include "ContextPayload.h"
 #include "NeuroClient.h"
 #include "ParseNumber.h"
+#include "PluginConfig.h"
 #include "ScreenNotebook.h"
 #include "SlotPayload.h"
 #include "UtfConversion.h"
@@ -385,10 +386,9 @@ void HandlePlayVoiceAction(std::string const &id, std::string const &data) {
 	// Replaying only plays audio: no dialog, no screen change, nothing to wait
 	// for and nothing to undo.
 	//
-	// The line itself goes in the answer, because the sound does not reach her:
-	// the API's voice channel is for games with voice chat and forbids sending
-	// game audio at all. Without the text this action produces nothing she can
-	// use.
+	// The sound does not reach her. With speech messages the line is reported as
+	// it plays, in the language the game shows; without them the answer is the
+	// only place for the words, as the record holds them.
 	std::string record;
 	std::string message = "Replaying that line.";
 	if (ProbeVoiceLine(index, record) && !record.empty()) {
@@ -403,7 +403,7 @@ void HandlePlayVoiceAction(std::string const &id, std::string const &data) {
 			}
 			start = tab + 1;
 		}
-		if (!fields[2].empty()) {
+		if (!GetPluginConfig().SpeechMessages && !fields[2].empty()) {
 			message += HasVisibleCharacters(fields[0])
 			               ? " " + fields[0] + ": " + fields[2]
 			               : " " + fields[2];
@@ -773,12 +773,15 @@ void SendWindowContext(std::string const &opening,
 			continue;
 		}
 		std::string const slot = std::to_string(ScreenNumber(base + row - 1));
-		std::string const what =
-		    line.substr(firstTab + 1, secondTab - firstTab - 1);
+		std::string what = line.substr(firstTab + 1, secondTab - firstTab - 1);
 		std::string const when = line.substr(secondTab + 1);
 		if (what.empty() && when.empty()) {
 			empty += empty.empty() ? slot : ", " + slot;
 			continue;
+		}
+		// A kept line may have a speaker whose name does not show.
+		if (voice && !HasVisibleCharacters(what)) {
+			what = "???";
 		}
 		filled += " ";
 		filled += slot;

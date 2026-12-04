@@ -69,6 +69,9 @@ struct PluginConfig {
 	// Whether voiced lines are sent as speech, which keeps Neuro from talking
 	// over them. Off, they go as context, for a server without those messages.
 	bool SpeechMessages;
+	// Whether a speaker's name carries how the voice sounds, the first time it
+	// is heard, worded by the table in neuro-assets.
+	bool VoiceDescriptions;
 	// Whether Neuro is told what she would hear: music, looping background
 	// sounds and sound effects, worded by the table in neuro-assets.
 	bool AudioContext;

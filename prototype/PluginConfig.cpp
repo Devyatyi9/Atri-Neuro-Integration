@@ -104,6 +104,10 @@ wchar_t const *const kDefaultConfigText =
     L"Off sends them as context.\n"
     L"speech_messages = on\n"
     L"\n"
+    L"; Say how a voice sounds beside the speaker's name, the first time it "
+    L"is heard, worded by neuro-assets\\voice_descriptions.tsv.\n"
+    L"voice_descriptions = on\n"
+    L"\n"
     L"; Tell Neuro what she would hear: music and sound effects, worded by "
     L"neuro-assets\\audio_context.tsv.\n"
     L"audio_context = on\n"
@@ -290,6 +294,10 @@ void ApplySetting(PluginConfig &config,
 		ReadSwitch(value, config.SpeechMessages);
 		return;
 	}
+	if (key == L"voice_descriptions") {
+		ReadSwitch(value, config.VoiceDescriptions);
+		return;
+	}
 	if (key == L"audio_context") {
 		ReadSwitch(value, config.AudioContext);
 		return;
@@ -448,6 +456,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.TitleOverlay = true;
 	config.D3DWatch = true;
 	config.SpeechMessages = true;
+	config.VoiceDescriptions = true;
 	config.AudioContext = true;
 	config.AudioContextMusic = true;
 	config.AudioContextSounds = true;
