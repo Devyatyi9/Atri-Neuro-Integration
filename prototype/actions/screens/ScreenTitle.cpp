@@ -178,6 +178,9 @@ void HandleOpenLoadAction(std::string const &id, std::string const &data) {
 		     DispatchQuickMenuButton("load", "open_load bar dispatch");
 	}
 	if (!ok) {
+		if (AnswerGreyedByAuto(id, "load")) {
+			return;
+		}
 		if (ProbeStateIs("load", "open_load already")) {
 			NeuroSendActionResult(id.c_str(), false,
 			                      "The load screen is already open.");
@@ -231,6 +234,9 @@ void HandleOpenSettingsAction(std::string const &id, std::string const &data) {
 	                ProbeQuickMenuButtonReady("option", "open_settings button") &&
 	                DispatchQuickMenuButton("option", "open_settings dispatch");
 	if (!ok) {
+		if (AnswerGreyedByAuto(id, "option")) {
+			return;
+		}
 		// Asked only once the press has not happened, so an ordinary opening
 		// costs nothing. Being there already is not the same failure as a
 		// control that would not respond, and answering both the same way sends

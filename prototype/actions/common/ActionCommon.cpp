@@ -37,6 +37,16 @@ void AnswerPress(std::string const &id,
 	                      LastPressWasBusy() ? kPressStillRunning : failMessage);
 }
 
+bool AnswerGreyedByAuto(std::string const &id, char const *button) {
+	if (!ProbeQuickMenuGreyedByAuto(button, "greyed by auto")) {
+		return false;
+	}
+	NeuroSendActionResult(id.c_str(), false,
+	                      "Greyed out while auto mode is on. Turn it off first: "
+	                      "stop_auto_mode, on the open quick menu.");
+	return true;
+}
+
 void HandleScreenButtonAction(std::string const &id,
                               std::string const &data,
                               char const *action,

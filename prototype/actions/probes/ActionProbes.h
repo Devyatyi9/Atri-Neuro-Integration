@@ -167,6 +167,9 @@ bool DispatchQuickMenuClose(char const *tag);
 // still unused (auto, hide, log, save, load, skip, ...).
 bool ProbeQuickMenuButtonReady(char const *button, char const *tag);
 bool DispatchQuickMenuButton(char const *button, char const *tag);
+// Whether the button is greyed while auto mode runs, as all but auto and skip
+// are.
+bool ProbeQuickMenuGreyedByAuto(char const *button, char const *tag);
 
 // The text window hidden away by the bar's "hide" button (or Escape). Nothing
 // is on screen in that state -- the hide button itself reports enabled = 0 --

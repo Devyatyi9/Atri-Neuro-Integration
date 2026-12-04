@@ -308,6 +308,9 @@ void HandleOpenBacklogAction(std::string const &id, std::string const &data) {
 	                ProbeQuickMenuButtonReady("log", "open_backlog button") &&
 	                DispatchQuickMenuButton("log", "open_backlog dispatch");
 	if (!ok) {
+		if (AnswerGreyedByAuto(id, "log")) {
+			return;
+		}
 		// One state covers both of the backlog's views: switching to the scene
 		// list leaves it "backlog". Which view is showing still has to be said --
 		// from the scene list the lines are not on screen, and "already open"

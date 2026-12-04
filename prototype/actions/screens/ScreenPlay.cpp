@@ -158,6 +158,9 @@ void HandleHideUiAction(std::string const &id, std::string const &data) {
 	bool const ok = ProbeStateIs("game", "hide_ui state") &&
 	                ProbeQuickMenuButtonReady("hide", "hide_ui button") &&
 	                DispatchQuickMenuButton("hide", "hide_ui dispatch");
+	if (!ok && AnswerGreyedByAuto(id, "hide")) {
+		return;
+	}
 	AnswerPress(
 	    id, ok,
 	    "Hid the text window. Nothing is on screen now except the artwork; "
@@ -208,6 +211,9 @@ void HandleQuickMenuToggle(std::string const &id,
 	    ProbeStateIs("game", (tag + " state").c_str()) &&
 	    ProbeQuickMenuButtonReady(action.button, (tag + " button").c_str()) &&
 	    DispatchQuickMenuButton(action.button, (tag + " dispatch").c_str());
+	if (!ok && AnswerGreyedByAuto(id, action.button)) {
+		return;
+	}
 	AnswerPress(id, ok, action.ok, action.fail);
 }
 
@@ -239,6 +245,9 @@ void HandleSceneStepAction(std::string const &id,
 	    ProbeQuickMenuButtonReady(action.button, (tag + " button").c_str()) &&
 	    DispatchQuickMenuButton(action.button, (tag + " dispatch").c_str());
 	if (!ok) {
+		if (AnswerGreyedByAuto(id, action.button)) {
+			return;
+		}
 		NeuroSendActionResult(
 		    id.c_str(), false,
 		    LastPressWasBusy() ? kPressStillRunning : action.fail);

@@ -720,6 +720,16 @@ bool DispatchQuickMenuButton(char const *button, char const *tag) {
 	return AskDeferred(L"", Format(kQuickMenuButtonPress, button), tag);
 }
 
+bool ProbeQuickMenuGreyedByAuto(char const *button, char const *tag) {
+	return AskFormatted(
+	    L"(function(){ if (typeof kag == 'undefined' || !kag.autoMode || "
+	    L"typeof kag.QuickMenu != 'Object') return 0;"
+	    L"var button = kag.QuickMenu.names['%hs'];"
+	    L"return typeof button == 'Object' && isvalid button && "
+	    L"!button.enabled ? 1 : 0; })()",
+	    tag, button);
+}
+
 bool DispatchShowTextWindow(char const *tag) {
 	// showMessageLayerByUser() is what the engine reaches when the player clicks
 	// or presses Escape while the window is away; it clears messageLayerHiding

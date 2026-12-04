@@ -62,6 +62,10 @@ void AnswerPress(std::string const &id,
                  char const *okMessage,
                  char const *failMessage);
 
+// Answers a quick menu action refused because auto mode has its button greyed,
+// naming the way out. False when that is not why.
+bool AnswerGreyedByAuto(std::string const &id, char const *button);
+
 // The whole of an action that presses one named control on the current screen:
 // check the state, check the control, press it, answer. `action` names it in
 // the log and in the "does not accept arguments" refusal.
