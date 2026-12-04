@@ -181,6 +181,74 @@
 		global.Neuro.voiceReplayed(global.__cm_voiceMs(), name, said);
 	} incontextof global;
 
+	// Whether the line after the one on screen is voiced: 1, 0, or -1 when the
+	// scene does not say, as at the end of a block.
+	global.__cm_nextVoiced = function(player) {
+		try {
+			var entry = global.world_object.getTextData(
+					player.curSceneName, player.curTextId + 1, true);
+			if (typeof entry == "Object" && typeof entry.language == "Object")
+				return typeof entry.voice == "Object" ? 1 : 0;
+		} catch (e) {}
+		return -1;
+	} incontextof global;
+
+	// Auto mode leaves a line on one of these two signals, in a wait that a
+	// cancel would also end; skipping and effects wait without one. True keeps
+	// the signal back, and the timer sends it when the plugin lets go.
+	global.__cm_pauseAt = function(conductor, name) {
+		if (!global.kag.autoMode) return false;
+		if (name != "normalvoicestop" && name != "timeout") return false;
+		if (conductor.status != conductor.mWait
+				|| conductor.waitUntil["cancelauto"] === void
+				|| conductor.waitUntil[name] === void) return false;
+		var held = global.__cm_held;
+		if (held !== void && held.conductor === conductor
+				&& held.waits == conductor.__cm_waits) {
+			// The same wait signalled again, by a voice played over it.
+			if (global.Neuro.autoPauseHolding()) return true;
+			global.__cm_held = void;
+			return false;
+		}
+		var player = global.kag.kagPlugins[0].player;
+		var voiced = typeof player.curText.voice == "Object" ? 1 : 0;
+		if (!global.Neuro.autoPauseAsk(voiced, global.__cm_nextVoiced(player)))
+			return false;
+		if (global.__cm_pauseTimer === void) {
+			global.__cm_pauseTimer = new global.Timer(global.__cm_pauseTick, "");
+			global.__cm_pauseTimer.interval = 100;
+		}
+		global.__cm_held = %[ conductor: conductor, name: name,
+				waits: conductor.__cm_waits ];
+		global.__cm_pauseTimer.enabled = true;
+		return true;
+	} incontextof global;
+
+	global.__cm_pauseTick = function() {
+		try {
+			var held = global.__cm_held;
+			if (held !== void) {
+				var conductor = held.conductor;
+				// A click, a cancelled auto mode or a load has moved on by itself.
+				if (!global.kag.autoMode || conductor.__cm_waits != held.waits
+						|| conductor.status != conductor.mWait) {
+					global.Neuro.autoPauseDrop();
+				} else {
+					if (global.Neuro.autoPauseHolding()) return;
+					// Let go over another screen, the story waits for its return.
+					if (global.SystemHook.currentState != "game") return;
+					global.__cm_held = void;
+					conductor.__cm_origTrigger(held.name);
+				}
+				global.__cm_held = void;
+			}
+		} catch (e) {
+			global.Debug.message("[neuro] auto pause failed: " + e.message);
+			global.__cm_held = void;
+		}
+		global.__cm_pauseTimer.enabled = false;
+	} incontextof global;
+
 	global.__cm_ensureHooks = function() {
     // --- Localized text and speaker name, via a kag.getLangInfo call-through.
     //     getLangInfo(arg0, field) is the single choke point the engine's own
@@ -295,6 +363,37 @@
         if (typeof global.__cm_origVoiceStop != "Object") return;
         return global.__cm_origVoiceStop(args*);
       } incontextof kag;
+    }
+
+    // The pause in auto mode. On the conductor instance, of which the game has
+    // several, so each is wrapped as it becomes the current one. Its waits are
+    // counted to tell whether a held signal still has its wait to go to.
+    if (typeof global.__cm_held == "undefined") {
+      global.__cm_held = void;
+      global.__cm_pauseTimer = void;
+    }
+    if (typeof kag.conductor == "Object" &&
+        typeof kag.conductor.__cm_origTrigger == "undefined" &&
+        typeof kag.conductor.trigger == "Object") {
+      var conductor = kag.conductor;
+      conductor.__cm_waits = 0;
+      conductor.__cm_origWait = conductor.wait;
+      conductor.wait = function(args*) {
+        try { this.__cm_waits++; } catch (e) {}
+        return this.__cm_origWait(args*);
+      } incontextof conductor;
+      conductor.__cm_origWaitTimed = conductor.waitWithTimeOut;
+      conductor.waitWithTimeOut = function(args*) {
+        try { this.__cm_waits++; } catch (e) {}
+        return this.__cm_origWaitTimed(args*);
+      } incontextof conductor;
+      conductor.__cm_origTrigger = conductor.trigger;
+      conductor.trigger = function(args*) {
+        try {
+          if (global.__cm_pauseAt(this, args[0])) return 1;
+        } catch (e) {}
+        return this.__cm_origTrigger(args*);
+      } incontextof conductor;
     }
 
     // se: one-shot story sound effects. Unlike music and looping backgrounds,

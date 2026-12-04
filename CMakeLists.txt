@@ -147,6 +147,8 @@ if(ATRI_BUILD_PROTOTYPE)
         prototype/diagnostics/D3DWatch.h
         prototype/plugin/PluginLifecycle.cpp
         prototype/neuro/AudioContext.cpp
+        prototype/neuro/AutoPause.cpp
+        prototype/neuro/AutoPause.h
         prototype/neuro/AudioContext.h
         prototype/neuro/ContextPayload.cpp
         prototype/neuro/ContextPayload.h
@@ -240,6 +242,8 @@ if(ATRI_BUILD_PROTOTYPE)
         prototype/PluginConfig.cpp
         prototype/UtfConversion.cpp
         prototype/neuro/AudioContext.cpp
+        prototype/neuro/AutoPause.cpp
+        prototype/neuro/AutoPause.h
         prototype/neuro/ContextPayload.cpp
         prototype/neuro/VoiceDescriptions.cpp
         prototype/tests/ActionJsonTests.cpp
@@ -248,6 +252,7 @@ if(ATRI_BUILD_PROTOTYPE)
         prototype/tests/NotebookStoreTests.cpp
         prototype/tests/ContextPayloadTests.cpp
         prototype/tests/VoiceDescriptionsTests.cpp
+        prototype/tests/AutoPauseTests.cpp
         prototype/tests/ParseNumberTests.cpp
         prototype/tests/PluginConfigTests.cpp
         prototype/tests/SlotPayloadTests.cpp

@@ -270,4 +270,62 @@ global.__cm_origGetLangInfo = void;
 assert(kag.getLangInfo(%[ language: [] ], "text") == "",
 	"a missing original was not answered with an empty line");
 
+// The pause in auto mode keeps back the signal that would leave a line, and
+// sends it once the plugin lets go.
+var conductor = kag.conductor;
+var hold = global.__stubHold;
+var curPlayer = kag.kagPlugins[0].player;
+curPlayer.curText = %[ voice: [ %[ voice: "ATR_b999_001" ] ] ];
+kag.autoMode = true;
+conductor.status = conductor.mWait;
+conductor.waitUntil = %[ cancelauto: 1, normalvoicestop: 1, click: 1 ];
+assert(conductor.wait(0) == "orig-wait", "wait lost its result");
+global.__stubCalls.clear();
+hold.holding = 1;
+assert(conductor.trigger("normalvoicestop") == 1 && global.__stubCalls.count == 0,
+	"the signal went through a pause: " + global.__stubCalls.join(","));
+assert(hold.asks[0].substr(0, 2) == "1|", "the line was not told as voiced: " + hold.asks[0]);
+conductor.trigger("normalvoicestop");
+assert(hold.asks.count == 1 && global.__stubCalls.count == 0,
+	"a repeated signal asked again or went through");
+conductor.trigger("click");
+assert(global.__stubCalls[0] == "trigger:click", "a click was held");
+global.__stubCalls.clear();
+global.__cm_pauseTick();
+assert(global.__stubCalls.count == 0, "let go while still holding");
+hold.holding = 0;
+SystemHook.currentState = "backlog";
+global.__cm_pauseTick();
+assert(global.__stubCalls.count == 0, "let go under another screen");
+SystemHook.currentState = "game";
+global.__cm_pauseTick();
+assert(global.__stubCalls[0] == "trigger:normalvoicestop",
+	"the held signal was not sent: " + global.__stubCalls.join(","));
+assert(!global.__cm_pauseTimer.enabled && hold.drops == 0, "the timer was left running");
+
+// Moved on by itself: nothing is sent, and the plugin is told.
+conductor.wait(0);
+hold.holding = 1;
+conductor.trigger("normalvoicestop");
+conductor.wait(0);
+global.__stubCalls.clear();
+global.__cm_pauseTick();
+assert(global.__stubCalls.count == 0 && hold.drops == 1,
+	"a stale signal was sent or the drop not told");
+
+// A wait without a cancel is not auto mode's, and no pause goes through.
+conductor.waitUntil = %[ timeout: 1 ];
+hold.asks.clear();
+conductor.trigger("timeout");
+assert(hold.asks.count == 0 && global.__stubCalls[0] == "trigger:timeout",
+	"an effect's wait was held");
+conductor.waitUntil = %[ cancelauto: 1, timeout: 1 ];
+conductor.waitWithTimeOut(0, 1);
+hold.holding = 0;
+global.__stubCalls.clear();
+conductor.trigger("timeout");
+assert(global.__stubCalls[0] == "trigger:timeout", "an unheld signal was lost");
+kag.autoMode = false;
+conductor.status = "run";
+
 return "hooks: ok";

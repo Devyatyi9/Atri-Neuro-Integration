@@ -24,6 +24,7 @@ void RunPluginConfigTests();
 void RunContextPayloadTests();
 void RunAudioContextTests();
 void RunVoiceDescriptionsTests();
+void RunAutoPauseTests();
 void RunVisibleCharacterTests();
 void RunNotebookStoreTests();
 void RunNotebookGateTests();
@@ -36,6 +37,7 @@ int main() {
 	RunContextPayloadTests();
 	RunAudioContextTests();
 	RunVoiceDescriptionsTests();
+	RunAutoPauseTests();
 	RunVisibleCharacterTests();
 	RunNotebookStoreTests();
 	RunNotebookGateTests();

@@ -16,6 +16,7 @@
 #include "ActionRouter.h"
 #include "AssetMedia.h"
 #include "AudioContext.h"
+#include "AutoPause.h"
 #include "ConnectionIndicator.h"
 #include "ContextPayload.h"
 #include "D3DWatch.h"
@@ -579,6 +580,51 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceReplayed(tTJSVariant *result,
 	// Heard before, so nothing here asks for a reaction.
 	NeuroSendSpeechStarted(line.speaker.c_str(), line.text.c_str(), length,
 	                       false);
+	return TJS_S_OK;
+}
+
+// Called by the hooks as auto mode is about to leave a line: whether it is
+// voiced, and the next one is (1), is not (0) or cannot be told (-1).
+// Returns 1 to hold it there.
+static tjs_error TJS_INTF_METHOD NeuroAutoPauseAsk(tTJSVariant *result,
+                                                   tjs_int numparams,
+                                                   tTJSVariant **param,
+                                                   iTJSDispatch2 *objthis) {
+	if (numparams < 2 || !param) {
+		return TJS_E_BADPARAMCOUNT;
+	}
+	bool const voiced = static_cast<tTVInteger>(*param[0]) != 0;
+	tTVInteger const next = *param[1];
+	bool const hold =
+	    NeuroIsConnected() &&
+	    GetAutoPause().LineEnded(GetPluginConfig().AutoPause, voiced,
+	                             next < 0    ? AutoPause::Next::Unknown
+	                             : next == 0 ? AutoPause::Next::Unvoiced
+	                                         : AutoPause::Next::Voiced,
+	                             GetTickCount64());
+	if (result) {
+		*result = (tTVInteger)(hold ? 1 : 0);
+	}
+	return TJS_S_OK;
+}
+
+// Polled by the hooks while they hold a line.
+static tjs_error TJS_INTF_METHOD NeuroAutoPauseHolding(tTJSVariant *result,
+                                                       tjs_int numparams,
+                                                       tTJSVariant **param,
+                                                       iTJSDispatch2 *objthis) {
+	if (result) {
+		*result = (tTVInteger)(GetAutoPause().Holding(GetTickCount64()) ? 1 : 0);
+	}
+	return TJS_S_OK;
+}
+
+// The game moved on by itself, so the hold is over.
+static tjs_error TJS_INTF_METHOD NeuroAutoPauseDrop(tTJSVariant *result,
+                                                    tjs_int numparams,
+                                                    tTJSVariant **param,
+                                                    iTJSDispatch2 *objthis) {
+	GetAutoPause().Release(GetTickCount64());
 	return TJS_S_OK;
 }
 
@@ -1233,6 +1279,9 @@ NCB_ATTACH_FUNCTION(voiceStarted, Neuro, NeuroVoiceStarted);
 NCB_ATTACH_FUNCTION(voiceStopped, Neuro, NeuroVoiceStopped);
 NCB_ATTACH_FUNCTION(lineShown, Neuro, NeuroLineShown);
 NCB_ATTACH_FUNCTION(voiceReplayed, Neuro, NeuroVoiceReplayed);
+NCB_ATTACH_FUNCTION(autoPauseAsk, Neuro, NeuroAutoPauseAsk);
+NCB_ATTACH_FUNCTION(autoPauseHolding, Neuro, NeuroAutoPauseHolding);
+NCB_ATTACH_FUNCTION(autoPauseDrop, Neuro, NeuroAutoPauseDrop);
 NCB_ATTACH_FUNCTION(dump, Neuro, NeuroDump);
 NCB_ATTACH_FUNCTION(getCurrentContext, Neuro, NeuroGetCurrentContext);
 NCB_ATTACH_FUNCTION(buildVoiceMap, Neuro, NeuroBuildVoiceMap);

@@ -108,6 +108,19 @@ wchar_t const *const kDefaultConfigText =
     L"is heard, worded by neuro-assets\\voice_descriptions.tsv.\n"
     L"voice_descriptions = on\n"
     L"\n"
+    L"; Pause auto mode so that Neuro has a quiet moment to speak: off, "
+    L"line (after every line)\n"
+    L"; or boundary (where voiced and unvoiced lines meet, no sooner than "
+    L"the minimum\n"
+    L"; number of lines and no later than the maximum).\n"
+    L"auto_pause = boundary\n"
+    L"auto_pause_min_lines = 4\n"
+    L"auto_pause_max_lines = 12\n"
+    L"; Seconds to wait for her to speak, and the longest wait while she "
+    L"does.\n"
+    L"auto_pause_wait = 8\n"
+    L"auto_pause_max_wait = 60\n"
+    L"\n"
     L"; Tell Neuro what she would hear: music and sound effects, worded by "
     L"neuro-assets\\audio_context.tsv.\n"
     L"audio_context = on\n"
@@ -298,6 +311,33 @@ void ApplySetting(PluginConfig &config,
 		ReadSwitch(value, config.VoiceDescriptions);
 		return;
 	}
+	if (key == L"auto_pause") {
+		if (value == L"off") {
+			config.AutoPause.mode = AutoPauseMode::Off;
+		} else if (value == L"line") {
+			config.AutoPause.mode = AutoPauseMode::Line;
+		} else if (value == L"boundary") {
+			config.AutoPause.mode = AutoPauseMode::Boundary;
+		}
+		return;
+	}
+	if (key == L"auto_pause_min_lines" || key == L"auto_pause_max_lines" ||
+	    key == L"auto_pause_wait" || key == L"auto_pause_max_wait") {
+		int const number = _wtoi(value.c_str());
+		if (number <= 0) {
+			return;
+		}
+		if (key == L"auto_pause_min_lines") {
+			config.AutoPause.minLines = number;
+		} else if (key == L"auto_pause_max_lines") {
+			config.AutoPause.maxLines = number;
+		} else if (key == L"auto_pause_wait") {
+			config.AutoPause.waitMs = number * 1000ull;
+		} else {
+			config.AutoPause.maxWaitMs = number * 1000ull;
+		}
+		return;
+	}
 	if (key == L"audio_context") {
 		ReadSwitch(value, config.AudioContext);
 		return;
@@ -457,6 +497,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.D3DWatch = true;
 	config.SpeechMessages = true;
 	config.VoiceDescriptions = true;
+	config.AutoPause = {AutoPauseMode::Boundary, 4, 12, 8000, 60000};
 	config.AudioContext = true;
 	config.AudioContextMusic = true;
 	config.AudioContextSounds = true;

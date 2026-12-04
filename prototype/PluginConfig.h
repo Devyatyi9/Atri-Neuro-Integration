@@ -2,6 +2,8 @@
 
 #include <string>
 
+#include "AutoPause.h"
+
 // The plugin's settings, as a file beside the game's exe.
 //
 // Some of them are the ones two copies of the game cannot share: the TCP port
@@ -72,6 +74,8 @@ struct PluginConfig {
 	// Whether a speaker's name carries how the voice sounds, the first time it
 	// is heard, worded by the table in neuro-assets.
 	bool VoiceDescriptions;
+	// Where auto mode waits for Neuro to speak, and for how long.
+	AutoPauseRules AutoPause;
 	// Whether Neuro is told what she would hear: music, looping background
 	// sounds and sound effects, worded by the table in neuro-assets.
 	bool AudioContext;

@@ -10,6 +10,7 @@
 #include "ActionProbes.h"
 #include "ActionSchemas.h"
 #include "ActionSet.h"
+#include "AutoPause.h"
 #include "NeuroClient.h"
 #include "ScreenNotebook.h"
 
@@ -41,6 +42,12 @@ void HandleAdvanceTextAction(std::string const &id, std::string const &data) {
 	if (!IsEmptyJsonObject(data)) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      "advance_text does not accept arguments.");
+		return;
+	}
+
+	// A pause waits for her, and asking to go on is her being done.
+	if (GetAutoPause().Release(GetTickCount64())) {
+		NeuroSendActionResult(id.c_str(), true, "Resumed; auto mode moves on.");
 		return;
 	}
 

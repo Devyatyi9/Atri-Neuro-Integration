@@ -1,5 +1,7 @@
 #include "NeuroClient.h"
 
+#include "AutoPause.h"
+
 #include <windows.h>
 
 #include <algorithm>
@@ -510,6 +512,7 @@ neurosdk_error_e ProcessMessages(neurosdk_message_t *messages, int count) {
 				case NeuroSDK_MessageKind_SpeechFinished: {
 					neurosdk_message_speech_finished_t const &speech =
 					    message->value.speech_finished;
+					GetAutoPause().SpeechFinished(speech.is_final, GetTickCount64());
 					if (speech.is_final) {
 						Log((std::string("[Neuro] Speech finished") +
 						     (speech.cancelled ? ", cancelled" : "") +
@@ -547,6 +550,8 @@ void DestroyContext() {
 // for again on reconnect anyway. Both are dropped here and counted, because
 // "Neuro asked and nothing came back" is worth a line in the log.
 void ClearOutboundQueues() {
+	// Nothing would end a pause waiting on the session that is gone.
+	GetAutoPause().Reset();
 	std::size_t results = 0;
 	std::size_t others = 0;
 	std::size_t kept = 0;

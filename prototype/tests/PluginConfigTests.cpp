@@ -166,6 +166,17 @@ void RunPluginConfigTests() {
 	CHECK(!ParsePluginConfig(L"audio_context_sounds = off").AudioContextSounds);
 	CHECK(ParsePluginConfig(L"").VoiceDescriptions);
 	CHECK(!ParsePluginConfig(L"voice_descriptions = off").VoiceDescriptions);
+	CHECK(ParsePluginConfig(L"").AutoPause.mode == AutoPauseMode::Boundary);
+	CHECK(ParsePluginConfig(L"auto_pause = off").AutoPause.mode ==
+	      AutoPauseMode::Off);
+	CHECK(ParsePluginConfig(L"auto_pause = line").AutoPause.mode ==
+	      AutoPauseMode::Line);
+	CHECK(ParsePluginConfig(L"auto_pause_min_lines = 6").AutoPause.minLines == 6);
+	CHECK(ParsePluginConfig(L"auto_pause_max_lines = 0").AutoPause.maxLines ==
+	      12);
+	CHECK(ParsePluginConfig(L"auto_pause_wait = 5").AutoPause.waitMs == 5000);
+	CHECK(ParsePluginConfig(L"auto_pause_max_wait = 30").AutoPause.maxWaitMs ==
+	      30000);
 	CHECK(ParsePluginConfig(L"").D3DWatch);
 	CHECK(!ParsePluginConfig(L"d3d_watch = off").D3DWatch);
 	ExpectTitleOverlay(L"", true);

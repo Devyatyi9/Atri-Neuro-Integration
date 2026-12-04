@@ -27,6 +27,9 @@ and drive it from another shell:
     curl -X POST http://127.0.0.1:5150/act -d "{\\"action\\": \\"advance_text\\"}"
     ... with "unchecked": true to send a name the game never registered
     curl -X POST http://127.0.0.1:5150/wait         pass this turn deliberately
+    curl -X POST http://127.0.0.1:5150/say -d "{\\"text\\": \\"Hello\\"}"
+    ... speaks instead of acting; Gary then reports speech_finished. The
+        engine needs yapping allowed in Gary.
     curl http://127.0.0.1:5150/stop                 end the server
 """
 
@@ -186,6 +189,12 @@ class Engine:
                 return True, "waiting this turn out"
             return True, f"{action} queued" + (" (unchecked)" if forced else "")
 
+    def place_say(self, text):
+        """Leaves words to be spoken on the next turn."""
+        with self.lock:
+            self.order = {"say": text}
+            return True, "speech queued"
+
     def observe(self, schema, messages):
         """Takes in the turn Gary is asking about."""
         with self.lock:
@@ -202,6 +211,10 @@ class Engine:
         with self.lock:
             order = self.order
             self.order = None
+
+            if order is not None and "say" in order:
+                self.last = "spoke"
+                return {"say": order["say"], "notify": False}, "spoken"
 
             if order is not None:
                 name = order["action"]
@@ -335,6 +348,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.rstrip("/")
+        if path.endswith("/say"):
+            try:
+                text = self._body().get("text")
+            except json.JSONDecodeError as error:
+                self._json(400, {"error": {"message": f"unreadable request: {error}"}})
+                return
+            if not text:
+                self._json(400, {"error": {"message": "give a \"text\""}})
+                return
+            placed, why = Handler.engine.place_say(text)
+            say(f"order: {why}")
+            self._json(200, {"placed": placed, "detail": why})
+            return
+
         if path.endswith("/act") or path.endswith("/wait"):
             try:
                 body = self._body()
@@ -367,7 +394,8 @@ class Handler(BaseHTTPRequestHandler):
         Handler.engine.observe(schema, request.get("messages", []))
         command, why = Handler.engine.decide()
         if why != "no order standing":
-            described = command if isinstance(command, str) else command.get("action")
+            described = (command if isinstance(command, str)
+                         else command.get("action", "say"))
             say(f"turn {Handler.engine.turns}: {described} ({why})")
 
         self._json(200, {
@@ -411,7 +439,8 @@ def main():
     server = HTTPServer(("127.0.0.1", options.port), Handler)
     say(f"manual engine on http://127.0.0.1:{options.port}/v1")
     say("in Gary: OpenAI-compatible engine with that Server URL")
-    say("drive it with GET /turn, GET /context, POST /act, POST /wait, GET /stop")
+    say("drive it with GET /turn, GET /context, POST /act, POST /say, "
+        "POST /wait, GET /stop")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
