@@ -77,8 +77,13 @@ bool SendScreenAnnouncement(std::string const &text) {
 	if (text.empty() || text == g_LastScreenAnnouncement) {
 		return false;
 	}
+	// Remembered only once it went out: one dropped before she connected is
+	// still to be said.
+	if (!NeuroSendContext(text.c_str(), false)) {
+		return false;
+	}
 	g_LastScreenAnnouncement = text;
-	return NeuroSendContext(text.c_str(), false);
+	return true;
 }
 
 void ForgetScreenAnnouncement() {

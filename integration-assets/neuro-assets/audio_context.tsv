@@ -49,9 +49,11 @@ bgm18		Sunshine On Deck	driving, hard-edged working music, like a blacksmith's w
 bgm19		When I See The Sparkle Of Your Tears	quiet, solemn solo piano music, played in a plain, natural way. It starts softly and builds to full level within 6 s, rises and falls gently in level, fades out over the last 9 s.
 bgm20		Days Of Love	very slow, calm, peaceful solo piano music with a feeling of the sea. It starts softly and builds to full level within 18 s, rises and falls gently in level, fades out over the last 9 s.
 ed_short1		Dear Moments short version	gentle song, sung in a childlike, innocent voice over a calm piano-led band. It starts quietly and swells within a few seconds, gets much quieter around 2:08, fades out over the last 16 s.
+ed_short1_inst		Dear Moments instrumental	gentle, calm piano-led band music without a voice, the instrumental of a song. It starts at a moderate level, gets quieter after about 24 s, swells towards the end and fades out over the last 16 s.
 ed_short_voonly		ed_short_voonly	Atri's voice singing a song alone, with no instruments, in a gentle, childlike, innocent way
 ed_voonly		ed_voonly	Atri's voice singing a song alone, with no instruments, in a gentle, childlike, innocent way
 op_short		Light Across the Seas short version	fast, bright rock-pop song with a female vocal, a band with strings and piano, building from a quiet verse to a big chorus. It starts at full level, rises and falls gently in level, fades out over the last 8 s.
+op_short_inst		Light Across the Seas instrumental	fast, bright rock-pop music without vocals, a band with strings and piano, building from a quiet verse to a big chorus. It starts at full level, gets quieter after about 20 s, rises again, fades out over the last 8 s.
 
 # Sound effects
 se080		se080	a short, sharp, bright sound

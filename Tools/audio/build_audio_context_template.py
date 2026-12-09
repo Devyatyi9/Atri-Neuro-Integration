@@ -1,5 +1,5 @@
-"""Builds the audio context table with the music the scenarios use and the
-looped sound effects.
+"""Builds the audio context table with the music the scenarios and the Extra
+player use, and the looped sound effects.
 
 Each row is a sound file, how it is reported, a name and a description. The
 description is left empty: until it is written the plugin says the name. Rows
@@ -105,6 +105,10 @@ def main():
             effects.append([file, "", file, ""])
         else:
             one_shots.add(file)
+
+    # The Extra player lists tracks no scenario plays.
+    listed = {row[0] for row in music} | set(unreal)
+    music += [[file, "", name, ""] for file, name in titles.items() if file not in listed]
 
     for file in one_shots:
         kept.pop(file, None)
