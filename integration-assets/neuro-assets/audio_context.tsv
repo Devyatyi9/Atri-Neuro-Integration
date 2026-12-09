@@ -17,41 +17,41 @@
 # A sound missing from this table is still reported, by its file name.
 
 # Music
-bgm01		The Sunken City	background music in salvage, respect the crab, chapter one epilogue and 7 more scenes
-bgm01b		The Sunken City, variant b	background music in chapter three prologue, into the past, a date in the deep and 1 more scenes
-bgm01s		The Sunken City, short version	background music in salvage, lovesick natsuki, a date in the deep
-bgm02		Hope's Light	background music in the lights of the future, happy ending
-bgm03		Tranquil Moments	background music in a peaceful night, atri the combat maid, night school and 13 more scenes
-bgm03s		Tranquil Moments, short version	background music in first date, days of love, a date in the deep and 1 more scenes
-bgm04		Vertigo	background music in a peaceful night, chapter two prologue, the new everyday and 7 more scenes
-bgm04sa		Vertigo, variant sa	background music in salvage, i'll be your leg!, fiat lux and 1 more scenes
-bgm05		The Face I See When I Close My Eyes	background music in i'll be your leg!, atri the combat maid, night school and 19 more scenes
-bgm05s		The Face I See When I Close My Eyes, short version	background music in i'll be your leg!, respect the crab, the school invaded and 1 more scenes
-bgm06		The Happy Little Killer Robot	background music in salvage, i'll be your leg!, school time and 14 more scenes
-bgm07		Good Morning, Sunshine	background music in night school, respect the crab, tidal power and 13 more scenes
-bgm07c		Good Morning, Sunshine, variant c	background music in salvage, school time, atri the combat maid and 10 more scenes
-bgm08		The Brink Of Death	background music in salvage, lovesick natsuki, b304 (eden and 2 more scenes
-bgm08b		The Brink Of Death, variant b	background music in fiat lux, the school invaded
-bgm09		Walking In The Twilight	background music in salvage, i'll be your leg!, a peaceful night and 26 more scenes
-bgm10		A Soothing Breeze	background music in into the past, the farewell party
-bgm11		Working	background music in salvage, i'll be your leg!, school time and 15 more scenes
-bgm11b		Working, variant b	background music in tidal power
-bgm12		Halation	background music in b303 (eden, part 1), b304 (eden and 4 more scenes
-bgm12b		Halation, variant b	background music in the log, the school invaded, atri
-bgm13		Dumb Heap Of Scrap!	background music in a peaceful night, school time, atri the combat maid and 3 more scenes
-bgm14		The Children Play	background music in i'll be your leg!, school time, atri the combat maid and 13 more scenes
-bgm15		A Lull In The Sea	background music in salvage, i'll be your leg!, school time and 24 more scenes
-bgm16		Weigh Anchor!	background music in fiat lux, first date, the farewell party
-bgm16s		Weigh Anchor!, short version	background music in chapter one epilogue, chapter two prologue
-bgm17		Shadowy Footsteps	background music in class meeting, chapter two prologue, atri and 1 more scenes
-bgm17b		Shadowy Footsteps, variant b	background music in salvage, night school, lovesick natsuki and 6 more scenes
-bgm18		Sunshine On Deck	background music in tidal power, fiat lux, the farewell party
-bgm19		When I See The Sparkle Of Your Tears	background music in class meeting, night school, fiat lux and 7 more scenes
-bgm20		Days Of Love	background music in salvage, a peaceful night, school time and 10 more scenes
-ed_short1		Dear Moments short version	background music in lovesick natsuki
-ed_short_voonly		ed_short_voonly	background music in a date in the deep
-ed_voonly		ed_voonly	background music in lovesick natsuki
-op_short		Light Across the Seas short version	background music in true ending
+bgm01		The Sunken City	calm underwater-themed music led by piano, with celesta, electric piano and harp; shimmering and bright over a dark, mysterious depth. It starts softly and builds to full level within 12 s, rises and falls gently in level, grows gradually quieter through its last 50 s.
+bgm01b		The Sunken City, variant b	calm underwater-themed music led by piano, with celesta, electric piano and harp; shimmering and bright over a dark, mysterious depth. It starts softly and builds to full level within 2 s, gets much quieter around 1:04, grows gradually quieter through its last 42 s.
+bgm01s		The Sunken City, short version	calm underwater-themed music led by piano, with celesta, electric piano and harp; shimmering and bright over a dark, mysterious depth. It starts at full level, stays at a steady level, grows gradually quieter through its last 50 s.
+bgm02		Hope's Light	grand, moving orchestral music with a choir, building toward a sense of triumph and deep emotion. It starts very quietly and reaches full level after about 14 s, stays at a steady level, fades out over the last 11 s.
+bgm03		Tranquil Moments	gentle, warm, peaceful piano music for a quiet moment between two people. It starts very quietly and reaches full level after about 16 s, rises and falls gently in level, fades out over the last 18 s.
+bgm03s		Tranquil Moments, short version	gentle, warm, peaceful piano music for a quiet moment between two people. It starts at full level, rises and falls gently in level, grows gradually quieter through its last 18 s.
+bgm04		Vertigo	plainly sad, sorrowful music with a heavy, melancholy feeling. It starts very quietly and reaches full level after about 9 s, gets much quieter around 0:32; gets much louder around 0:40, fades out over the last 17 s.
+bgm04sa		Vertigo, variant sa	plainly sad, sorrowful music with a heavy, melancholy feeling. It starts at full level, stays at a steady level, fades out over the last 6 s.
+bgm05		The Face I See When I Close My Eyes	lonely, empty-feeling music, quieter and more solitary than sad. It starts softly and builds to full level within 2 s, gets much louder around 0:16; gets much quieter around 0:48; gets much louder around 1:04, fades out over the last 8 s.
+bgm05s		The Face I See When I Close My Eyes, short version	lonely, empty-feeling music, quieter and more solitary than sad. It starts softly and builds to full level within 4 s, gets much louder around 0:56, fades out over the last 8 s.
+bgm06		The Happy Little Killer Robot	light, cute, playful woodwind music with a lively flute and a restrained mechanical drum beat. It starts softly and builds to full level within 6 s, gets much quieter around 1:12; gets much louder around 1:20, ends with a short tail.
+bgm07		Good Morning, Sunshine	relaxed everyday music with the melody on piano, softened by electric piano and acoustic guitar; strings and woodwinds join in the repeat. It starts at full level, stays at a steady level, fades out over the last 4 s.
+bgm07c		Good Morning, Sunshine, variant c	relaxed everyday music with the melody on piano, softened by electric piano and acoustic guitar; strings and woodwinds join in the repeat. It starts at full level, stays at a steady level, fades out over the last 4 s.
+bgm08		The Brink Of Death	tense, urgent music for a threatening confrontation: nervous woodwinds and strings, swelling brass, striking percussion, ending in a full orchestral outburst. It starts very quietly and reaches full level after about 8 s, rises and falls gently in level, fades out over the last 6 s.
+bgm08b		The Brink Of Death, variant b	tense, urgent music for a threatening confrontation: nervous woodwinds and strings, swelling brass, striking percussion, ending in a full orchestral outburst. It starts at full level, stays at a steady level, fades out over the last 4 s.
+bgm09		Walking In The Twilight	quiet, sparse twilight music with only a few instruments and a plain, deeply felt mood. It starts at full level, stays at a steady level, fades out over the last 8 s.
+bgm10		A Soothing Breeze	bright, relieved, calm music with a clear trumpet melody over smooth, graceful strings. It starts softly and builds to full level within 2 s, rises and falls gently in level, fades out over the last 12 s.
+bgm11		Working	repetitive working music: a monotone, steady accompaniment on xylophone with an unusual melody over it, at a moderate pace. It starts at full level, stays at a steady level, fades out over the last 4 s.
+bgm11b		Working, variant b	repetitive working music: a monotone, steady accompaniment on xylophone with an unusual melody over it, at a moderate pace. It starts at full level, stays at a steady level, fades out over the last 4 s.
+bgm12		Halation	uneasy, dreamlike music, like a nightmare in a dim, hazy space: tense high strings, a harp with echo carrying the melody, and an eerie low harp solo at the end. It starts very quietly and reaches full level after about 6 s, rises and falls gently in level, fades out over the last 11 s.
+bgm12b		Halation, variant b	uneasy, dreamlike music, like a nightmare in a dim, hazy space: tense high strings, a harp with echo carrying the melody, and an eerie low harp solo at the end. It starts softly and builds to full level within 6 s, rises and falls gently in level, fades out over the last 11 s.
+bgm13		Dumb Heap Of Scrap!	bustling comic music with a funny clarinet melody; midway only drums and glockenspiel play before the energy picks up again. It starts very quietly and reaches full level after about 4 s, gets much quieter around 1:20, fades out over the last 4 s.
+bgm14		The Children Play	playful, childlike music on a small upright piano and celesta, in a small, cosy room sound. It starts softly and builds to full level within 2 s, rises and falls gently in level, fades out over the last 5 s.
+bgm15		A Lull In The Sea	calm, pastoral music for a quiet afternoon, evening or night, with a seaside feeling: a light folk acoustic guitar accompaniment under a classical nylon-guitar melody. It starts at full level, stays at a steady level, ends with a short tail.
+bgm16		Weigh Anchor!	bright, sparkling, cheerful music of a sunny sea adventure: piano and electric guitar carry the melody, with glockenspiel and strings joining later. It starts at full level, stays at a steady level, fades out over the last 4 s.
+bgm16s		Weigh Anchor!, short version	bright, sparkling, cheerful music of a sunny sea adventure: piano and electric guitar carry the melody, with glockenspiel and strings joining later. It starts at full level, stays at a steady level, fades out over the last 4 s.
+bgm17		Shadowy Footsteps	dark, uneasy, ominous music: a dead, foreboding stretch of low synthesizer chords with deep reverb, like something unknown stirring under the water. It starts at full level, stays at a steady level, fades out over the last 10 s.
+bgm17b		Shadowy Footsteps, variant b	dark, uneasy, ominous music: a dead, foreboding stretch of low synthesizer chords with deep reverb, like something unknown stirring under the water. It starts quietly and swells within a few seconds, stays at a steady level, fades out over the last 10 s.
+bgm18		Sunshine On Deck	driving, hard-edged working music, like a blacksmith's work: a metallic beat from steel-string and electric guitar, with the melody in a hard synthesizer. It starts at full level, stays at a steady level, fades out over the last 5 s.
+bgm19		When I See The Sparkle Of Your Tears	quiet, solemn solo piano music, played in a plain, natural way. It starts softly and builds to full level within 6 s, rises and falls gently in level, fades out over the last 9 s.
+bgm20		Days Of Love	very slow, calm, peaceful solo piano music with a feeling of the sea. It starts softly and builds to full level within 18 s, rises and falls gently in level, fades out over the last 9 s.
+ed_short1		Dear Moments short version	gentle song, sung in a childlike, innocent voice over a calm piano-led band. It starts quietly and swells within a few seconds, gets much quieter around 2:08, fades out over the last 16 s.
+ed_short_voonly		ed_short_voonly	Atri's voice singing a song alone, with no instruments, in a gentle, childlike, innocent way
+ed_voonly		ed_voonly	Atri's voice singing a song alone, with no instruments, in a gentle, childlike, innocent way
+op_short		Light Across the Seas short version	fast, bright rock-pop song with a female vocal, a band with strings and piano, building from a quiet verse to a big chorus. It starts at full level, rises and falls gently in level, fades out over the last 8 s.
 
 # Sound effects
 se001		se001	impact (CLAP: punch, 0.629) in atri, bad ending
