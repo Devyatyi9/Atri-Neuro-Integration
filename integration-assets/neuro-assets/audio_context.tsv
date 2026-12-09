@@ -54,30 +54,30 @@ ed_voonly		ed_voonly	Atri's voice singing a song alone, with no instruments, in 
 op_short		Light Across the Seas short version	fast, bright rock-pop song with a female vocal, a band with strings and piano, building from a quiet verse to a big chorus. It starts at full level, rises and falls gently in level, fades out over the last 8 s.
 
 # Sound effects
-se080		se080	impact (CLAP: punch, 0.271) in tidal power, fiat lux, chapter one epilogue
-se111		se111	ui (CLAP: switch click, 0.339) in his first crush, lovesick natsuki
-se122		se122	impact (CLAP: object falling, 0.307) in fiat lux, exam time, the school invaded and 3 more scenes
-se122b		se122b	footsteps (CLAP: footsteps on concrete, 0.424) in school time, tidal power, fiat lux and 3 more scenes
-se124b		se124b	footsteps (CLAP: walking footsteps, 0.351) in i'll be your leg!, chapter three prologue, b304 (eden and 3 more scenes
-se125		se125	footsteps (CLAP: running footsteps, 0.345) in exam time, crumbling around me, the school invaded and 3 more scenes
-se125b		se125b	impact (CLAP: object falling, 0.282) in i'll be your leg!, school time, fiat lux and 12 more scenes
-se125c		se125c	impact (CLAP: object falling, 0.298) in i'll be your leg!, fiat lux, exam time and 2 more scenes
-se151		se151	insects (CLAP: insects, 0.555) in the log
-se162		se162	water (CLAP: underwater bubbles, 0.452) in salvage, respect the crab, tidal power and 6 more scenes
-se162b		se162b	water (CLAP: underwater bubbles, 0.445) in salvage, i'll be your leg!, a peaceful night and 14 more scenes
-se162c		se162c	water (CLAP: underwater bubbles, 0.442) in salvage
-se165c		se165c	water (CLAP: water flowing, 0.248) in crumbling around me
-se167b		se167b	fire (CLAP: flames burning, 0.480) in atri, into the past
-se171		se171	water (CLAP: waves crashing, 0.440) in i'll be your leg!, a peaceful night, school time and 21 more scenes
-se171b		se171b	water (CLAP: waves crashing, 0.551) in salvage, i'll be your leg!, atri the combat maid and 13 more scenes
-se172		se172	water (CLAP: waves crashing, 0.569) in salvage, the new everyday, b303 (eden and 4 more scenes
-se172b		se172b	water (CLAP: waves crashing, 0.483) in salvage, i'll be your leg!, the new everyday and 11 more scenes
-se174		se174	thunder (CLAP: thunder, 0.428) in salvage, respect the crab, chapter two prologue and 1 more scenes
-se179		se179	insects (CLAP: insects, 0.414) in school time, atri the combat maid
-se183		se183	water (CLAP: water flowing, 0.418) in the farewell party
-se272		se272	birds (CLAP: seagulls, 0.240) in b303 (eden, part 1), b304 (eden and 2 more scenes
-se279		se279	birds (CLAP: seagulls, 0.545) in salvage, i'll be your leg!, a peaceful night and 15 more scenes
-se627		se627	insects (CLAP: insects, 0.468) in salvage, i'll be your leg!, respect the crab and 9 more scenes
+se080		se080	a short, sharp, bright sound
+se111		se111	a clock ticking steadily
+se122		se122	dull, heavy knocks or thuds
+se122b		se122b	light footsteps on a hard floor
+se124b		se124b	footsteps crunching on gravel
+se125		se125	footsteps running on a hard path
+se125b		se125b	footsteps crunching on gravel
+se125c		se125c	a few footsteps on a hard surface
+se151		se151	insects chirping
+se162		se162	a deep, low hum like an engine
+se162b		se162b	a low, rumbling drone
+se162c		se162c	a deep, low hum like an engine
+se165c		se165c	a soft hiss of flowing water
+se167b		se167b	heavy rain falling steadily
+se171		se171	ocean waves crashing on the shore
+se171b		se171b	ocean waves crashing on the shore
+se172		se172	a single loud wave crashing
+se172b		se172b	heavy ocean waves crashing
+se174		se174	a low, rumbling drone
+se179		se179	insects chirping
+se183		se183	a faint, soft hiss
+se272		se272	a bird chirping
+se279		se279	waves on the shore with distant seagulls
+se627		se627	a deep, low hum like an engine
 
 # Named by the scenarios, but no such file exists
 se05	off	se05	magic sound in atri
