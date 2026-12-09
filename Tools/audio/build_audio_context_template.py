@@ -36,7 +36,7 @@ HEADER = """# What Neuro is told she hears. One row per sound file, fields separ
 #              Empty takes the usual: music and looping sounds "both", a
 #              one-shot effect "start" -- nothing tells us when one of those ends.
 #
-# A sound missing from this table is still reported, by its file name.
+# A sound missing from this table is not reported.
 """
 
 

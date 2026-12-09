@@ -9,7 +9,8 @@
 //
 // The words come from a table, one row per sound file. A row without a
 // description is said by its name in brackets, so the table works as a template
-// before anything in it is written.
+// before anything in it is written. A sound with no row is not said at all,
+// unless there is no table.
 class AudioContext {
  public:
 	enum class Report {

@@ -14,7 +14,7 @@
 #              Empty takes the usual: music and looping sounds "both", a
 #              one-shot effect "start" -- nothing tells us when one of those ends.
 #
-# A sound missing from this table is still reported, by its file name.
+# A sound missing from this table is not reported.
 
 # Music
 bgm01		The Sunken City	calm underwater-themed music led by piano, with celesta, electric piano and harp; shimmering and bright over a dark, mysterious depth. It starts softly and builds to full level within 12 s, rises and falls gently in level, grows gradually quieter through its last 50 s.

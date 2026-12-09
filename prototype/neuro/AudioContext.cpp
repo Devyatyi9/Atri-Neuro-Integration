@@ -96,6 +96,10 @@ std::string AudioContext::Words(std::string const &file) const {
 
 bool AudioContext::Says(std::string const &file, bool end, bool loops) const {
 	Row const *row = Find(file);
+	if (!row && !m_Rows.empty()) {
+		// A sound the table leaves out is not spoken of.
+		return false;
+	}
 	Report const report = row ? row->report : Report::Default;
 	switch (report) {
 		case Report::Off:

@@ -34,21 +34,21 @@ void RunAudioContextTests() {
 	      "You hear music: a gentle ray of hope through the depths.");
 	CHECK(audio.Describe("[bgm] \n") == "The music stops.");
 
-	// A track the table does not know goes by its file name.
-	CHECK(audio.Describe("[bgm] ed_voonly\n") == "You hear music: [ed_voonly].");
+	// A track the table does not know is not said.
+	CHECK(audio.Describe("[bgm] ed_voonly\n").empty());
 
 	// Loops come as a set: what joined starts, what left stops.
 	CHECK(audio.Describe("[loopse] se171,se200\n") ==
 	      "You hear rain against the windows.\nYou hear [se200].");
 	// "start" keeps the end quiet; the described one says it.
 	CHECK(audio.Describe("[loopse] se999\n") ==
-	      "You no longer hear rain against the windows.\nYou hear [se999].");
-	CHECK(audio.Describe("[loopse] \n") == "You no longer hear [se999].");
+	      "You no longer hear rain against the windows.");
+	CHECK(audio.Describe("[loopse] \n").empty());
 
-	// One-shot effects: once per poll, "off" never.
+	// One-shot effects: once per poll, "off" never, one without a row never.
 	CHECK(audio.Describe("[event] se\tse400\n[event] se\tse400\n"
 	                     "[event] se\tse300\n[event] se\tse012\n") ==
-	      "You hear a door slamming.\nYou hear [se012].");
+	      "You hear a door slamming.");
 
 	// Nothing is said while skipping; what still sounds is said when it ends.
 	CHECK(audio
@@ -72,7 +72,7 @@ void RunAudioContextTests() {
 	      "You hear [se171].\nYou hear [se671].");
 	CHECK(soundsOnly.Describe("[bgm_playing] 0\n").empty());
 
-	// With no table at all every sound still goes by its file name.
+	// With no table at all every sound goes by its file name.
 	AudioContext bare;
 	CHECK(bare.Describe("[bgm] BGM09\n[bgm_playing] 1\n[event] se\tse671\n") ==
 	      "You hear music: [BGM09].\nYou hear [se671].");
