@@ -67,7 +67,7 @@ void VoiceDescriptions::LoadFirstLines(std::string const &text) {
 		std::string const prefix = Prefix(Trimmed(line.substr(0, tab)));
 		std::string const key = Trimmed(line.substr(tab + 1));
 		if (!prefix.empty() && !key.empty()) {
-			m_FirstLines[prefix] = key;
+			m_FirstLines.insert(prefix + "\t" + key);
 		}
 	}
 }
@@ -81,9 +81,8 @@ std::string VoiceDescriptions::Speaker(std::string const &file,
 		return speaker;
 	}
 	bool const fresh = m_Told.insert(prefix).second;
-	auto const first = m_FirstLines.find(prefix);
-	bool const storyFirst = first != m_FirstLines.end() && !lineKey.empty() &&
-	                        first->second == lineKey;
+	bool const storyFirst =
+	    !lineKey.empty() && m_FirstLines.count(prefix + "\t" + lineKey) > 0;
 	if (!fresh && !storyFirst) {
 		return speaker;
 	}

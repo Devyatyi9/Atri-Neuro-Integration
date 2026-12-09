@@ -1,8 +1,9 @@
-# Where each voice is first heard in the story: the file-name prefix, then the
-# line key of that line, as the scene player names it. Fields are separated by
-# tabs.
+# Lines where a voice is described again: the file-name prefix, then the line key
+# as the scene player names it. Normally the voice's first line in the story; a
+# voice may have several rows. Fields are separated by tabs.
 #
 # prefix	line
+atr	b999.ks*start#1
 atr	b101.ks*start#234
 cat	b101.ks*start#34
 min	b101.ks*start#61

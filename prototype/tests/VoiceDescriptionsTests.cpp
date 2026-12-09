@@ -16,6 +16,7 @@ void RunVoiceDescriptionsTests() {
 	    "# prefix\tline\n"
 	    "CAT\tb101.ks*start#34\r\n"
 	    "atr\tb101.ks*start#234\n"
+	    "atr\tb999.ks*start#1\n"
 	    "bad\n");
 
 	// Once per voice; the file name's case does not matter.
@@ -34,6 +35,9 @@ void RunVoiceDescriptionsTests() {
 	CHECK(voices.Speaker("atr_b101_001", "Atri", "b101.ks*start#234") ==
 	      "Atri (a bright voice)");
 	CHECK(voices.Speaker("atr_b101_003", "Atri", "b101.ks*start#300") == "Atri");
+	// A voice may list several lines.
+	CHECK(voices.Speaker("atr_b999_001", "???", "b999.ks*start#1") ==
+	      "??? (a bright voice)");
 
 	// Nothing written for the voice, or no file to tell it by.
 	CHECK(voices.Speaker("min_b101_001", "Minamo", "") == "Minamo");
