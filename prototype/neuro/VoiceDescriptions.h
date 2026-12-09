@@ -19,8 +19,8 @@ class VoiceDescriptions {
 	void LoadTable(std::string const &text);
 
 	// The speaker for a line voiced by this file, followed by the description
-	// the first time this voice is heard under this name. A name that changes,
-	// as when a stranger is introduced, is tagged again.
+	// the first time this voice is heard, whatever name it comes under. A name
+	// that changes later, as when a stranger is introduced, is not tagged again.
 	std::string Speaker(std::string const &file, std::string const &speaker);
 
 	size_t RowCount() const { return m_Rows.size(); }

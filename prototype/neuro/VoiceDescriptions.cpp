@@ -54,7 +54,7 @@ std::string VoiceDescriptions::Speaker(std::string const &file,
                                        std::string const &speaker) {
 	std::string const prefix = Prefix(file);
 	auto const row = m_Rows.find(prefix);
-	if (row == m_Rows.end() || !m_Told.insert(prefix + "\t" + speaker).second) {
+	if (row == m_Rows.end() || !m_Told.insert(prefix).second) {
 		return speaker;
 	}
 	return speaker + " (" + row->second + ")";

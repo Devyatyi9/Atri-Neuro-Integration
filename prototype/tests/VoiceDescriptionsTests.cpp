@@ -17,10 +17,9 @@ void RunVoiceDescriptionsTests() {
 	CHECK(voices.Speaker("atr_b101_001", "Atri") == "Atri (a bright voice)");
 	CHECK(voices.Speaker("ATR_b101_002", "Atri") == "Atri");
 
-	// A new name for the same voice is tagged again.
+	// Once per voice: a new name for it is not tagged again.
 	CHECK(voices.Speaker("cat_b101_001", "???") == "??? (a low voice)");
-	CHECK(voices.Speaker("cat_b101_002", "Catherine") ==
-	      "Catherine (a low voice)");
+	CHECK(voices.Speaker("cat_b101_002", "Catherine") == "Catherine");
 	CHECK(voices.Speaker("cat_b101_003", "???") == "???");
 
 	// Nothing written for the voice, or no file to tell it by.
