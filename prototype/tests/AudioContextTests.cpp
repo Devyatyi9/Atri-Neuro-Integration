@@ -37,6 +37,15 @@ void RunAudioContextTests() {
 	// A track the table does not know is not said.
 	CHECK(audio.Describe("[bgm] ed_voonly\n").empty());
 
+	// What starts while nobody listens is told once somebody does.
+	AudioContext away;
+	away.LoadTable("bgm01\t\t\ta calm theme\n");
+	away.SetListening(false);
+	CHECK(away.Describe("[bgm] BGM01\n[bgm_playing] 1\n").empty());
+	away.SetListening(true);
+	CHECK(away.Describe("") == "You hear music: a calm theme.");
+	CHECK(away.Describe("").empty());
+
 	// A description written as a sentence does not get a second period.
 	AudioContext dotted;
 	dotted.LoadTable("bgm01\t\t\ta calm theme.\n");

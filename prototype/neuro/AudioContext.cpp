@@ -141,7 +141,7 @@ std::string AudioContext::Describe(std::string const &monitorOutput) {
 	}
 	// Skipping runs through sounds faster than they play, and most of them do
 	// not play at all. What is still sounding when it ends is said then.
-	if (m_Skipping) {
+	if (m_Skipping || !m_Listening) {
 		return std::string();
 	}
 

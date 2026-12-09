@@ -40,6 +40,10 @@ class AudioContext {
 		m_SaySounds = sounds;
 	}
 
+	// While nobody is listening, what plays is followed but not counted as
+	// told, so it is still said once someone is.
+	void SetListening(bool listening) { m_Listening = listening; }
+
 	// The lines for one poll of the context monitor, joined by line breaks;
 	// empty when nothing is to be said. Keeps what is playing between calls.
 	std::string Describe(std::string const &monitorOutput);
@@ -59,6 +63,7 @@ class AudioContext {
 	bool m_MusicPlaying = false;
 	std::set<std::string> m_Loops;
 	bool m_Skipping = false;
+	bool m_Listening = true;
 	// As Neuro was last told.
 	std::string m_SaidMusic;
 	std::set<std::string> m_SaidLoops;

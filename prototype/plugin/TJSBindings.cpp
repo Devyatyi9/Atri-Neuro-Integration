@@ -475,6 +475,7 @@ NeuroSendContextFromTJS(tTJSVariant *result,
 	// Sound first: the scenario starts it before the line it belongs to.
 	if (GetPluginConfig().AudioContext &&
 	    g_AudioTableLoaded.load(std::memory_order_acquire)) {
+		g_AudioContext.SetListening(NeuroIsReady());
 		std::string const heard = g_AudioContext.Describe(utf8Output);
 		if (!heard.empty()) {
 			payload.message =
@@ -1389,6 +1390,20 @@ static void PollTaglessScreen() {
 	    &polled, 5000, TJSExecMode::Expression);
 }
 
+// What started playing while Neuro was away is told once she is there; the
+// title screen runs no tags that would bring it up.
+static void TellUnheardAudio() {
+	if (!GetPluginConfig().AudioContext ||
+	    !g_AudioTableLoaded.load(std::memory_order_acquire) || !NeuroIsReady()) {
+		return;
+	}
+	g_AudioContext.SetListening(true);
+	std::string const heard = g_AudioContext.Describe(std::string());
+	if (!heard.empty()) {
+		NeuroSendContext(heard.c_str(), true);
+	}
+}
+
 static tjs_error TJS_INTF_METHOD NeuroPrototypeUpkeep(tTJSVariant *result,
                                                       tjs_int numparams,
                                                       tTJSVariant **param,
@@ -1400,6 +1415,7 @@ static tjs_error TJS_INTF_METHOD NeuroPrototypeUpkeep(tTJSVariant *result,
 	RetryFirstRunIfReady();
 	SyncNotebookUnlock();
 	PollTaglessScreen();
+	TellUnheardAudio();
 	ConnectionIndicator::Update(NeuroIsConnected());
 	if (result) {
 		*result = (tTVInteger)1;
