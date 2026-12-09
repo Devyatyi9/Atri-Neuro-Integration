@@ -1,9 +1,11 @@
-"""Builds the audio context table with every sound the scenarios use.
+"""Builds the audio context table with the music the scenarios use and the
+looped sound effects.
 
 Each row is a sound file, how it is reported, a name and a description. The
 description is left empty: until it is written the plugin says the name. Rows
 already described in the existing table are kept as they are, so running this
-again only adds what is missing.
+again only adds what is missing. A one-shot effect gets no row (and loses an
+existing one): only effects that some scene plays on a looping layer are listed.
 
     python Tools/audio/build_audio_context_template.py
 
@@ -64,6 +66,12 @@ def music_name(file, titles):
     return file
 
 
+def looped_effects():
+    """Effects that at least one scene plays on a looping layer."""
+    return {row["Name"].strip().lower() for row in read_csv("scenario-audio-occurrences.csv")
+            if row["LayerClass"] == "loopse"}
+
+
 def existing_rows():
     rows = {}
     if not os.path.exists(TABLE):
@@ -82,7 +90,9 @@ def existing_rows():
 def main():
     titles = track_titles()
     kept = existing_rows()
+    looped = looped_effects()
     music, effects, unreal = [], [], {}
+    one_shots = set()
     for row in read_csv("scenario-audio-usage.csv"):
         file = row["Name"].strip().lower()
         if row["InInventory"] != "True":
@@ -91,8 +101,13 @@ def main():
             unreal[file] = [file, "off", "", ""]
         elif row["Type"] == "BGM":
             music.append([file, "", music_name(file, titles), ""])
-        else:
+        elif file in looped:
             effects.append([file, "", file, ""])
+        else:
+            one_shots.add(file)
+
+    for file in one_shots:
+        kept.pop(file, None)
 
     lines = [HEADER]
     sections = (

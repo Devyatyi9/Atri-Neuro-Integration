@@ -54,188 +54,30 @@ ed_voonly		ed_voonly	Atri's voice singing a song alone, with no instruments, in 
 op_short		Light Across the Seas short version	fast, bright rock-pop song with a female vocal, a band with strings and piano, building from a quiet verse to a big chorus. It starts at full level, rises and falls gently in level, fades out over the last 8 s.
 
 # Sound effects
-se001		se001	impact (CLAP: punch, 0.629) in atri, bad ending
-se002		se002	impact (CLAP: punch, 0.555) in class meeting, atri
-se003		se003	impact (CLAP: punch, 0.484) in the school invaded, atri
-se004		se004	impact (CLAP: punch, 0.469) in night school
-se005		se005	impact (CLAP: punch, 0.411) in class meeting, days of love, atri
-se006		se006	impact (CLAP: punch, 0.445) in atri
-se007		se007	impact (CLAP: punch, 0.385) in atri, bad ending
-se008		se008	impact (CLAP: punch, 0.254) in night school
-se008b		se008b	impact (CLAP: punch, 0.533) in a peaceful night, night school
-se009b		se009b	impact (CLAP: punch, 0.520) in i'll be your leg!
-se010		se010	impact (CLAP: punch, 0.475) in the log
-se012		se012	impact (CLAP: punch, 0.220) in happy ending
-se014		se014	ui (CLAP: switch click, 0.437) in the log
-se015		se015	impact (CLAP: punch, 0.408) in class meeting, respect the crab, atri
-se015b		se015b	action (CLAP: land, 0.552) in atri the combat maid, crumbling around me, the school invaded and 2 more scenes
-se016		se016	action (CLAP: jump, 0.349) in atri the combat maid, fiat lux, b303 (eden and 2 more scenes
-se017		se017	impact (CLAP: punch, 0.445) in a peaceful night, school time, atri the combat maid and 5 more scenes
-se017b		se017b	impact (CLAP: punch, 0.333) in i'll be your leg!, chapter one epilogue, the new everyday and 4 more scenes
-se021		se021	glass (CLAP: glass shattering, 0.551) in class meeting
-se021b		se021b	impact (CLAP: bang, 0.472) in crumbling around me, the school invaded
-se022		se022	impact (CLAP: crash, 0.319) in chapter two prologue
-se023b		se023b	glass (CLAP: glass shattering, 0.592) in chapter two prologue
-se024c		se024c	impact (CLAP: punch, 0.412) in salvage
-se033		se033	impact (CLAP: object falling, 0.443) in tidal power, fiat lux
-se033b		se033b	impact (CLAP: punch, 0.457) in tidal power
-se033c		se033c	impact (CLAP: object falling, 0.336) in fiat lux
-se034		se034	impact (CLAP: bang, 0.456) in tidal power
-se035		se035	impact (CLAP: punch, 0.517) in the new everyday, b303 (eden, part 1)
-se037		se037	impact (CLAP: punch, 0.422) in night school, exam time
-se037b		se037b	ui (CLAP: ui click, 0.316) in the log, crumbling around me, a date in the deep and 1 more scenes
-se037c		se037c	impact (CLAP: thud, 0.419) in b303 (eden, part 1)
-se037d		se037d	impact (CLAP: punch, 0.372) in crumbling around me
-se037e		se037e	ui (CLAP: ui click, 0.290) in the new everyday, the log, into the past
-se038		se038	impact (CLAP: object falling, 0.371) in tidal power
-se038c		se038c	impact (CLAP: object falling, 0.373) in crumbling around me, the lights of the future
-se040		se040	ui (CLAP: button press, 0.421) in salvage, fiat lux, the lights of the future
-se045		se045	action (CLAP: swing, 0.335) in school time, tidal power, fiat lux and 2 more scenes
-se045b		se045b	impact (CLAP: punch, 0.298) in exam time, happy ending
-se048b		se048b	door (CLAP: door creak, 0.481) in the lights of the future
-se049b		se049b	vocal (CLAP: scream, 0.228) in salvage, into the past
-se050		se050	vocal (CLAP: laugh, 0.244) in atri
-se050c		se050c	action (CLAP: jump, 0.180) in crumbling around me
-se052		se052	action (CLAP: swing, 0.314) in class meeting, b304 (eden, part 2) and 1 more scenes
-se053		se053	vocal (CLAP: whisper, 0.350) in the farewell party
-se054		se054	impact (CLAP: punch, 0.457) in atri
-se054c		se054c	impact (CLAP: punch, 0.485) in fiat lux
-se061f		se061f	impact (CLAP: punch, 0.484) in atri
-se063		se063	impact (CLAP: punch, 0.502) in the farewell party
-se064		se064	impact (CLAP: bang, 0.245) in bad ending
-se065		se065	action (CLAP: land, 0.478) in class meeting, days of love
-se068		se068	door (CLAP: door opening, 0.327) in lovesick natsuki
-se069		se069	vocal (CLAP: gasp, 0.271) in exam time, crumbling around me, the lights of the future
-se071d		se071d	ui (CLAP: button press, 0.095) in salvage
-se074		se074	ui (CLAP: switch click, 0.229) in happy ending
 se080		se080	impact (CLAP: punch, 0.271) in tidal power, fiat lux, chapter one epilogue
-se086		se086	vocal (CLAP: whisper, 0.243) in b303 (eden, part 1), b304 (eden and 7 more scenes
-se086b		se086b	vocal (CLAP: gasp, 0.251) in first date, the log, the school invaded
-se086d		se086d	vocal (CLAP: whisper, 0.259) in b304 (eden, part 2), crumbling around me
-se088		se088	impact (CLAP: punch, 0.384) in atri
-se089		se089	impact (CLAP: crash, 0.332) in bad ending
-se090		se090	water (CLAP: waves crashing, 0.209) in the new everyday, his first crush, chapter three prologue
-se091		se091	vocal (CLAP: scream, 0.217) in salvage, tidal power, the log
-se091c		se091c	vocal (CLAP: gasp, 0.271) in salvage
-se093b		se093b	water (CLAP: ocean waves, 0.279) in crumbling around me
-se100b		se100b	door (CLAP: door slam, 0.366) in night school
-se100c		se100c	impact (CLAP: object falling, 0.333) in the lights of the future
-se102		se102	water (CLAP: water splashing, 0.209) in school time, into the past
-se102b		se102b	fire (CLAP: fire crackling, 0.258) in the log, crumbling around me
-se102c		se102c	ui (CLAP: ui click, 0.407) in the log, the school invaded, into the past and 1 more scenes
-se102d		se102d	magic (CLAP: magical chime, 0.227) in tidal power, the new everyday, exam time and 6 more scenes
-se103b		se103b	action (CLAP: slash, 0.224) in the log
-se103c		se103c	door (CLAP: door opening, 0.234) in the lights of the future
-se109b		se109b	vocal (CLAP: cry, 0.203) in school time, class meeting, his first crush and 6 more scenes
-se109d		se109d	footsteps (CLAP: walking footsteps, 0.321) in class meeting, tidal power
-se110		se110	ui (CLAP: ui click, 0.320) in the farewell party, bad ending
 se111		se111	ui (CLAP: switch click, 0.339) in his first crush, lovesick natsuki
-se113b		se113b	action (CLAP: jump, 0.367) in days of love
-se114		se114	water (CLAP: water splashing, 0.270) in atri the combat maid
-se116		se116	impact (CLAP: punch, 0.413) in i'll be your leg!, the school invaded
-se116b		se116b	impact (CLAP: punch, 0.393) in b304 (eden, part 2)
-se116c		se116c	action (CLAP: land, 0.384) in i'll be your leg!, the school invaded
-se118b		se118b	impact (CLAP: punch, 0.358) in b303 (eden, part 1)
-se121		se121	footsteps (CLAP: running footsteps, 0.403) in happy ending
 se122		se122	impact (CLAP: object falling, 0.307) in fiat lux, exam time, the school invaded and 3 more scenes
 se122b		se122b	footsteps (CLAP: footsteps on concrete, 0.424) in school time, tidal power, fiat lux and 3 more scenes
-se122d		se122d	ui (CLAP: ui click, 0.278) in tidal power
-se123b		se123b	door (CLAP: door opening, 0.374) in the lights of the future
 se124b		se124b	footsteps (CLAP: walking footsteps, 0.351) in i'll be your leg!, chapter three prologue, b304 (eden and 3 more scenes
 se125		se125	footsteps (CLAP: running footsteps, 0.345) in exam time, crumbling around me, the school invaded and 3 more scenes
 se125b		se125b	impact (CLAP: object falling, 0.282) in i'll be your leg!, school time, fiat lux and 12 more scenes
 se125c		se125c	impact (CLAP: object falling, 0.298) in i'll be your leg!, fiat lux, exam time and 2 more scenes
-se127		se127	footsteps (CLAP: running footsteps, 0.239) in b303 (eden, part 1), a date in the deep
-se127b		se127b	impact (CLAP: object falling, 0.284) in i'll be your leg!, the log, exam time and 3 more scenes
-se131		se131	footsteps (CLAP: running footsteps, 0.255) in fiat lux, first date
-se131b		se131b	footsteps (CLAP: walking footsteps, 0.355) in a date in the deep
-se132d		se132d	door (CLAP: door closing, 0.387) in the lights of the future
-se134d		se134d	door (CLAP: door opening, 0.345) in salvage, school time, atri the combat maid and 7 more scenes
-se135b		se135b	door (CLAP: door slam, 0.391) in school time
-se137		se137	door (CLAP: door opening, 0.320) in salvage
-se139		se139	door (CLAP: door opening, 0.366) in the log
-se139b		se139b	door (CLAP: door closing, 0.432) in salvage, bad ending
-se139c		se139c	door (CLAP: door opening, 0.347) in salvage, the new everyday, a date in the deep and 2 more scenes
-se142		se142	impact (CLAP: punch, 0.357) in school time, tidal power, fiat lux and 9 more scenes
 se151		se151	insects (CLAP: insects, 0.555) in the log
-se154		se154	water (CLAP: water flowing, 0.262) in night school
-se156		se156	ui (CLAP: notification sound, 0.381) in first date, b303 (eden, part 1)
-se156b		se156b	water (CLAP: water splashing, 0.320) in days of love
-se157		se157	action (CLAP: slash, 0.481) in class meeting, first date, a date in the deep
-se157b		se157b	ui (CLAP: notification sound, 0.322) in salvage, i'll be your leg!, first date and 4 more scenes
-se158		se158	impact (CLAP: crash, 0.402) in first date, a date in the deep
-se159		se159	water (CLAP: water splashing, 0.468) in salvage, i'll be your leg!, first date and 4 more scenes
-se159b		se159b	action (CLAP: land, 0.373) in respect the crab, first date
-se160		se160	water (CLAP: water splashing, 0.488) in days of love
 se162		se162	water (CLAP: underwater bubbles, 0.452) in salvage, respect the crab, tidal power and 6 more scenes
 se162b		se162b	water (CLAP: underwater bubbles, 0.445) in salvage, i'll be your leg!, a peaceful night and 14 more scenes
 se162c		se162c	water (CLAP: underwater bubbles, 0.442) in salvage
-se165		se165	fire (CLAP: flames burning, 0.448) in the farewell party
 se165c		se165c	water (CLAP: water flowing, 0.248) in crumbling around me
 se167b		se167b	fire (CLAP: flames burning, 0.480) in atri, into the past
-se169		se169	thunder (CLAP: thunder, 0.554) in atri
-se170		se170	thunder (CLAP: thunder, 0.572) in atri
 se171		se171	water (CLAP: waves crashing, 0.440) in i'll be your leg!, a peaceful night, school time and 21 more scenes
 se171b		se171b	water (CLAP: waves crashing, 0.551) in salvage, i'll be your leg!, atri the combat maid and 13 more scenes
 se172		se172	water (CLAP: waves crashing, 0.569) in salvage, the new everyday, b303 (eden and 4 more scenes
 se172b		se172b	water (CLAP: waves crashing, 0.483) in salvage, i'll be your leg!, the new everyday and 11 more scenes
 se174		se174	thunder (CLAP: thunder, 0.428) in salvage, respect the crab, chapter two prologue and 1 more scenes
-se175b		se175b	vehicle (CLAP: vehicle passing, 0.379) in atri, bad ending
-se176		se176	wind (CLAP: wind howling, 0.265) in class meeting, b303 (eden, part 1)
-se177		se177	water (CLAP: waves crashing, 0.419) in salvage, exam time, a date in the deep and 1 more scenes
 se179		se179	insects (CLAP: insects, 0.414) in school time, atri the combat maid
 se183		se183	water (CLAP: water flowing, 0.418) in the farewell party
-se184b		se184b	vocal (CLAP: laugh, 0.326) in fiat lux, lovesick natsuki, exam time
-se184c		se184c	ui (CLAP: switch click, 0.202) in the farewell party
-se196		se196	vehicle (CLAP: vehicle passing, 0.493) in atri
-se196b		se196b	vocal (CLAP: scream, 0.446) in chapter two prologue
-se199		se199	door (CLAP: door slam, 0.407) in atri
-se218f		se218f	ui (CLAP: ui click, 0.431) in b304 (eden, part 2)
-se241		se241	ui (CLAP: button press, 0.451) in i'll be your leg!, fiat lux
-se243		se243	ui (CLAP: menu select, 0.339) in salvage
-se243b		se243b	wind (CLAP: wind blowing, 0.266) in salvage, chapter two prologue, the school invaded
-se243e		se243e	impact (CLAP: object falling, 0.269) in salvage, respect the crab, the new everyday and 4 more scenes
-se246		se246	impact (CLAP: crash, 0.388) in atri
-se254		se254	magic (CLAP: magical chime, 0.261) in into the past
-se256		se256	door (CLAP: door creak, 0.346) in the new everyday, into the past, the farewell party
-se256b		se256b	impact (CLAP: impact sound, 0.208) in the farewell party
-se259		se259	impact (CLAP: crash, 0.240) in school time
-se264		se264	vocal (CLAP: whisper, 0.311) in into the past
-se266		se266	action (CLAP: jump, 0.432) in into the past
-se270		se270	heartbeat (CLAP: heartbeat, 0.444) in salvage, school time, fiat lux and 3 more scenes
-se271b		se271b	action (CLAP: jump, 0.360) in night school
 se272		se272	birds (CLAP: seagulls, 0.240) in b303 (eden, part 1), b304 (eden and 2 more scenes
 se279		se279	birds (CLAP: seagulls, 0.545) in salvage, i'll be your leg!, a peaceful night and 15 more scenes
-se508		se508	ui (CLAP: button press, 0.290) in his first crush
-se528		se528	thunder (CLAP: thunder, 0.404) in night school
-se529		se529	impact (CLAP: crash, 0.502) in atri the combat maid, his first crush
-se554		se554	ui (CLAP: system beep, 0.423) in b304 (eden, part 2), the lights of the future and 1 more scenes
-se567		se567	impact (CLAP: thud, 0.344) in b304 (eden, part 2)
-se572		se572	door (CLAP: door opening, 0.346) in salvage
-se574b		se574b	door (CLAP: door closing, 0.407) in b304 (eden, part 2)
-se577		se577	door (CLAP: door creak, 0.372) in salvage, b303 (eden, part 1) and 1 more scenes
-se612		se612	impact (CLAP: punch, 0.470) in atri
 se627		se627	insects (CLAP: insects, 0.468) in salvage, i'll be your leg!, respect the crab and 9 more scenes
-se627c		se627c	insects (CLAP: insects, 0.408) in salvage
-se629		se629	action (CLAP: slash, 0.311) in night school
-se633		se633	impact (CLAP: punch, 0.333) in atri
-se640		se640	action (CLAP: slash, 0.386) in i'll be your leg!, b304 (eden, part 2)
-se652		se652	magic (CLAP: magic spell, 0.412) in salvage, the new everyday, the farewell party
-se666		se666	footsteps (CLAP: footsteps on sand, 0.266) in i'll be your leg!, crumbling around me
-se671		se671	action (CLAP: jump, 0.267) in salvage, i'll be your leg!, a peaceful night and 9 more scenes
-se672		se672	footsteps (CLAP: running footsteps, 0.367) in the lights of the future
-se682		se682	vocal (CLAP: cry, 0.315) in the log
-se686		se686	vocal (CLAP: gasp, 0.251) in night school
-se710		se710	action (CLAP: swing, 0.392) in days of love
-se723		se723	impact (CLAP: punch, 0.375) in atri
-se727		se727	impact (CLAP: punch, 0.450) in atri
-se749		se749	impact (CLAP: crash, 0.462) in salvage
-se765		se765	door (CLAP: door creak, 0.442) in salvage, a date in the deep
-se766		se766	vehicle (CLAP: car engine, 0.494) in salvage, lovesick natsuki, a date in the deep and 1 more scenes
-se767		se767	ui (CLAP: system beep, 0.187) in atri the combat maid, class meeting, night school and 7 more scenes
-se768		se768	vocal (CLAP: scream, 0.443) in atri the combat maid, class meeting, tidal power
-se769		se769	vehicle (CLAP: ship horn, 0.369) in lovesick natsuki
-se770		se770	impact (CLAP: bang, 0.384) in the farewell party
 
 # Named by the scenarios, but no such file exists
 se05	off	se05	magic sound in atri
