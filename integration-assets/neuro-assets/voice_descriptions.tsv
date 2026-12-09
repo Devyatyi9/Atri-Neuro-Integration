@@ -1,5 +1,7 @@
 # How each voice sounds, added to the speaker's name the first time the voice is
-# heard under that name: "Catherine (<description>): ...".
+# heard, under whatever name it has then: "Catherine (<description>): ...". It
+# is said again on the line where the story first has the voice
+# (voice_first_lines.tsv).
 # prefix is the part of the voice file name before the first "_"; character is a
 # note for the reader. Fields are separated by tabs. A row without a description
 # adds nothing.

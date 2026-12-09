@@ -113,6 +113,7 @@ static void ReadVoiceDescriptionTable() {
 		return;
 	}
 	g_VoiceDescriptions.LoadTable(ReadAssetText(L"voice_descriptions.tsv"));
+	g_VoiceDescriptions.LoadFirstLines(ReadAssetText(L"voice_first_lines.tsv"));
 	g_VoiceTableLoaded.store(true, std::memory_order_release);
 	Log(("[Voice] table: " + std::to_string(g_VoiceDescriptions.RowCount()) +
 	     " row(s)\n")
@@ -121,11 +122,12 @@ static void ReadVoiceDescriptionTable() {
 
 // The speaker of a line voiced by this file, as Neuro is to read it.
 static std::string DescribedSpeaker(std::string const &file,
-                                    std::string const &speaker) {
+                                    std::string const &speaker,
+                                    std::string const &lineKey) {
 	if (!g_VoiceTableLoaded.load(std::memory_order_acquire)) {
 		return speaker;
 	}
-	return g_VoiceDescriptions.Speaker(file, speaker);
+	return g_VoiceDescriptions.Speaker(file, speaker, lineKey);
 }
 
 // For the driver of a long run: it sets the mark that keeps notebooks in the
@@ -503,7 +505,8 @@ static bool ReadVoiceLine(tTJSVariant **param,
 }
 
 // Called by the voice hooks: the line on screen has started to be spoken. The
-// optional fourth argument names its voice file, when there is one voice.
+// optional fourth argument names its voice file, when there is one voice, and
+// the fifth the line's key.
 static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
                                                    tjs_int numparams,
                                                    tTJSVariant **param,
@@ -522,14 +525,19 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 		ttstr const wideFile = *param[3];
 		Utf16ToUtf8(wideFile.c_str(), wideFile.GetLen(), file);
 	}
+	std::string key;
+	if (numparams > 4) {
+		ttstr const wideKey = *param[4];
+		Utf16ToUtf8(wideKey.c_str(), wideKey.GetLen(), key);
+	}
 	if (GetPluginConfig().SpeechMessages) {
 		SpokenLine const line = DescribeSpokenLine(name, text);
-		NeuroSendSpeechStarted(DescribedSpeaker(file, line.speaker).c_str(),
+		NeuroSendSpeechStarted(DescribedSpeaker(file, line.speaker, key).c_str(),
 		                       line.text.c_str(), length, true);
 	} else {
 		// Context drops a name that does not show, and a description with it.
 		if (HasVisibleCharacters(name)) {
-			name = DescribedSpeaker(file, name);
+			name = DescribedSpeaker(file, name, key);
 		}
 		NeuroSendContext(DescribeDialogue(name, text).c_str(), true);
 	}

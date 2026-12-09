@@ -274,8 +274,8 @@ System.getTickCount = function() { return 1000; };
 global.Neuro = %[
     execFile: function(path, mode) { return ""; },
     sendContextFromTJS: function(data) { },
-    voiceStarted: function(ms, name, text, file) {
-        global.__stubSpeech.add("started|" + ms + "|" + name + "|" + text + "|" + file);
+    voiceStarted: function(ms, name, text, file, key) {
+        global.__stubSpeech.add("started|" + ms + "|" + name + "|" + text + "|" + file + "|" + key);
     },
     voiceStopped: function(drawing) { global.__stubSpeech.add("stopped|" + drawing); },
     lineShown: function() { global.__stubSpeech.add("shown"); },

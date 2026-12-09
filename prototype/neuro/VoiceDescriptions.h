@@ -18,14 +18,22 @@ class VoiceDescriptions {
 	// Replaces whatever was loaded.
 	void LoadTable(std::string const &text);
 
+	// Rows as "prefix<TAB>line key": where the story first has each voice.
+	void LoadFirstLines(std::string const &text);
+
 	// The speaker for a line voiced by this file, followed by the description
-	// the first time this voice is heard, whatever name it comes under. A name
-	// that changes later, as when a stranger is introduced, is not tagged again.
-	std::string Speaker(std::string const &file, std::string const &speaker);
+	// when the line is the story's first for this voice or the voice has not been
+	// described yet in this run, whatever name it comes under. A name that
+	// changes later, as when a stranger is introduced, is not tagged again.
+	// `lineKey` names the line the way the scene player does.
+	std::string Speaker(std::string const &file,
+	                    std::string const &speaker,
+	                    std::string const &lineKey);
 
 	size_t RowCount() const { return m_Rows.size(); }
 
  private:
 	std::map<std::string, std::string> m_Rows;
+	std::map<std::string, std::string> m_FirstLines;
 	std::set<std::string> m_Told;
 };

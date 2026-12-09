@@ -96,7 +96,7 @@
 		var length = entry.voice.count > 1 ? 0 : global.__cm_voiceMs();
 		global.__cm_spokenLine = key;
 		// The file tells whose voice it is, which several voices do not.
-		global.Neuro.voiceStarted(length, name, said, entry.voice.count > 1 ? "" : file);
+		global.Neuro.voiceStarted(length, name, said, entry.voice.count > 1 ? "" : file, key);
 	} incontextof global;
 
 	// The scene's own entry for a line kept in the voice collection, which holds

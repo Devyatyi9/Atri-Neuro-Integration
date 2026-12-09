@@ -50,11 +50,41 @@ void VoiceDescriptions::LoadTable(std::string const &text) {
 	}
 }
 
+void VoiceDescriptions::LoadFirstLines(std::string const &text) {
+	m_FirstLines.clear();
+	size_t start = 0;
+	while (start < text.size()) {
+		size_t end = text.find('\n', start);
+		if (end == std::string::npos) {
+			end = text.size();
+		}
+		std::string const line = Trimmed(text.substr(start, end - start));
+		start = end + 1;
+		size_t const tab = line.find('\t');
+		if (line.empty() || line[0] == '#' || tab == std::string::npos) {
+			continue;
+		}
+		std::string const prefix = Prefix(Trimmed(line.substr(0, tab)));
+		std::string const key = Trimmed(line.substr(tab + 1));
+		if (!prefix.empty() && !key.empty()) {
+			m_FirstLines[prefix] = key;
+		}
+	}
+}
+
 std::string VoiceDescriptions::Speaker(std::string const &file,
-                                       std::string const &speaker) {
+                                       std::string const &speaker,
+                                       std::string const &lineKey) {
 	std::string const prefix = Prefix(file);
 	auto const row = m_Rows.find(prefix);
-	if (row == m_Rows.end() || !m_Told.insert(prefix).second) {
+	if (row == m_Rows.end()) {
+		return speaker;
+	}
+	bool const fresh = m_Told.insert(prefix).second;
+	auto const first = m_FirstLines.find(prefix);
+	bool const storyFirst = first != m_FirstLines.end() && !lineKey.empty() &&
+	                        first->second == lineKey;
+	if (!fresh && !storyFirst) {
 		return speaker;
 	}
 	return speaker + " (" + row->second + ")";

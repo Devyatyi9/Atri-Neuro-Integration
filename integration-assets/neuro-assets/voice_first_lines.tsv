@@ -1,0 +1,30 @@
+# Where each voice is first heard in the story: the file-name prefix, then the
+# line key of that line, as the scene player names it. Fields are separated by
+# tabs.
+#
+# prefix	line
+atr	b101.ks*start#234
+cat	b101.ks*start#34
+min	b101.ks*start#61
+rir	b111.ks*start#146
+ryu	b111.ks*start#268
+xxa	b201.ks*start#55
+xxb	b111.ks*start#154
+xxc	b202.ks*start#93
+xxd	b102.ks*start#2
+xxf	b302.ks*start#246
+xxg	b405.ks*start#383
+xxh	b202.ks*start#145
+xxi	b701.ks*start#11
+xxj	b701.ks*start#59
+xya	b101.ks*start#47
+xyb	b207.ks*207_c#19
+xyc	b205.ks*start#46
+xyd	b111.ks*start#153
+xye	b204.ks*start#117
+xyf	b201.ks*start#197
+xyg	b102.ks*start#141
+xyh	b403.ks*start#143
+xyi	b405.ks*start#76
+xyj	b405.ks*start#88
+yas	b302.ks*start#263
