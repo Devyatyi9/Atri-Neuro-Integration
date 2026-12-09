@@ -87,7 +87,9 @@ AudioContext::Row const *AudioContext::Find(std::string const &file) const {
 std::string AudioContext::Words(std::string const &file) const {
 	Row const *row = Find(file);
 	if (row && !row->description.empty()) {
-		return row->description;
+		// The line ends it with a period of its own.
+		return row->description.substr(0,
+		                               row->description.find_last_not_of('.') + 1);
 	}
 	// Not described yet: the name, marked as a name rather than passed off as
 	// a description.

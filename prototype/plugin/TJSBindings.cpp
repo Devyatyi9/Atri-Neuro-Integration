@@ -1375,6 +1375,20 @@ static void SyncNotebookUnlock() {
 	}
 }
 
+// The context monitor is polled after each scenario tag, and Extra runs none:
+// without this its music player would be heard of only on leaving.
+static void PollTaglessScreen() {
+	std::string polled;
+	ExecuteTJSSync(
+	    L"(function(){ if (typeof SystemHook == 'undefined' || "
+	    L"SystemHook.currentState != 'cgmode') return 0; "
+	    L"var data = global.Neuro.execFile("
+	    L"'neuro-assets/context_monitor.tjs', 1); "
+	    L"if (data != '') global.Neuro.sendContextFromTJS(data); "
+	    L"return 1; })()",
+	    &polled, 5000, TJSExecMode::Expression);
+}
+
 static tjs_error TJS_INTF_METHOD NeuroPrototypeUpkeep(tTJSVariant *result,
                                                       tjs_int numparams,
                                                       tTJSVariant **param,
@@ -1385,6 +1399,7 @@ static tjs_error TJS_INTF_METHOD NeuroPrototypeUpkeep(tTJSVariant *result,
 	RetryInstallExitHookIfReady();
 	RetryFirstRunIfReady();
 	SyncNotebookUnlock();
+	PollTaglessScreen();
 	ConnectionIndicator::Update(NeuroIsConnected());
 	if (result) {
 		*result = (tTVInteger)1;

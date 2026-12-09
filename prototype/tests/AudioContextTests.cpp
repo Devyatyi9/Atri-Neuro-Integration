@@ -37,6 +37,12 @@ void RunAudioContextTests() {
 	// A track the table does not know is not said.
 	CHECK(audio.Describe("[bgm] ed_voonly\n").empty());
 
+	// A description written as a sentence does not get a second period.
+	AudioContext dotted;
+	dotted.LoadTable("bgm01\t\t\ta calm theme.\n");
+	CHECK(dotted.Describe("[bgm] BGM01\n[bgm_playing] 1\n") ==
+	      "You hear music: a calm theme.");
+
 	// Loops come as a set: what joined starts, what left stops.
 	CHECK(audio.Describe("[loopse] se171,se200\n") ==
 	      "You hear rain against the windows.\nYou hear [se200].");
