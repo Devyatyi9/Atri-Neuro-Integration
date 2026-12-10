@@ -253,8 +253,7 @@ std::string DescribeMusicList() {
 		}
 		std::string const storage = line.substr(first + 1, second - first - 1);
 		text += "\n" + line.substr(0, first) + ". " +
-		        TrackTitle(storage, line.substr(second + 1, third - second - 1)) +
-		        " (" + storage + ")";
+		        TrackTitle(storage, line.substr(second + 1, third - second - 1));
 		if (line.compare(third + 1, std::string::npos, "1") == 0) {
 			text += " (playing)";
 		}
@@ -503,8 +502,7 @@ void HandleSwitchTrackAction(std::string const &id, std::string const &data) {
 		NeuroSendActionResult(id.c_str(), true, "Switched to that track.");
 		return;
 	}
-	std::string const message =
-	    "Now playing " + TrackTitle(storage, title) + " (" + storage + ").";
+	std::string const message = "Now playing " + TrackTitle(storage, title) + ".";
 	NeuroSendActionResult(id.c_str(), true, message.c_str());
 }
 

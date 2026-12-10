@@ -590,6 +590,9 @@ void RefreshPrototypeActionState() {
 	if (SyncedCapabilityKind() == kCapabilityStateGallery) {
 		ScreenGallery::PollMusicWindow();
 	}
+	if (screen.state == "backlog") {
+		ScreenBacklog::PollScroll();
+	}
 
 	// A modal dialog owns the screen: answering it is the only thing that can
 	// succeed, and leaving the other actions registered would invite calls that

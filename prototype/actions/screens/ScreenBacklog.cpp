@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <cstddef>
 #include <string>
 
@@ -34,8 +35,18 @@ constexpr int kSaveShift = 15;
 constexpr int kSlotMask = 0x1f;
 constexpr int kRows = 5;
 
-// How many lines of history one read returns.
-constexpr int kHistoryWindow = 4;
+// How many rows one read away from the screen returns.
+constexpr int kHistoryWindow = 20;
+
+// How many polls a scroll is waited on before its rows are given up on.
+constexpr int kScrollPolls = 15;
+
+// A scroll whose rows have not been said yet: where the window was when it was
+// pressed, and where the last poll found it.
+std::atomic<bool> g_ScrollPending{false};
+int g_ScrollFrom = 0;
+int g_ScrollLast = 0;
+int g_ScrollPolled = 0;
 
 // The two per-line controls. Their numbering is over the lines currently on
 // screen, so the slot is re-checked against what is visible at this moment.
@@ -119,17 +130,6 @@ bool SceneListIsShowing() {
 	return ProbeBacklogButtons(flags) && (flags & kFlagSceneList) != 0;
 }
 
-// What the numbers just printed can be used for. Said every time rather than
-// left to be remembered, because the same action answers in two numberings and
-// only the reply says which one this is.
-std::string Closing(bool onScreen) {
-	return onScreen
-	           ? " Those numbers are the rows jump_to_line and the voice actions "
-	             "take."
-	           : " These are not on screen: the per-line actions reach only the "
-	             "rows that are. Scroll to them first.";
-}
-
 // The number a row is printed under. The probes number by the history, which is
 // what reading a distant part of it should say; when the reply is about the
 // rows on screen it has to be the row instead, because that is what
@@ -145,30 +145,16 @@ std::string RowNumber(std::string const &printed, int rowBase) {
 	return std::to_string(index - rowBase);
 }
 
-// One row per scene: its name in the game's own words, and the scenario it
-// belongs to. The scenario is kept because it is what everything else in our
-// records is keyed by -- a title alone cannot be lined up against a run.
-// `rows` is how many to read, and `rowBase` turns the history index into the
-// number the reply prints: zero leaves the history numbering alone, and the
-// index of the topmost row on screen turns it into the row numbering the
-// per-line actions take.
-void ReadSceneList(std::string const &id,
-                   std::string const &data,
-                   int total,
-                   int first,
-                   int rows,
-                   int rowBase,
-                   bool onScreen) {
+// One scene per line, by its name in the game's own words.
+bool AppendSceneRows(std::string &message,
+                     int first,
+                     int rows,
+                     int rowBase,
+                     int language) {
 	std::string window;
-	if (!ProbeSceneWindow(first, rows, ParseReadLanguage(data), window) ||
-	    window.empty()) {
-		NeuroSendActionResult(id.c_str(), false, "Could not read those scenes.");
-		return;
+	if (!ProbeSceneWindow(first, rows, language, window) || window.empty()) {
+		return false;
 	}
-
-	std::string message = onScreen ? "Scenes on screen, out of "
-	                               : "Scenes elsewhere in the backlog, out of ";
-	message += std::to_string(total) + ":";
 	size_t start = 0;
 	while (start < window.size()) {
 		size_t const lineEnd = window.find('\n', start);
@@ -183,20 +169,56 @@ void ReadSceneList(std::string const &id,
 		if (secondTab == std::string::npos) {
 			continue;
 		}
-		std::string const scene =
-		    row.substr(firstTab + 1, secondTab - firstTab - 1);
 		std::string const title = row.substr(secondTab + 1);
-		message += " " + RowNumber(row.substr(0, firstTab), rowBase) + ") ";
+		message += "\n" + RowNumber(row.substr(0, firstTab), rowBase) + ") ";
 		// A scene the game has no name for is still worth listing: it is a place
 		// jump_to_line can go, and saying nothing about it would hide it.
 		message += HasVisibleCharacters(title) ? title : "(untitled)";
-		if (!scene.empty()) {
-			message += " [" + scene + "]";
-		}
-		message += ";";
 	}
-	message += Closing(onScreen);
-	NeuroSendActionResult(id.c_str(), true, message.c_str());
+	return true;
+}
+
+bool AppendLineRows(std::string &message,
+                    int first,
+                    int rows,
+                    int rowBase,
+                    int language) {
+	std::string window;
+	if (!ProbeHistoryWindow(first, rows, language, window) || window.empty()) {
+		return false;
+	}
+	size_t start = 0;
+	while (start < window.size()) {
+		size_t const lineEnd = window.find('\n', start);
+		std::string const row =
+		    window.substr(start, lineEnd == std::string::npos ? std::string::npos
+		                                                      : lineEnd - start);
+		start = lineEnd == std::string::npos ? window.size() : lineEnd + 1;
+		size_t const firstTab = row.find('\t');
+		size_t const secondTab = firstTab == std::string::npos
+		                             ? std::string::npos
+		                             : row.find('\t', firstTab + 1);
+		size_t const thirdTab = secondTab == std::string::npos
+		                            ? std::string::npos
+		                            : row.find('\t', secondTab + 1);
+		if (thirdTab == std::string::npos) {
+			continue;
+		}
+		std::string const speaker =
+		    row.substr(firstTab + 1, secondTab - firstTab - 1);
+		bool const hasVoice = row[secondTab + 1] == '1';
+		message += "\n" + RowNumber(row.substr(0, firstTab), rowBase) + ") ";
+		if (HasVisibleCharacters(speaker)) {
+			message += speaker + ": ";
+		}
+		message += row.substr(thirdTab + 1);
+		// Marks the lines jump_to_line and replay_backlog_voice can act on once
+		// they are scrolled into view.
+		if (hasVoice) {
+			message += " [voiced]";
+		}
+	}
+	return true;
 }
 
 void HandleReadBacklogAction(std::string const &id, std::string const &data) {
@@ -227,71 +249,70 @@ void HandleReadBacklogAction(std::string const &id, std::string const &data) {
 	// numbered there. The per-line actions take that number and nothing else, so
 	// a reply that used the history numbering would answer in figures none of
 	// them accept. With "from" the history numbering is right instead: those
-	// lines are somewhere else entirely, and the reply says so rather than
-	// offering numbers that would act on whatever happens to be on screen.
+	// lines are somewhere else entirely, and the reply says so.
 	int windowFirst = 0;
 	int windowRows = 0;
 	bool const onScreen =
 	    !hasFrom && ProbeBacklogWindowRange(windowFirst, windowRows);
-	int const first = hasFrom    ? number - 1
-	                  : onScreen ? windowFirst
-	                             : total - kHistoryWindow;
+	int const first = hasFrom                  ? number - 1
+	                  : onScreen               ? windowFirst
+	                  : total > kHistoryWindow ? total - kHistoryWindow
+	                                           : 0;
 	int const rows = onScreen ? windowRows : kHistoryWindow;
 	int const rowBase = onScreen ? windowFirst : 0;
 
 	// The backlog shows either the lines said or the scenes visited, and the
-	// same action has to answer for whichever is on screen: reading lines while
-	// the player is looking at a list of scene names describes a screen that is
-	// not there.
-	if (SceneListIsShowing()) {
-		ReadSceneList(id, data, total, first, rows, rowBase, onScreen);
+	// same action has to answer for whichever is on screen.
+	bool const scenes = SceneListIsShowing();
+	std::string message = scenes ? "Scenes" : "Lines";
+	if (onScreen) {
+		message += " on screen, out of " + std::to_string(total) + ":";
+	} else {
+		int const last = first + rows < total ? first + rows : total;
+		message += " " + std::to_string(first + 1) + " to " + std::to_string(last) +
+		           " of " + std::to_string(total) + ", not on screen:";
+	}
+	int const language = ParseReadLanguage(data);
+	bool const read =
+	    scenes ? AppendSceneRows(message, first, rows, rowBase, language)
+	           : AppendLineRows(message, first, rows, rowBase, language);
+	if (!read) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      scenes ? "Could not read those scenes."
+		                             : "Could not read those lines.");
 		return;
 	}
-
-	std::string window;
-	if (!ProbeHistoryWindow(first, rows, ParseReadLanguage(data), window) ||
-	    window.empty()) {
-		NeuroSendActionResult(id.c_str(), false, "Could not read those lines.");
-		return;
-	}
-
-	std::string message = onScreen ? "Lines on screen, out of "
-	                               : "Lines elsewhere in the backlog, out of ";
-	message += std::to_string(total) + ":";
-	size_t start = 0;
-	while (start < window.size()) {
-		size_t const lineEnd = window.find('\n', start);
-		std::string const row =
-		    window.substr(start, lineEnd == std::string::npos ? std::string::npos
-		                                                      : lineEnd - start);
-		start = lineEnd == std::string::npos ? window.size() : lineEnd + 1;
-		size_t const firstTab = row.find('	');
-		size_t const secondTab = firstTab == std::string::npos
-		                             ? std::string::npos
-		                             : row.find('	', firstTab + 1);
-		size_t const thirdTab = secondTab == std::string::npos
-		                            ? std::string::npos
-		                            : row.find('	', secondTab + 1);
-		if (thirdTab == std::string::npos) {
-			continue;
-		}
-		std::string const speaker =
-		    row.substr(firstTab + 1, secondTab - firstTab - 1);
-		bool const hasVoice = row[secondTab + 1] == '1';
-		message += " " + RowNumber(row.substr(0, firstTab), rowBase) + ") ";
-		if (HasVisibleCharacters(speaker)) {
-			message += speaker + ": ";
-		}
-		message += row.substr(thirdTab + 1);
-		// Marks the lines jump_to_line and replay_backlog_voice can act on once
-		// they are scrolled into view.
-		if (hasVoice) {
-			message += " [voiced]";
-		}
-		message += ";";
-	}
-	message += Closing(onScreen);
 	NeuroSendActionResult(id.c_str(), true, message.c_str());
+}
+
+// Presses a scroll control. The rows it brings up follow from the poll, once
+// the list has come to rest: that takes longer than a result should.
+void HandleScroll(std::string const &id,
+                  std::string const &data,
+                  char const *action,
+                  char const *button,
+                  char const *okMessage,
+                  char const *failMessage) {
+	if (!IsEmptyJsonObject(data)) {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    (std::string(action) + " does not accept arguments.").c_str());
+		return;
+	}
+	std::string const tag(action);
+	int before = 0;
+	int count = 0;
+	bool const known = ProbeBacklogWindowRange(before, count);
+	bool const ok = ProbeStateIs("backlog", (tag + " state").c_str()) &&
+	                ProbeScreenButtonReady(button, (tag + " button").c_str()) &&
+	                DispatchScreenButton(button, (tag + " dispatch").c_str());
+	AnswerPress(id, ok, okMessage, failMessage);
+	if (ok && known) {
+		g_ScrollFrom = before;
+		g_ScrollLast = before;
+		g_ScrollPolled = 0;
+		g_ScrollPending = true;
+	}
 }
 
 void HandleOpenBacklogAction(std::string const &id, std::string const &data) {
@@ -365,21 +386,20 @@ bool Handle(std::string const &id,
             std::string const &name,
             std::string const &data) {
 	if (name == "backlog_page_up") {
-		HandleScreenButtonAction(id, data, "backlog_page_up", "backlog", "pageup",
-		                         "Scrolled the backlog up.",
-		                         "The backlog is already at the top.");
+		HandleScroll(id, data, "backlog_page_up", "pageup",
+		             "Scrolled the backlog up.",
+		             "The backlog is already at the top.");
 	} else if (name == "backlog_page_down") {
-		HandleScreenButtonAction(id, data, "backlog_page_down", "backlog",
-		                         "pagedown", "Scrolled the backlog down.",
-		                         "The backlog is already at the bottom.");
+		HandleScroll(id, data, "backlog_page_down", "pagedown",
+		             "Scrolled the backlog down.",
+		             "The backlog is already at the bottom.");
 	} else if (name == "backlog_top") {
-		HandleScreenButtonAction(id, data, "backlog_top", "backlog", "top",
-		                         "Jumped back in the backlog.",
-		                         "There is nothing further back.");
+		HandleScroll(id, data, "backlog_top", "top", "Jumped back in the backlog.",
+		             "There is nothing further back.");
 	} else if (name == "backlog_end") {
-		HandleScreenButtonAction(id, data, "backlog_end", "backlog", "end",
-		                         "Jumped forward in the backlog.",
-		                         "There is nothing further forward.");
+		HandleScroll(id, data, "backlog_end", "end",
+		             "Jumped forward in the backlog.",
+		             "There is nothing further forward.");
 	} else if (name == "show_scene_list") {
 		HandleScreenButtonAction(id, data, "show_scene_list", "backlog", "modechg",
 		                         "Switched to the scene list.",
@@ -410,6 +430,33 @@ bool Handle(std::string const &id,
 	return true;
 }
 
+void PollScroll() {
+	if (!g_ScrollPending) {
+		return;
+	}
+	int first = 0;
+	int count = 0;
+	if (++g_ScrollPolled > kScrollPolls ||
+	    !ProbeBacklogWindowRange(first, count)) {
+		g_ScrollPending = false;
+		return;
+	}
+	// Moving until two polls in a row find it in the same place.
+	bool const rested = first != g_ScrollFrom && first == g_ScrollLast;
+	g_ScrollLast = first;
+	if (!rested) {
+		return;
+	}
+	g_ScrollPending = false;
+	std::string rows = "Backlog rows now on screen:";
+	bool const read = SceneListIsShowing()
+	                      ? AppendSceneRows(rows, first, count, first, -1)
+	                      : AppendLineRows(rows, first, count, first, -1);
+	if (read) {
+		NeuroSendContext(rows.c_str(), false);
+	}
+}
+
 void SendEnteringContext() {
 	int total = 0;
 	if (ProbeBacklogBlockCount(total) && total > 0) {
@@ -436,11 +483,13 @@ void AppendActions(ActionSet &set, int payload) {
 		char const *const what = sceneList ? " scenes" : " lines";
 		char const *const where =
 		    sceneList ? " in all. Without \"from\" it reads the scenes on "
-		                "screen, numbered as the row actions number them; with "
-		                "\"from\", numbering runs through the whole list."
+		                "screen, numbered as the row actions take them. With "
+		                "\"from\" it reads up to 20 anywhere in the list; the "
+		                "row actions reach those only after scrolling to them."
 		              : " in all. Without \"from\" it reads the lines on "
-		                "screen, numbered as the row actions number them; with "
-		                "\"from\", numbering runs through the whole history.";
+		                "screen, numbered as the row actions take them. With "
+		                "\"from\" it reads up to 20 anywhere in the history; the "
+		                "row actions reach those only after scrolling to them.";
 		set.add("read_backlog",
 		        set.keep("Read the backlog: " + std::to_string(historyTotal) +
 		                 std::string(what) + where),

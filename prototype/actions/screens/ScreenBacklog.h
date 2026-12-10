@@ -18,6 +18,9 @@ void AppendActions(ActionSet &set, int payload);
 
 // How long the history is, said once on the way in: the flags change on every
 // scroll, the total does not.
+// Says the rows a scroll brought up, once the list has stopped.
+void PollScroll();
+
 void SendEnteringContext();
 
 // The scroll controls and the per-row buttons, read into the capability value.
