@@ -22,6 +22,13 @@ namespace {
 // connecting, and a context sent then is dropped rather than queued.
 std::atomic<bool> g_LanguageNoticeSent(false);
 
+// The controls carry no readable captions, so the names are spelled out here in
+// screen order.
+char const *const kTabNames[] = {"display",  "program", "text",     "sound",
+                                 "dialogue", "touch",   "shortcuts"};
+constexpr int kKnownTabs =
+    static_cast<int>(sizeof(kTabNames) / sizeof(kTabNames[0]));
+
 void HandleSettingsTabAction(std::string const &id, std::string const &data) {
 	int number = -1;
 	if (!ParseJsonInteger(data, "\"tab\"", number) || number < 1) {
@@ -34,15 +41,26 @@ void HandleSettingsTabAction(std::string const &id, std::string const &data) {
 		                      "That only works on a settings screen.");
 		return;
 	}
+	if (number > kKnownTabs) {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    ("There is no tab " + std::to_string(number) + "; they are 1 to " +
+		     std::to_string(kKnownTabs) + ".")
+		        .c_str());
+		return;
+	}
+	std::string const tab = std::to_string(number) + ", " + kTabNames[number - 1];
 	char button[16];
 	sprintf_s(button, "page%d", number - 1);
 	if (!ProbeScreenButtonReady(button, "settings_tab button") ||
 	    !DispatchScreenButton(button, "settings_tab dispatch")) {
+		// The button of the tab on screen does not answer.
 		NeuroSendActionResult(id.c_str(), false,
-		                      "That tab is already open, or there is no such tab.");
+		                      ("Tab " + tab + ", is already open.").c_str());
 		return;
 	}
-	NeuroSendActionResult(id.c_str(), true, "Switched to that tab.");
+	NeuroSendActionResult(id.c_str(), true,
+	                      ("Switched to tab " + tab + ".").c_str());
 }
 
 // The settings screen's own seventh tab is the key reference: where a player
@@ -308,18 +326,12 @@ void AppendMenuActions(ActionSet &set, int tabs, bool canReturnToTitle) {
 	if (tabs <= 0) {
 		return;
 	}
-	// The controls carry no readable captions, so the names are spelled out here
-	// in screen order.
-	static char const *const kTabNames[] = {
-	    "display", "program", "text", "sound", "dialogue", "touch", "shortcuts"};
-	constexpr int kKnownTabs =
-	    static_cast<int>(sizeof(kTabNames) / sizeof(kTabNames[0]));
 	std::string text = "Switch the settings screen to one of its " +
 	                   std::to_string(tabs) + " tabs:";
 	for (int tab = 0; tab < tabs && tab < kKnownTabs; ++tab) {
 		text += " " + std::to_string(tab + 1) + ") " + kTabNames[tab];
 	}
-	text += ".";
+	text += ". They can only be looked at: nothing on them can be changed.";
 	set.add("settings_tab", set.keep(text),
 	        set.keep(BoundedIntSchema("tab", tabs)));
 	// Offered alongside the tabs, because it answers the same need the seventh

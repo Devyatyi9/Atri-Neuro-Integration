@@ -833,7 +833,12 @@ void SendWindowContext(std::string const &opening,
 
 	std::string message = opening;
 	if (page > 0) {
-		message += " Page " + std::to_string(page) + ".";
+		int const pages = ProbeSavePageCount();
+		message += " Page " + std::to_string(page);
+		if (pages > 1) {
+			message += " of " + std::to_string(pages);
+		}
+		message += ".";
 	}
 	if (filled.empty()) {
 		message += voice ? " No lines are kept on this page."
