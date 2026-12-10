@@ -599,6 +599,8 @@ constexpr RuntimeSwitch kRuntimeSwitches[] = {
     {"error_notices", &PluginConfig::ErrorNotices},
     {"audio_context_music", &PluginConfig::AudioContextMusic},
     {"audio_context_sounds", &PluginConfig::AudioContextSounds},
+    {"notebook", &PluginConfig::Notebook},
+    {"notebook_story_gate", &PluginConfig::NotebookStoryGate},
     {"link_indicator", &PluginConfig::LinkIndicator},
     {"log_timestamps", &PluginConfig::LogTimestamps},
     {"log_action_timing", &PluginConfig::LogActionTiming},

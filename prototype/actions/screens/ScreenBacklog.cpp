@@ -242,6 +242,12 @@ bool AppendLineRows(std::string &message,
 			message += speaker + ": ";
 		}
 		message += row.substr(fourthTab + 1);
+		// Handed over now, so scrolling back and forth does not repeat it. The
+		// original wording is not: the line in her own language is still new.
+		if (language != 0) {
+			HeardStoryLines().Remember(
+			    row.substr(thirdTab + 1, fourthTab - thirdTab - 1));
+		}
 		// Marks the lines jump_to_line and replay_backlog_voice can act on once
 		// they are scrolled into view.
 		if (hasVoice) {

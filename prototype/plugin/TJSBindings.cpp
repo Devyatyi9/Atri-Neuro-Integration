@@ -197,6 +197,10 @@ static tjs_error TJS_INTF_METHOD NeuroOption(tTJSVariant *result,
 			Log(("[Config] " + key + " = " + value + "\n").c_str());
 			g_AudioContext.SetKinds(GetPluginConfig().AudioContextMusic,
 			                        GetPluginConfig().AudioContextSounds);
+			// An open notebook would be left with no action to close it.
+			if (!GetPluginConfig().Notebook) {
+				ScreenNotebook::Close();
+			}
 			RebuildActionSet();
 		}
 	}
