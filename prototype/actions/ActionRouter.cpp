@@ -216,8 +216,12 @@ void HandleNeuroAction(std::string const &id,
 	// Named, because a refusal reaches her alongside whatever else she has
 	// asked for, and one that does not say which action it answers cannot be
 	// lined up with any of them.
-	NeuroSendActionResult(id.c_str(), false,
-	                      ("There is no action called " + name + ".").c_str());
+	NeuroSendActionResult(
+	    id.c_str(), false,
+	    ("There is no action called " + name +
+	     ". On the settings screen, read_shortcuts lists the quick menu's "
+	     "actions.")
+	        .c_str());
 }
 
 int SyncedCapabilityKind() {

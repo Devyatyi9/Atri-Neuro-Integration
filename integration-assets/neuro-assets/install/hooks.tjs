@@ -332,7 +332,7 @@
             global.Neuro.lineShown();
           } else {
             global.__cm_events.add("dialogue\t"
-                + (global.kag.skipMode ? 1 : 0) + "\t" + key + "\t"
+                + (global.kag.skipMode >= 3 ? 1 : 0) + "\t" + key + "\t"
                 + global.__cm_langName + "\t" + global.__cm_langText);
           }
         } catch (e) {}

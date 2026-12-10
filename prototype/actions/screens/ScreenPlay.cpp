@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 
@@ -107,6 +108,19 @@ void HandleSelectChoiceAction(std::string const &id, std::string const &data) {
 		return;
 	}
 	int const index = number - 1;
+
+	std::string options;
+	if (ProbeStateIs("game", "select state") &&
+	    ProbeChoiceLayerReady("select layer") && ProbeChoiceOptions(options)) {
+		auto const count = 1 + std::count(options.begin(), options.end(), '\t');
+		if (number > count) {
+			std::string const message =
+			    count == 2 ? "Pick 1 or 2."
+			               : "Pick a number from 1 to " + std::to_string(count) + ".";
+			NeuroSendActionResult(id.c_str(), false, message.c_str());
+			return;
+		}
+	}
 
 	bool const ok = ProbeStateIs("game", "select state") &&
 	                ProbeChoiceLayerReady("select layer") &&
@@ -282,6 +296,21 @@ void HandleSceneStepAction(std::string const &id,
 // shows fewer rows near the ends of the log.
 void HandleReadCurrentLineAction(std::string const &id,
                                  std::string const &data) {
+	// A choice stands where the line would be.
+	std::string options;
+	if (ProbeChoiceLayerReady("read choice") && ProbeChoiceOptions(options)) {
+		std::string message = "A choice is on screen: 1) ";
+		int number = 1;
+		for (char const c : options) {
+			if (c == '\t') {
+				message += " " + std::to_string(++number) + ") ";
+			} else {
+				message += c;
+			}
+		}
+		NeuroSendActionResult(id.c_str(), true, message.c_str());
+		return;
+	}
 	std::string line;
 	if (!ProbeCurrentLine(ParseReadLanguage(data), line)) {
 		NeuroSendActionResult(id.c_str(), false,

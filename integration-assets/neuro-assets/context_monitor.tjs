@@ -176,6 +176,13 @@
         global.__cm_prev[lf["n"]] = lf["v"];
       }
 
+      // Lines passed in skip mode are held back until this says it is over.
+      var skipping = kag.skipMode >= 3;
+      if (!skipping && global.__cm_prev["skipping"]) {
+        global.__cm_events.add("skip_end");
+      }
+      global.__cm_prev["skipping"] = skipping;
+
       // Drain every semantic event queued since the last poll, in order. There
       // can be more than one per tick, unlike the single-value fields above.
       while (global.__cm_events.count > 0) {

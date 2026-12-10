@@ -1,7 +1,10 @@
 #pragma once
 
+#include <cstddef>
+#include <deque>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 // Turns the semantic events emitted by neuro-assets/context_monitor.tjs into
@@ -25,8 +28,19 @@ struct ContextPayload {
 	bool Empty() const { return message.empty(); }
 };
 
-// The lines, by scene and number, that have already been handed over.
-using ToldLines = std::unordered_set<std::string>;
+// How many of the lines passed in skip mode are handed over once it stops.
+constexpr std::size_t kSkippedTail = 20;
+
+// What outlives a tick: the lines already handed over, by scene and number, and
+// those being skipped past. Sending each of those as it goes would push
+// everything else out of her context, so only the last few follow, in one
+// piece.
+struct ToldLines {
+	std::unordered_set<std::string> keys;
+	std::size_t skipped = 0;
+	// Number and wording of the last lines skipped.
+	std::deque<std::pair<std::string, std::string>> tail;
+};
 
 ContextPayload BuildContextPayload(std::string const &monitorOutput,
                                    ToldLines &told);

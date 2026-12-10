@@ -41,9 +41,11 @@ void RunLineMemoryTests() {
 	BuildContextPayload(unnamed, told);
 	CHECK(!BuildContextPayload(unnamed, told).silent);
 
-	// Skipped past, and then it counts as handed over.
+	// Skipped past: held until skipping ends, and then it counts as handed over.
 	CHECK(BuildContextPayload("[event] dialogue\t1\tb2*start#8\t\tFast.\n", told)
-	          .silent);
+	          .Empty());
+	CHECK(BuildContextPayload("[event] skip_end\n", told).message ==
+	      "Skipped past 1 line:\nFast.");
 	CHECK(BuildContextPayload("[event] dialogue\t0\tb2*start#8\t\tFast.\n", told)
 	          .silent);
 }
@@ -114,6 +116,7 @@ void RunContextPayloadTests() {
 	    "[event] dialogue\t1\t\tAtri\t\"Umm, err...\"\n"
 	    "[event] choice_shown\tLet Atri go.\tTake care of Atri.\n");
 	CHECK(mixed.message ==
+	      "Skipped past 1 line:\n"
 	      "Atri: \"Umm, err...\"\n"
 	      "A choice appeared: 1) Let Atri go. 2) Take care of Atri.");
 	CHECK(!mixed.silent);

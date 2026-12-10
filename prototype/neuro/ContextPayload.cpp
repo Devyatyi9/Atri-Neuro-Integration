@@ -60,6 +60,37 @@ void AppendContext(ContextPayload &payload,
 	payload.silent = payload.silent && silent;
 }
 
+void AppendLine(ContextPayload &payload,
+                std::string const &key,
+                std::string const &description,
+                bool silent) {
+	AppendContext(payload, description, silent);
+	if (!description.empty()) {
+		payload.lines.push_back(key);
+	}
+}
+
+// Puts the lines held back while skipping into the message.
+void AppendSkipped(ContextPayload &payload, ToldLines &told) {
+	if (told.skipped == 0) {
+		return;
+	}
+	std::string header = "Skipped past " + std::to_string(told.skipped) +
+	                     (told.skipped == 1 ? " line" : " lines");
+	header += told.skipped > told.tail.size()
+	              ? ". The last " + std::to_string(told.tail.size()) + ":"
+	              : ":";
+	AppendContext(payload, header, true);
+	for (auto const &line : told.tail) {
+		if (!line.first.empty()) {
+			told.keys.insert(line.first);
+		}
+		AppendLine(payload, line.first, line.second, true);
+	}
+	told.skipped = 0;
+	told.tail.clear();
+}
+
 std::string DescribeChoiceShown(std::vector<std::string> const &fields) {
 	if (fields.size() < 2) {
 		return {};
@@ -149,14 +180,26 @@ ContextPayload BuildContextPayload(std::string const &monitorOutput,
 		// dialogue  <skip>  <line>  <name>  <text>
 		if (fields[0] == "dialogue" && fields.size() >= 5) {
 			std::string const description = DescribeDialogue(fields[3], fields[4]);
-			// A line read again after a load or a jump is only recalled, and so
-			// is one rushed past in skip mode.
-			bool const again = !fields[2].empty() && !told.insert(fields[2]).second;
-			AppendContext(payload, description, again || fields[1] == "1");
-			if (!description.empty()) {
-				payload.lines.push_back(fields[2]);
+			if (fields[1] == "1") {
+				if (description.empty()) {
+					continue;
+				}
+				++told.skipped;
+				told.tail.emplace_back(fields[2], description);
+				if (told.tail.size() > kSkippedTail) {
+					told.tail.pop_front();
+				}
+				continue;
 			}
+			AppendSkipped(payload, told);
+			// A line read again after a load or a jump is only recalled.
+			bool const again =
+			    !fields[2].empty() && !told.keys.insert(fields[2]).second;
+			AppendLine(payload, fields[2], description, again);
+		} else if (fields[0] == "skip_end") {
+			AppendSkipped(payload, told);
 		} else if (fields[0] == "choice_shown") {
+			AppendSkipped(payload, told);
 			AppendContext(payload, DescribeChoiceShown(fields), false);
 		} else if (fields[0] == "choice_made") {
 			AppendContext(payload, DescribeChoiceMade(fields), false);

@@ -351,6 +351,9 @@ bool ProbeBacklogBlockCount(int &count);
 // language.
 bool ProbeCurrentLine(int langType, std::string &out);
 
+// The options of the choice on screen, tab-separated.
+bool ProbeChoiceOptions(std::string &out);
+
 // Presses one, through the same Current.cmd the button itself carries.
 // The jump rows also carry a hover pair, showJumpView/hideJumpView, which puts
 // a preview of the target scene behind the log; passing "showJumpView" or

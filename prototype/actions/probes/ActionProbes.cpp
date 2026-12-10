@@ -1291,6 +1291,22 @@ bool ProbeCurrentLine(int langType, std::string &out) {
 	return QueryString(probe, out, "current line") && !out.empty();
 }
 
+bool ProbeChoiceOptions(std::string &out) {
+	return QueryString(
+	           L"(function(){ if (typeof kag == 'undefined' || "
+	           L"typeof kag.selectLayer == 'undefined' || "
+	           L"kag.selectLayer.selects == void) return '';"
+	           L"var s = kag.selectLayer.selects; var a = [];"
+	           L"for (var i = 0; i < s.count; i++) {"
+	           L"var t = kag.getLangInfo(s[i], 'text');"
+	           L"if (typeof global.__cm_cleanText == 'Object') "
+	           L"t = global.__cm_cleanText(t);"
+	           L"a.add(t); }"
+	           L"return a.join('\\t'); })()",
+	           out, "choice options") &&
+	       !out.empty();
+}
+
 bool ProbeHistoryWindow(int from, int count, int langType, std::string &out) {
 	wchar_t probe[1536];
 	if (_snwprintf_s(
