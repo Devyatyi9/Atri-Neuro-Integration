@@ -71,6 +71,8 @@ struct PluginConfig {
 	// Whether Neuro is told, once per place, that a game script raised an
 	// exception.
 	bool ErrorNotices;
+	// Whether save_game may write over an occupied slot.
+	bool AllowSaveOverwrite;
 	// Whether voiced lines are sent as speech, which keeps Neuro from talking
 	// over them. Off, they go as context, for a server without those messages.
 	bool SpeechMessages;

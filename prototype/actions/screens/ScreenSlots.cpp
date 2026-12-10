@@ -308,10 +308,10 @@ void HandleSaveGameAction(std::string const &id, std::string const &data) {
 	if (!SlotIndex(id, position, index)) {
 		return;
 	}
-	// Empty slots only. An occupied slot raises an overwrite confirmation and
-	// destroys a save someone deliberately made; that is not something to hand
-	// out until there is a decision about whether to allow it at all.
-	if (ProbeBookmarkExists(index, "save_game occupied")) {
+	// Writing over a slot destroys a save someone deliberately made, so it
+	// takes the config's permission.
+	bool const occupied = ProbeBookmarkExists(index, "save_game occupied");
+	if (occupied && !GetPluginConfig().AllowSaveOverwrite) {
 		NeuroSendActionResult(
 		    id.c_str(), false,
 		    "That slot already holds a save, and overwriting is not allowed. "
@@ -324,9 +324,15 @@ void HandleSaveGameAction(std::string const &id, std::string const &data) {
 		return;
 	}
 
-	// An empty slot writes immediately -- no confirmation, unlike overwriting --
-	// so the slot turning occupied is the proof it worked.
+	// An empty slot writes immediately, so the slot turning occupied is the
+	// proof it worked. Overwriting asks first unless the game is set not to.
 	Sleep(kDialogSettleMs);
+	if (occupied && ProbeDialogVisible("save_game asked")) {
+		NeuroSendActionResult(id.c_str(), true,
+		                      "That slot holds a save. Confirm or cancel the "
+		                      "dialog to overwrite it.");
+		return;
+	}
 	if (!ProbeBookmarkExists(index, "save_game written")) {
 		NeuroSendActionResult(id.c_str(), false, "The save did not go through.");
 		return;
@@ -1141,11 +1147,18 @@ void AppendActions(ActionSet &set, Mode mode, int payload) {
 		                 ". May ask for confirmation first."),
 		        slotSchema);
 	} else if (mode == Mode::Save) {
-		set.add("save_game",
-		        set.keep("Save the current progress into an empty slot, by its "
-		                 "number on screen, " +
-		                 range + ". Occupied slots are refused."),
-		        slotSchema);
+		set.add(
+		    "save_game",
+		    set.keep(GetPluginConfig().AllowSaveOverwrite
+		                 ? "Save the current progress into a slot, by its number "
+		                   "on screen, " +
+		                       range +
+		                       ". Saving into an occupied slot overwrites it; "
+		                       "the game may ask first."
+		                 : "Save the current progress into an empty slot, by its "
+		                   "number on screen, " +
+		                       range + ". Occupied slots are refused."),
+		    slotSchema);
 	} else if (ProbeVoiceSaveMode("voice mode")) {
 		// The same grid, opposite meanings: opened to keep the current line, a
 		// slot stores it; opened from Extra, a slot plays what is already kept.
@@ -1241,7 +1254,10 @@ void SendEnteringContext(Mode mode, int payload) {
 	} else if (mode == Mode::Save) {
 		SendWindowContext(
 		    quick ? "The quick save slots are open." : "The save screen is open.",
-		    false, "Occupied slots cannot be overwritten.");
+		    false,
+		    GetPluginConfig().AllowSaveOverwrite
+		        ? nullptr
+		        : "Occupied slots cannot be overwritten.");
 	} else if (!ProbeVoiceSaveMode("voice mode context")) {
 		// Nothing to list when the screen is open to keep a line: the slots are
 		// where it would go, not what is already there.
