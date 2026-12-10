@@ -1441,7 +1441,8 @@ bool ProbeGallery(GalleryState &state) {
 	        L"var t = 0;"
 	        L"for (var i = 0; i < 32; i++) {"
 	        L"var b = kag.current.names['sitem' + i];"
-	        L"if (typeof b == 'Object' && b.visible) t = i + 1; }"
+	        L"if (typeof b == 'Object' && b.visible"
+	        L" && b.top + b.height <= b.parent.height) t = i + 1; }"
 	        L"s += t + '|';"
 	        // Where the visible rows sit in the whole list. The numbers the
 	        // actions use are absolute, and this is what turns one back into the
@@ -1603,9 +1604,10 @@ bool DispatchMusicVolume(int volume, char const *tag) {
 }
 
 bool ProbeMusicList(std::string &rows, char const *tag) {
-	// The buttons on screen are the visible rows, and the list slides under them:
-	// button i shows track i + offset, which is the same sum the screen's own
-	// select() applies before it plays anything.
+	// The buttons inside the list's height are the visible rows, as one more is
+	// kept past its edge. The list slides under them: button i shows track i +
+	// offset, which is the same sum the screen's own select() applies before it
+	// plays anything.
 	//
 	// Rows are numbered by that sum rather than by the button, so a number names
 	// one track whatever the list has been scrolled to. The offset rides in the
@@ -1619,7 +1621,8 @@ bool ProbeMusicList(std::string &rows, char const *tag) {
 	    L"var off = u.offset, out = '';"
 	    L"for (var i = 0; i < 32; i++) {"
 	    L"var b = kag.current.names['sitem' + i];"
-	    L"if (typeof b != 'Object' || !b.visible) continue;"
+	    L"if (typeof b != 'Object' || !b.visible"
+	    L" || b.top + b.height > b.parent.height) continue;"
 	    L"var idx = off + i;"
 	    L"var t = s.getTitle(idx);"
 	    L"if (t === void) continue;"
