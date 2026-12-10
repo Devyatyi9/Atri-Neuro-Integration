@@ -198,6 +198,8 @@ ContextPayload BuildContextPayload(std::string const &monitorOutput,
 			AppendLine(payload, fields[2], description, again);
 		} else if (fields[0] == "skip_end") {
 			AppendSkipped(payload, told);
+		} else if (fields[0] == "skip_resumed") {
+			AppendContext(payload, "Skip mode is on again.", true);
 		} else if (fields[0] == "choice_shown") {
 			AppendSkipped(payload, told);
 			AppendContext(payload, DescribeChoiceShown(fields), false);

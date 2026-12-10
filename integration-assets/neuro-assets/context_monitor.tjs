@@ -181,6 +181,21 @@
       if (!skipping && global.__cm_prev["skipping"]) {
         global.__cm_events.add("skip_end");
       }
+      // A choice pauses skipping, and the game may take it up again once the
+      // choice is made, too late for the answer to the action to say so.
+      var now = System.getTickCount();
+      if (skipping) global.__cm_prev["skippedAt"] = now;
+      if (selectShow && global.__cm_prev["skippedAt"] !== void
+          && now - global.__cm_prev["skippedAt"] < 3000) {
+        global.__cm_prev["choiceSeenAt"] = now;
+      }
+      if (skipping && !global.__cm_prev["skipping"]
+          && global.__cm_prev["choiceSeenAt"] !== void) {
+        if (now - global.__cm_prev["choiceSeenAt"] < 15000) {
+          global.__cm_events.add("skip_resumed");
+        }
+        global.__cm_prev["choiceSeenAt"] = void;
+      }
       global.__cm_prev["skipping"] = skipping;
 
       // Drain every semantic event queued since the last poll, in order. There
