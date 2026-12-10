@@ -56,30 +56,30 @@ op_short		Light Across the Seas short version	fast, bright rock-pop song with a 
 op_short_inst		Light Across the Seas instrumental	fast, bright rock-pop music without vocals, a band with strings and piano, building from a quiet verse to a big chorus. It starts at full level, gets quieter after about 20 s, rises again, fades out over the last 8 s.
 
 # Sound effects
-se080		se080	a short, sharp, bright sound
+se080		se080	a soft rasping back and forth, like sanding or sawing wood
 se111		se111	a clock ticking steadily
-se122		se122	dull, heavy knocks or thuds
-se122b		se122b	light footsteps on a hard floor
-se124b		se124b	footsteps crunching on gravel
-se125		se125	footsteps running on a hard path
+se122		se122	running footsteps on stone steps or tiles
+se122b		se122b	light footsteps on stone, without any echo
+se124b		se124b	shuffling footsteps on sandy earth, crunching softly
+se125		se125	footsteps running on gravel and earth
 se125b		se125b	footsteps crunching on gravel
-se125c		se125c	a few footsteps on a hard surface
-se151		se151	insects chirping
-se162		se162	a deep, low hum like an engine
-se162b		se162b	a low, rumbling drone
-se162c		se162c	a deep, low hum like an engine
-se165c		se165c	a soft hiss of flowing water
+se125c		se125c	footsteps running on gravel
+se151		se151	water running steadily, like a shower
+se162		se162	a quiet underwater sound, like a flowing current
+se162b		se162b	water churning with a repeating bubbling, like a propeller underwater
+se162c		se162c	bursts of underwater bubbling every couple of seconds, quiet between them
+se165c		se165c	something sizzling in a hot pan
 se167b		se167b	heavy rain falling steadily
 se171		se171	ocean waves crashing on the shore
 se171b		se171b	ocean waves crashing on the shore
-se172		se172	a single loud wave crashing
+se172		se172	a big wave crashing, then splashing away
 se172b		se172b	heavy ocean waves crashing
-se174		se174	a low, rumbling drone
-se179		se179	insects chirping
-se183		se183	a faint, soft hiss
+se174		se174	a low, booming underwater rumble, like a distant quake
+se179		se179	cicadas chirping
+se183		se183	a soft fizzing hiss, like a sparkler
 se272		se272	a bird chirping
-se279		se279	waves on the shore with distant seagulls
-se627		se627	a deep, low hum like an engine
+se279		se279	small waves lapping on a beach, seagulls and a faint wind
+se627		se627	a slow, quiet engine with water flowing around it
 
 # Named by the scenarios, but no such file exists
 se05	off	se05	magic sound in atri
