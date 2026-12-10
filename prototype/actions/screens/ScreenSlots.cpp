@@ -331,7 +331,18 @@ void HandleSaveGameAction(std::string const &id, std::string const &data) {
 		NeuroSendActionResult(id.c_str(), false, "The save did not go through.");
 		return;
 	}
-	NeuroSendActionResult(id.c_str(), true, "Saved the game to that slot.");
+	// The slot is named here, so that the list need not be sent again.
+	std::string message = "Saved to " + PlateLabel(index);
+	std::string record;
+	if (ProbeSlotDetails(position, record) && record[0] != '0') {
+		size_t const start = record.find('\t');
+		if (start != std::string::npos) {
+			size_t const end = record.find('\t', start + 1);
+			message += ": " + record.substr(start + 1, end - start - 1);
+		}
+	}
+	message += ".";
+	NeuroSendActionResult(id.c_str(), true, message.c_str());
 }
 
 // The collection screen opened to keep a line: the same grid as browsing, but a
@@ -629,8 +640,10 @@ void HandleEditMenuItemAction(std::string const &id, int item) {
 		AnswerEditMenuGone(id);
 		return;
 	}
-	AnswerPress(id, ok, "Chose it from the edit menu.",
-	            "That entry of the edit menu did not respond.");
+	char const *const done = item == 1   ? "Choose the slot to copy into."
+	                         : item == 2 ? "Choose the slot to move it to."
+	                                     : "Chose to erase it.";
+	AnswerPress(id, ok, done, "That entry of the edit menu did not respond.");
 }
 
 void HandleCloseEditMenuAction(std::string const &id) {
@@ -783,11 +796,13 @@ void SendWindowContext(std::string const &opening,
 		if (voice && !HasVisibleCharacters(what)) {
 			what = "???";
 		}
-		filled += " ";
+		filled += "\n";
 		filled += slot;
 		filled += ") ";
 		filled += what;
-		filled += when.empty() ? ";" : ", " + IsoDate(when) + ";";
+		if (!when.empty()) {
+			filled += ", " + IsoDate(when);
+		}
 	}
 
 	std::string message = opening;
@@ -801,16 +816,17 @@ void SendWindowContext(std::string const &opening,
 		message += voice ? " Lines on this page:" : " Saves on this page:";
 		message += filled;
 		if (!empty.empty()) {
-			message += " Empty: " + empty + ".";
+			message += "\nEmpty: " + empty + ".";
 		}
 	}
 	// The badge the screen draws on the entry written last. Said once at the
 	// end rather than beside the row, because it belongs to the whole list:
 	// on another page there is nothing here to mark.
 	if (fresh >= base && fresh < base + kWindowSlots) {
-		message += " Marked New: " + PlateLabel(fresh) + ".";
+		message += "\nMarked New: " + PlateLabel(fresh) + ".";
 	}
 	if (closing != nullptr) {
+		message += "\n";
 		message += closing;
 	}
 	// The same list twice in a row says nothing the second time, and it happens:
@@ -1225,7 +1241,7 @@ void SendEnteringContext(Mode mode, int payload) {
 	} else if (mode == Mode::Save) {
 		SendWindowContext(
 		    quick ? "The quick save slots are open." : "The save screen is open.",
-		    false, " Occupied slots cannot be overwritten.");
+		    false, "Occupied slots cannot be overwritten.");
 	} else if (!ProbeVoiceSaveMode("voice mode context")) {
 		// Nothing to list when the screen is open to keep a line: the slots are
 		// where it would go, not what is already there.
