@@ -1312,6 +1312,8 @@ bool ProbeHistoryWindow(int from, int count, int langType, std::string &out) {
 	        L"if (nm == '') nm = d.name;"
 	        L"s += (i + 1) + '\\t' + flat(nm) + '\\t' + "
 	        L"(d.voice !== void ? '1' : '0') + '\\t' + "
+	        L"(d.scene !== void && d.idx !== void ? d.scene + '#' + d.idx "
+	        L": '') + '\\t' + "
 	        L"flat(kag.getLangInfo(d, 'text', lt)) + '\\n'; }"
 	        L"return s; } catch (e) { return ''; } })()",
 	        langType, langType, from, from + count) < 0) {

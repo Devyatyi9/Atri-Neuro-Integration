@@ -12,6 +12,7 @@
 #include "ActionSchemas.h"
 #include "ActionSet.h"
 #include "ContextPayload.h"
+#include "HeardLines.h"
 #include "NeuroClient.h"
 #include "ParseNumber.h"
 #include "ScreenNotebook.h"
@@ -178,16 +179,32 @@ bool AppendSceneRows(std::string &message,
 	return true;
 }
 
+// With "recall" off, rows she has already heard are only counted off.
 bool AppendLineRows(std::string &message,
                     int first,
                     int rows,
                     int rowBase,
-                    int language) {
+                    int language,
+                    bool recall) {
 	std::string window;
 	if (!ProbeHistoryWindow(first, rows, language, window) || window.empty()) {
 		return false;
 	}
 	size_t start = 0;
+	// The run of heard rows not yet written out.
+	std::string heardFrom;
+	std::string heardTo;
+	auto const closeRun = [&]() {
+		if (heardFrom.empty()) {
+			return;
+		}
+		message += "\n" + heardFrom;
+		if (heardTo != heardFrom) {
+			message += "-" + heardTo;
+		}
+		message += ") already in your context";
+		heardFrom.clear();
+	};
 	while (start < window.size()) {
 		size_t const lineEnd = window.find('\n', start);
 		std::string const row =
@@ -201,23 +218,37 @@ bool AppendLineRows(std::string &message,
 		size_t const thirdTab = secondTab == std::string::npos
 		                            ? std::string::npos
 		                            : row.find('\t', secondTab + 1);
-		if (thirdTab == std::string::npos) {
+		size_t const fourthTab = thirdTab == std::string::npos
+		                             ? std::string::npos
+		                             : row.find('\t', thirdTab + 1);
+		if (fourthTab == std::string::npos) {
 			continue;
 		}
 		std::string const speaker =
 		    row.substr(firstTab + 1, secondTab - firstTab - 1);
 		bool const hasVoice = row[secondTab + 1] == '1';
-		message += "\n" + RowNumber(row.substr(0, firstTab), rowBase) + ") ";
+		std::string const printed = RowNumber(row.substr(0, firstTab), rowBase);
+		if (!recall && HeardStoryLines().Has(
+		                   row.substr(thirdTab + 1, fourthTab - thirdTab - 1))) {
+			if (heardFrom.empty()) {
+				heardFrom = printed;
+			}
+			heardTo = printed;
+			continue;
+		}
+		closeRun();
+		message += "\n" + printed + ") ";
 		if (HasVisibleCharacters(speaker)) {
 			message += speaker + ": ";
 		}
-		message += row.substr(thirdTab + 1);
+		message += row.substr(fourthTab + 1);
 		// Marks the lines jump_to_line and replay_backlog_voice can act on once
 		// they are scrolled into view.
 		if (hasVoice) {
 			message += " [voiced]";
 		}
 	}
+	closeRun();
 	return true;
 }
 
@@ -275,7 +306,10 @@ void HandleReadBacklogAction(std::string const &id, std::string const &data) {
 	int const language = ParseReadLanguage(data);
 	bool const read =
 	    scenes ? AppendSceneRows(message, first, rows, rowBase, language)
-	           : AppendLineRows(message, first, rows, rowBase, language);
+	           // Rows on screen are read in full: the row actions are chosen by
+	           // what they say.
+	           : AppendLineRows(message, first, rows, rowBase, language,
+	                            onScreen || ParseReadLanguage(data) == 0);
 	if (!read) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      scenes ? "Could not read those scenes."
@@ -451,7 +485,7 @@ void PollScroll() {
 	std::string rows = "Backlog rows now on screen:";
 	bool const read = SceneListIsShowing()
 	                      ? AppendSceneRows(rows, first, count, first, -1)
-	                      : AppendLineRows(rows, first, count, first, -1);
+	                      : AppendLineRows(rows, first, count, first, -1, false);
 	if (read) {
 		NeuroSendContext(rows.c_str(), false);
 	}
@@ -488,8 +522,9 @@ void AppendActions(ActionSet &set, int payload) {
 		                "row actions reach those only after scrolling to them."
 		              : " in all. Without \"from\" it reads the lines on "
 		                "screen, numbered as the row actions take them. With "
-		                "\"from\" it reads up to 20 anywhere in the history; the "
-		                "row actions reach those only after scrolling to them.";
+		                "\"from\" it reads up to 20 anywhere in the history, "
+		                "leaving out what is already in your context; the row "
+		                "actions reach those only after scrolling to them.";
 		set.add("read_backlog",
 		        set.keep("Read the backlog: " + std::to_string(historyTotal) +
 		                 std::string(what) + where),

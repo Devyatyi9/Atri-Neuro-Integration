@@ -22,6 +22,7 @@
 #include "D3DWatch.h"
 #include "GameDebugLog.h"
 #include "GameErrorWatch.h"
+#include "HeardLines.h"
 #include "Logging.h"
 #include "NeuroClient.h"
 #include "NeuroConsole.h"
@@ -546,6 +547,7 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 		ttstr const wideKey = *param[4];
 		Utf16ToUtf8(wideKey.c_str(), wideKey.GetLen(), key);
 	}
+	HeardStoryLines().Remember(key);
 	if (GetPluginConfig().SpeechMessages) {
 		SpokenLine const line = DescribeSpokenLine(name, text);
 		NeuroSendSpeechStarted(DescribedSpeaker(file, line.speaker, key).c_str(),
