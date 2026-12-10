@@ -53,3 +53,14 @@ log_dir =
 # setting alone, because a run silently written in the other format is worse
 # than one that ignored the line.
 log_timestamps = off
+
+# Whether Neuro is told what plays: "You hear music: ...", and the looping
+# background sounds. The words come from neuro-assets/audio_context.tsv.
+# The two kinds can be switched off one at a time.
+audio_context = on
+audio_context_music = on
+audio_context_sounds = on
+
+# Tell Neuro, once per place, that a game script raised an exception. The
+# plugin log notes the place either way.
+error_notices = off

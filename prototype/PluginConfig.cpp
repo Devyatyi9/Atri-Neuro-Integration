@@ -100,6 +100,9 @@ wchar_t const *const kDefaultConfigText =
     L"Takes effect at the next start.\n"
     L"d3d_watch = on\n"
     L"\n"
+    L"; Tell Neuro, once per place, that a game script raised an exception.\n"
+    L"error_notices = off\n"
+    L"\n"
     L"; Send voiced lines as speech, so that Neuro does not talk over them. "
     L"Off sends them as context.\n"
     L"speech_messages = on\n"
@@ -299,6 +302,10 @@ void ApplySetting(PluginConfig &config,
 		ReadSwitch(value, config.TitleOverlay);
 		return;
 	}
+	if (key == L"error_notices") {
+		ReadSwitch(value, config.ErrorNotices);
+		return;
+	}
 	if (key == L"d3d_watch") {
 		ReadSwitch(value, config.D3DWatch);
 		return;
@@ -495,6 +502,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.NotebookStoryGate = true;
 	config.TitleOverlay = true;
 	config.D3DWatch = true;
+	config.ErrorNotices = false;
 	config.SpeechMessages = true;
 	config.VoiceDescriptions = true;
 	config.AutoPause = {AutoPauseMode::Boundary, 4, 12, 8000, 60000};

@@ -21,6 +21,7 @@
 #include "ContextPayload.h"
 #include "D3DWatch.h"
 #include "GameDebugLog.h"
+#include "GameErrorWatch.h"
 #include "Logging.h"
 #include "NeuroClient.h"
 #include "NeuroConsole.h"
@@ -399,6 +400,20 @@ static tjs_error TJS_INTF_METHOD NeuroConsoleLog(tTJSVariant *result,
 		AppendGameDebugLog(line.c_str());
 		ttstr lineWithNL = line + TJS_W("\n");
 		AppendToNeuroConsole(lineWithNL.c_str(), RGB(100, 100, 100));
+
+		static GameErrorWatch errors;
+		std::string utf8;
+		std::string place;
+		if (Utf16ToUtf8(line.c_str(), line.GetLen(), utf8)) {
+			place = errors.Observe(utf8);
+		}
+		if (!place.empty()) {
+			Log(("Game script exception at " + place + "\n").c_str());
+			// Only queues, so it is safe inside the log handler.
+			if (GetPluginConfig().ErrorNotices) {
+				NeuroSendContext("The game reported an internal error.", true);
+			}
+		}
 	}
 
 	return TJS_S_OK;
