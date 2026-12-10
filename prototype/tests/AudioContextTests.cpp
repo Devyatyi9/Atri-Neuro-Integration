@@ -93,6 +93,16 @@ void RunAudioContextTests() {
 	      "You hear [se171].\nYou hear [se671].");
 	CHECK(soundsOnly.Describe("[bgm_playing] 0\n").empty());
 
+	// A video with a row is heard in place of the music; one without is not.
+	AudioContext video;
+	video.LoadTable(
+	    "bgm01\t\t\ta calm theme\nsong\t\t\ta rock song\nop\t\t\t=song\n");
+	video.Describe("[bgm] BGM01\n[bgm_playing] 1\n");
+	CHECK(video.Describe("[movie_file] op_en\n[bgm_playing] 0\n") ==
+	      "You hear music: a rock song.");
+	CHECK(video.Describe("[movie_file] \n") == "The music stops.");
+	CHECK(video.Describe("[movie_file] clip\n").empty());
+
 	// With no table at all every sound goes by its file name.
 	AudioContext bare;
 	CHECK(bare.Describe("[bgm] BGM09\n[bgm_playing] 1\n[event] se\tse671\n") ==

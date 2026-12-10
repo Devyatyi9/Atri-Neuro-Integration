@@ -88,7 +88,15 @@
 			playing = kag.bgm.inPlaying;
 		}
 
+		// The video playing, by the name it was opened under.
+		var movie = "";
+		if (typeof kag.isMoviePlaying != "undefined" && kag.isMoviePlaying()
+				&& typeof global.__cm_movieFile == "String") {
+			movie = global.__cm_movieFile;
+		}
+
 		return %[
+			"movie_file" => movie,
 			"bgm" => bgm,
 			"bgm_playing" => playing,
 			"loopse" => global.__cm_collectLoops(),

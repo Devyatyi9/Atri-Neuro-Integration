@@ -30,7 +30,8 @@ class AudioContext {
 
 	// Rows as "file<TAB>report<TAB>name<TAB>description", one per line. Lines
 	// starting with '#' and blank lines are skipped; trailing fields may be
-	// left out. Replaces whatever was loaded.
+	// left out. A description of "=file" takes that file's row instead.
+	// Replaces whatever was loaded.
 	void LoadTable(std::string const &text);
 
 	// Which kinds are spoken of at all: music, and sounds -- the looping ones
@@ -60,6 +61,7 @@ class AudioContext {
 	bool m_SaySounds = true;
 	// As the monitor last reported them.
 	std::string m_Music;
+	std::string m_Movie;
 	bool m_MusicPlaying = false;
 	std::set<std::string> m_Loops;
 	bool m_Skipping = false;

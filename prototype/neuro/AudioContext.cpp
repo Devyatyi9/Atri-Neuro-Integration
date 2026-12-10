@@ -41,6 +41,16 @@ std::vector<std::string> Split(std::string const &text, char separator) {
 	return parts;
 }
 
+// A video carries its language in the name: "op_en" is "op" in English.
+std::string WithoutLanguage(std::string const &name) {
+	for (char const *suffix : {"_en", "_cn", "_tw"}) {
+		if (name.size() > 3 && name.compare(name.size() - 3, 3, suffix) == 0) {
+			return name.substr(0, name.size() - 3);
+		}
+	}
+	return name;
+}
+
 bool StartsWith(std::string const &text, char const *prefix, size_t length) {
 	return text.compare(0, length, prefix) == 0;
 }
@@ -80,8 +90,18 @@ void AudioContext::LoadTable(std::string const &text) {
 }
 
 AudioContext::Row const *AudioContext::Find(std::string const &file) const {
-	auto const found = m_Rows.find(Lowered(file));
-	return found == m_Rows.end() ? nullptr : &found->second;
+	auto found = m_Rows.find(Lowered(file));
+	if (found == m_Rows.end()) {
+		return nullptr;
+	}
+	std::string const &description = found->second.description;
+	if (!description.empty() && description[0] == '=') {
+		auto const target = m_Rows.find(Lowered(description.substr(1)));
+		if (target != m_Rows.end()) {
+			return &target->second;
+		}
+	}
+	return &found->second;
 }
 
 std::string AudioContext::Words(std::string const &file) const {
@@ -125,6 +145,8 @@ std::string AudioContext::Describe(std::string const &monitorOutput) {
 			m_Music.clear();
 		} else if (StartsWith(line, "[bgm_playing] ", 14)) {
 			m_MusicPlaying = atoi(line.c_str() + 14) != 0;
+		} else if (StartsWith(line, "[movie_file]", 12)) {
+			m_Movie = WithoutLanguage(Trimmed(line.substr(12)));
 		} else if (StartsWith(line, "[loopse]", 8)) {
 			m_Loops.clear();
 			for (std::string const &file : Split(line.substr(8), ',')) {
@@ -146,7 +168,11 @@ std::string AudioContext::Describe(std::string const &monitorOutput) {
 	}
 
 	std::string out;
-	std::string const music = m_MusicPlaying ? m_Music : std::string();
+	// A video with a row of its own is heard as music; any other leaves the
+	// music layer in charge.
+	std::string const music = Find(m_Movie)    ? m_Movie
+	                          : m_MusicPlaying ? m_Music
+	                                           : std::string();
 	if (music != m_SaidMusic) {
 		if (!m_SayMusic) {
 			// Followed all the same, so switching it on later starts clean.

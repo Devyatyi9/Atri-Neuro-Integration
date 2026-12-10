@@ -3,6 +3,7 @@
 #   file    report    name    description
 #
 # description  How the sound is put into words: "You hear <description>."
+#              "=file" says what is written for that file.
 #              Empty means not written yet, and the name is said instead, in
 #              brackets: "You hear [se171]."
 # name         What to call the sound until it is described. Music carries its
@@ -54,6 +55,10 @@ ed_short_voonly		ed_short_voonly	Atri's voice singing a song alone, with no inst
 ed_voonly		ed_voonly	Atri's voice singing a song alone, with no instruments, in a gentle, childlike, innocent way
 op_short		Light Across the Seas short version	fast, bright rock-pop song with a female vocal, a band with strings and piano, building from a quiet verse to a big chorus. It starts at full level, rises and falls gently in level, fades out over the last 8 s.
 op_short_inst		Light Across the Seas instrumental	fast, bright rock-pop music without vocals, a band with strings and piano, building from a quiet verse to a big chorus. It starts at full level, gets quieter after about 20 s, rises again, fades out over the last 8 s.
+
+# Videos, by the name of the file without its language suffix
+op			=op_short
+ed			=ed_short1
 
 # Sound effects
 se080		se080	a soft rasping back and forth, like sanding or sawing wood

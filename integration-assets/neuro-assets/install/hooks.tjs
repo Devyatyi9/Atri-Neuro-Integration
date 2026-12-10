@@ -320,6 +320,19 @@
     // only on screen -- including a voiced line passed in skip mode, where
     // nothing plays.
     //     dialogue  <skip>  <line>  <name>  <text>
+    // --- The name of the video being opened: nothing keeps it afterwards.
+    if (typeof global.__cm_origOpenVideo == "undefined"
+        && typeof kag.tagHandlers["openvideo"] == "Object") {
+      global.__cm_origOpenVideo = kag.tagHandlers["openvideo"];
+      kag.tagHandlers["openvideo"] = function(elm) {
+        try {
+          global.__cm_movieFile = Storages.chopStorageExt(
+              Storages.extractStorageName("" + elm.storage)).toLowerCase();
+        } catch(e) {}
+        return global.__cm_origOpenVideo(elm);
+      } incontextof global;
+    }
+
     if (typeof global.__cm_origP == "undefined") {
       global.__cm_origP = kag.tagHandlers["p"];
       kag.tagHandlers["p"] = function(p) {
