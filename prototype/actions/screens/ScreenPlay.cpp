@@ -37,6 +37,7 @@ constexpr int kFlagSkip = 1 << 3;
 // A movie is on screen. It is a play state of its own: the text cannot be
 // advanced while one runs, and ending it is the only thing there is to do.
 constexpr int kFlagMovie = 1 << 4;
+constexpr int kFlagMovieSkippable = 1 << 5;
 
 void HandleAdvanceTextAction(std::string const &id, std::string const &data) {
 	if (!IsEmptyJsonObject(data)) {
@@ -72,14 +73,26 @@ void HandleAdvanceTextAction(std::string const &id, std::string const &data) {
 	}
 }
 
+// A skipped movie cannot be brought back, so the first call only asks. Cleared
+// once no movie is playing.
+bool g_SkipMovieAsked = false;
+
 void HandleSkipMovieAction(std::string const &id, std::string const &data) {
 	if (!IsEmptyJsonObject(data)) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      "skip_movie does not accept arguments.");
 		return;
 	}
+	if (!g_SkipMovieAsked) {
+		g_SkipMovieAsked = true;
+		NeuroSendActionResult(id.c_str(), true,
+		                      "The movie is still playing. Call skip_movie again "
+		                      "to skip it, or leave it to play.");
+		return;
+	}
 	bool const ok = DispatchMovieSkip("skip movie");
-	AnswerPress(id, ok, "Skipped the movie.", "No movie is playing.");
+	AnswerPress(id, ok, "Skipped the movie.",
+	            "There is no movie that can be skipped.");
 }
 
 void HandleSelectChoiceAction(std::string const &id, std::string const &data) {
@@ -384,10 +397,17 @@ void AppendActions(ActionSet &set, int payload) {
 	        "Read the line currently on screen. Pass language \"japanese\" for "
 	        "the original wording.",
 	        kReadLineSchema);
+	if ((payload & kFlagMovieSkippable) == 0) {
+		g_SkipMovieAsked = false;
+	}
 	if ((payload & kFlagMovie) != 0) {
 		// Advancing is not offered beside it: while a movie plays nothing waits
 		// for a click, so the text advance can only refuse.
-		set.add("skip_movie", "Skip the movie that is playing.", kSkipMovieSchema);
+		if ((payload & kFlagMovieSkippable) != 0) {
+			set.add("skip_movie",
+			        "Skip the movie that is playing. Call it twice to confirm.",
+			        kSkipMovieSchema);
+		}
 	} else if ((payload & kFlagChoice) != 0) {
 		set.add("select_choice",
 		        "Choose a dialogue option by its number in the list, counting "
@@ -513,6 +533,9 @@ int ReadPayload(ScreenSnapshot const &screen) {
 	int payload = 0;
 	if (screen.moviePlaying) {
 		payload |= kFlagMovie;
+	}
+	if (screen.movieSkippable) {
+		payload |= kFlagMovieSkippable;
 	}
 	if (screen.choiceVisible) {
 		payload |= kFlagChoice;

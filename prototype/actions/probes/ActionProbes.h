@@ -80,6 +80,8 @@ struct ScreenSnapshot {
 	// A movie is on screen. While one plays nothing waits for a click, so the
 	// text cannot be advanced and only skipping the movie applies.
 	bool moviePlaying = false;
+	// And it can be clicked away: the game allows that from the second viewing.
+	bool movieSkippable = false;
 };
 bool ProbeScreen(ScreenSnapshot &out);
 

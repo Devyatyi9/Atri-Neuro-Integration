@@ -349,7 +349,9 @@ bool ProbeScreen(ScreenSnapshot &out) {
 	    L"if (kag.QuickMenu._dropdown) p = 1;"
 	    L"if (kag.QuickMenu.visible) qv = 1; }"
 	    L"if (typeof kag.isMoviePlaying == 'Object' && kag.isMoviePlaying()) "
-	    L"mv = 1;"
+	    // 2: the game also waits for a click, which it does only for a movie
+	    // that has been watched before.
+	    L"mv = kag.conductor.waitUntil['click'] !== void ? 2 : 1;"
 	    L"if (kag.messageLayerHiding) h = 1;"
 	    L"if (kag.autoMode) a = 1;"
 	    // skipMode is a level, not a flag: 1 and 2 are the momentary states of an
@@ -422,7 +424,8 @@ bool ProbeScreen(ScreenSnapshot &out) {
 	out.panelShowing = probe[separator + 25] == '1';
 	out.editMenuReady = probe[separator + 27] == '1';
 	out.quickMenuVisible = probe[separator + 29] == '1';
-	out.moviePlaying = probe[separator + 31] == '1';
+	out.moviePlaying = probe[separator + 31] != '0';
+	out.movieSkippable = probe[separator + 31] == '2';
 	out.titleOverlay = probe[separator + 33] == '1';
 	out.storage = probe.substr(flagsEnd + 1);
 	return true;
@@ -591,7 +594,8 @@ bool DispatchMovieSkip(char const *tag) {
 	// like every other press.
 	return AskDeferred(
 	    L"if (typeof kag == 'undefined' || typeof kag.isMoviePlaying != "
-	    L"'Object' || !kag.isMoviePlaying()) return 0;",
+	    L"'Object' || !kag.isMoviePlaying() || "
+	    L"kag.conductor.waitUntil['click'] === void) return 0;",
 	    L"kag.onPrimaryClick();", tag);
 }
 
