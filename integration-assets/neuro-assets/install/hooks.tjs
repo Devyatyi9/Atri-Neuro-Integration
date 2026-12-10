@@ -47,7 +47,8 @@
 		return "";
 	} incontextof global;
 
-	// The length of what is sounding on the voice buffers, 0 when none is.
+	// How long what is sounding on the voice buffers takes to play, 0 when none
+	// is. totalTime is the file's length, which the voice speed shortens.
 	global.__cm_voiceMs = function() {
 		var length = 0;
 		try {
@@ -56,6 +57,9 @@
 				if (buffer.status != "play") continue;
 				// At least 1, so that a buffer still loading counts as sounding.
 				var total = +buffer.totalTime;
+				if (typeof buffer.speed != "undefined" && +buffer.speed > 0) {
+					total = (int)(total / +buffer.speed);
+				}
 				if (total < 1) total = 1;
 				if (total > length) length = total;
 			}
