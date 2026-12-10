@@ -14,8 +14,8 @@
 class AudioContext {
  public:
 	enum class Report {
-		// Whatever suits the kind of sound: music and loops say when they start
-		// and when they stop, a one-shot effect only that it played.
+		// Whatever suits the kind of sound: music says when it starts and when
+		// it stops, a sound effect only that it is heard.
 		Default,
 		Start,
 		Both,
@@ -53,7 +53,7 @@ class AudioContext {
  private:
 	Row const *Find(std::string const &file) const;
 	std::string Words(std::string const &file) const;
-	bool Says(std::string const &file, bool end, bool loops) const;
+	bool Says(std::string const &file, bool end, bool music) const;
 
 	std::map<std::string, Row> m_Rows;
 	bool m_SayMusic = true;

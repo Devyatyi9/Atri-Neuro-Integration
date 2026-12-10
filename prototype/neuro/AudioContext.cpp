@@ -96,7 +96,7 @@ std::string AudioContext::Words(std::string const &file) const {
 	return "[" + (row && !row->name.empty() ? row->name : file) + "]";
 }
 
-bool AudioContext::Says(std::string const &file, bool end, bool loops) const {
+bool AudioContext::Says(std::string const &file, bool end, bool music) const {
 	Row const *row = Find(file);
 	if (!row && !m_Rows.empty()) {
 		// A sound the table leaves out is not spoken of.
@@ -113,7 +113,7 @@ bool AudioContext::Says(std::string const &file, bool end, bool loops) const {
 		case Report::Default:
 			break;
 	}
-	return !end || loops;
+	return !end || music;
 }
 
 std::string AudioContext::Describe(std::string const &monitorOutput) {
@@ -164,12 +164,12 @@ std::string AudioContext::Describe(std::string const &monitorOutput) {
 		return out;
 	}
 	for (std::string const &file : m_SaidLoops) {
-		if (m_Loops.count(file) == 0 && Says(file, true, true)) {
+		if (m_Loops.count(file) == 0 && Says(file, true, false)) {
 			AddLine(out, "You no longer hear " + Words(file) + ".");
 		}
 	}
 	for (std::string const &file : m_Loops) {
-		if (m_SaidLoops.count(file) == 0 && Says(file, false, true)) {
+		if (m_SaidLoops.count(file) == 0 && Says(file, false, false)) {
 			AddLine(out, "You hear " + Words(file) + ".");
 		}
 	}

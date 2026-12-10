@@ -11,8 +11,8 @@
 #                start  when it starts
 #                both   when it starts and when it stops
 #                off    never
-#              Empty takes the usual: music and looping sounds "both", a
-#              one-shot effect "start" -- nothing tells us when one of those ends.
+#              Empty takes the usual: music "both", a sound effect, looping or
+#              not, "start".
 #
 # A sound missing from this table is not reported.
 
@@ -69,7 +69,7 @@ se162		se162	a quiet underwater sound, like a flowing current
 se162b		se162b	water churning with a repeating bubbling, like a propeller underwater
 se162c		se162c	bursts of underwater bubbling every couple of seconds, quiet between them
 se165c		se165c	something sizzling in a hot pan
-se167b		se167b	heavy rain falling steadily
+se167b	both	se167b	heavy rain falling steadily
 se171		se171	calm waves washing up the shore in several gentle surges
 se171b		se171b	a wave surging up the shore, then slowly dying away
 se172		se172	a big wave crashing, then splashing away
@@ -79,7 +79,7 @@ se179		se179	cicadas chirping
 se183		se183	a soft fizzing hiss, like a sparkler
 se272		se272	a bird chirping
 se279		se279	small waves lapping on a beach, seagulls and a faint wind
-se627		se627	a slow, quiet engine with water flowing around it
+se627	both	se627	a slow, quiet engine with water flowing around it
 
 # Named by the scenarios, but no such file exists
 se05	off	se05	magic sound in atri

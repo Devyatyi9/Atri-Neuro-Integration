@@ -9,7 +9,7 @@ void RunAudioContextTests() {
 	    "\n"
 	    "BGM01\t\tThe Sunken City\t\n"
 	    "bgm02\t\tHope's Light\ta gentle ray of hope through the depths\n"
-	    "se171\t\t\train against the windows\n"
+	    "se171\tboth\t\train against the windows\n"
 	    "se200\tstart\n"
 	    "se300\toff\n"
 	    "se400\tboth\t\ta door slamming\r\n");
@@ -55,10 +55,16 @@ void RunAudioContextTests() {
 	// Loops come as a set: what joined starts, what left stops.
 	CHECK(audio.Describe("[loopse] se171,se200\n") ==
 	      "You hear rain against the windows.\nYou hear [se200].");
-	// "start" keeps the end quiet; the described one says it.
+	// "start" keeps the end quiet; "both" says it.
 	CHECK(audio.Describe("[loopse] se999\n") ==
 	      "You no longer hear rain against the windows.");
 	CHECK(audio.Describe("[loopse] \n").empty());
+
+	// A loop's end goes unsaid unless its row asks for it.
+	AudioContext plain;
+	plain.LoadTable("se500\t\t\tsteps on gravel\n");
+	CHECK(plain.Describe("[loopse] se500\n") == "You hear steps on gravel.");
+	CHECK(plain.Describe("[loopse] \n").empty());
 
 	// One-shot effects: once per poll, "off" never, one without a row never.
 	CHECK(audio.Describe("[event] se\tse400\n[event] se\tse400\n"
