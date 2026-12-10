@@ -711,9 +711,19 @@ void RefreshPrototypeActionState() {
 		SyncCapabilities(kCapabilityStateBare);
 	} else if (screen.state == "cgmode") {
 		int payload = 0;
+		// A video from the grid takes a moment to put the player's screen
+		// together, and read meanwhile it looks like a settings screen. The
+		// set is held until it can be read.
+		static bool videoTold = false;
+		if (!screen.moviePlaying) {
+			videoTold = false;
+		} else if (!videoTold) {
+			videoTold = true;
+			NeuroSendContext("A video is playing. close_cg ends it.", false);
+		}
 		if (ScreenGallery::ReadPayload(payload)) {
 			SyncCapabilities(kCapabilityStateGallery, payload);
-		} else {
+		} else if (SyncedCapabilityKind() != kCapabilityStateGallery) {
 			SyncScreenByControls(stateChanged);
 		}
 	} else if (screen.state == "backlog") {

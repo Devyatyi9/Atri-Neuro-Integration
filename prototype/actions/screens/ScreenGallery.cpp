@@ -100,7 +100,9 @@ void HandleViewCgAction(std::string const &id, std::string const &data) {
 		NeuroSendActionResult(id.c_str(), false, "That square did not respond.");
 		return;
 	}
-	NeuroSendActionResult(id.c_str(), true, "Opened that picture.");
+	NeuroSendActionResult(
+	    id.c_str(), true,
+	    ("Opened scene " + std::to_string(number) + " of this page.").c_str());
 }
 
 void HandleNextCgViewAction(std::string const &id, std::string const &data) {
@@ -121,7 +123,7 @@ void HandleNextCgViewAction(std::string const &id, std::string const &data) {
 		return;
 	}
 	NeuroSendActionResult(id.c_str(), true,
-	                      "Moved to the next view of that picture.");
+	                      "Moved to the next view of that scene.");
 }
 
 void HandleMusicVolumeAction(std::string const &id, std::string const &data) {
@@ -424,7 +426,7 @@ void HandleCloseCgAction(std::string const &id, std::string const &data) {
 		    LastPressWasBusy() ? kPressStillRunning : "There is no picture open.");
 		return;
 	}
-	NeuroSendActionResult(id.c_str(), true, "Closed the picture.");
+	NeuroSendActionResult(id.c_str(), true, "Back at the grid.");
 }
 
 void HandleGalleryPageAction(std::string const &id, std::string const &data) {
@@ -447,7 +449,10 @@ void HandleGalleryPageAction(std::string const &id, std::string const &data) {
 		NeuroSendActionResult(id.c_str(), false, "Could not reach that page.");
 		return;
 	}
-	NeuroSendActionResult(id.c_str(), true, "Switched the gallery page.");
+	NeuroSendActionResult(id.c_str(), true,
+	                      ("The scene grid shows page " + std::to_string(number) +
+	                       " of " + std::to_string(kPages) + ".")
+	                          .c_str());
 }
 
 void HandleSwitchTrackAction(std::string const &id, std::string const &data) {
@@ -591,12 +596,14 @@ void ForgetMusicWindow() {
 void AppendActions(ActionSet &set, int payload) {
 	// While a picture is up it covers the grid, so nothing behind it applies.
 	if ((payload & kViewOpenFlag) != 0) {
-		set.add("close_cg", "Close the picture and go back to the grid.",
+		set.add("close_cg",
+		        "Close the open scene, picture or video, and go back to the "
+		        "grid.",
 		        kGalleryViewSchema);
 		// Offered only while that picture still has further views; on the last
 		// one the game itself returns to the grid.
 		if ((payload & kMoreViewsFlag) != 0) {
-			set.add("next_cg_view", "Show the next view of the open picture.",
+			set.add("next_cg_view", "Show the next view of the open scene.",
 			        kGalleryViewSchema);
 		}
 		int const axes = (payload >> kCanScrollShift) & kCanScrollMask;
@@ -635,14 +642,14 @@ void AppendActions(ActionSet &set, int payload) {
 	if (squares > 0) {
 		set.add("view_cg",
 		        set.keep("Open one of the " + std::to_string(squares) +
-		                 " squares of the picture grid on this page, numbered "
+		                 " scenes on this page of the grid, numbered "
 		                 "from the top left."),
 		        set.keep(BoundedIntSchema("square", squares)));
 	}
 	int const pages = (payload >> kPageShift) & kPageMask;
 	if (pages > 0) {
 		set.add("gallery_page",
-		        set.keep("Switch the picture grid to one of its " +
+		        set.keep("Switch the scene grid to one of its " +
 		                 std::to_string(pages) + " pages."),
 		        set.keep(BoundedIntSchema("page", pages)));
 	}
