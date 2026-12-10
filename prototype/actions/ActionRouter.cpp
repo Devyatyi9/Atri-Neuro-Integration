@@ -439,6 +439,11 @@ void SyncCapabilities(int kind, int payload = 0) {
 
 }  // namespace
 
+void RebuildActionSet() {
+	g_SyncedCapabilityState.store(kCapabilityStateUnknown,
+	                              std::memory_order_release);
+}
+
 // Everything we hold that belongs to one server rather than to the game.
 //
 // A reconnect brings a server that never saw any of it: not the set we sent,

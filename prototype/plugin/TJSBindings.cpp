@@ -174,6 +174,40 @@ static tjs_error TJS_INTF_METHOD NeuroGetVersion(tTJSVariant *result,
 	return TJS_S_OK;
 }
 
+// Neuro.option(name) reads a setting that can change while the game runs;
+// Neuro.option(name, "on"|"off") changes it first. An empty string means there
+// is no such setting or no such value.
+static tjs_error TJS_INTF_METHOD NeuroOption(tTJSVariant *result,
+                                             tjs_int numparams,
+                                             tTJSVariant **param,
+                                             iTJSDispatch2 *objthis) {
+	if (numparams < 1 || !param) {
+		return TJS_E_BADPARAMCOUNT;
+	}
+	std::string key;
+	std::string value;
+	ttstr const wideKey = *param[0];
+	Utf16ToUtf8(wideKey.c_str(), wideKey.GetLen(), key);
+	bool refused = false;
+	if (numparams > 1) {
+		ttstr const wideValue = *param[1];
+		Utf16ToUtf8(wideValue.c_str(), wideValue.GetLen(), value);
+		refused = !SetPluginOption(key, value);
+		if (!refused) {
+			Log(("[Config] " + key + " = " + value + "\n").c_str());
+			g_AudioContext.SetKinds(GetPluginConfig().AudioContextMusic,
+			                        GetPluginConfig().AudioContextSounds);
+			RebuildActionSet();
+		}
+	}
+	if (result) {
+		std::string const now =
+		    refused ? std::string() : RuntimeOptionValue(GetPluginConfig(), key);
+		*result = ttstr(now.c_str());
+	}
+	return TJS_S_OK;
+}
+
 static tjs_error TJS_INTF_METHOD
 NeuroBeginExitShutdown(tTJSVariant *result,
                        tjs_int numparams,
@@ -1318,6 +1352,7 @@ NCB_ATTACH_FUNCTION(autoPauseAsk, Neuro, NeuroAutoPauseAsk);
 NCB_ATTACH_FUNCTION(autoPauseHolding, Neuro, NeuroAutoPauseHolding);
 NCB_ATTACH_FUNCTION(autoPauseDrop, Neuro, NeuroAutoPauseDrop);
 NCB_ATTACH_FUNCTION(dump, Neuro, NeuroDump);
+NCB_ATTACH_FUNCTION(option, Neuro, NeuroOption);
 NCB_ATTACH_FUNCTION(getCurrentContext, Neuro, NeuroGetCurrentContext);
 NCB_ATTACH_FUNCTION(buildVoiceMap, Neuro, NeuroBuildVoiceMap);
 NCB_ATTACH_FUNCTION(execFile, Neuro, NeuroExecFile);

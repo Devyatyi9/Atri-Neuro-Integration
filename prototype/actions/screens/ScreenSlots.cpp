@@ -314,8 +314,9 @@ void HandleSaveGameAction(std::string const &id, std::string const &data) {
 	if (occupied && !GetPluginConfig().AllowSaveOverwrite) {
 		NeuroSendActionResult(
 		    id.c_str(), false,
-		    "That slot already holds a save, and overwriting is not allowed. "
-		    "Pick an empty slot.");
+		    "That slot already holds a save, and overwriting is switched "
+		    "off in the plugin's settings. Pick an empty slot, or ask "
+		    "Vedal to switch it on.");
 		return;
 	}
 	if (!PressSlot(position, "save_game slot")) {
@@ -438,6 +439,19 @@ void HandleChooseDestinationAction(std::string const &id,
                                    std::string const &data) {
 	int position = 0;
 	if (!ParseSlot(id, data, "choose_destination", position)) {
+		return;
+	}
+	int index = -1;
+	if (!SlotIndex(id, position, index)) {
+		return;
+	}
+	if (!GetPluginConfig().AllowSaveOverwrite &&
+	    ProbeBookmarkExists(index, "choose_destination occupied")) {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    "That slot already holds a save, and overwriting is switched "
+		    "off in the plugin's settings. Pick an empty slot, or ask "
+		    "Vedal to switch it on.");
 		return;
 	}
 	if (!PressSlot(position, "choose_destination")) {
@@ -624,6 +638,12 @@ void HandleEditCommentAction(std::string const &id, std::string const &data) {
 }
 
 void HandleEditMenuItemAction(std::string const &id, int item) {
+	if (item == 3 && !GetPluginConfig().AllowSaveDelete) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "Erasing is switched off in the plugin's "
+		                      "settings. Ask Vedal to switch it on.");
+		return;
+	}
 	int shown = 0;
 	int items = 0;
 	if (!ProbeEditMenuItems(shown, items, "edit menu items")) {
@@ -1108,7 +1128,10 @@ void AppendActions(ActionSet &set, Mode mode, int payload) {
 		set.add("choose_destination",
 		        set.keep("Choose the slot the save is " + verb +
 		                 " into, by its number on screen, " + range +
-		                 ". Confirmed first, twice if the slot is occupied."),
+		                 (GetPluginConfig().AllowSaveOverwrite
+		                      ? ". Confirmed first, twice if the slot is "
+		                        "occupied."
+		                      : ". Only an empty slot is accepted.")),
 		        slotSchema);
 		set.add("cancel_copy",
 		        set.keep("Cancel it: the save is not " + verb +

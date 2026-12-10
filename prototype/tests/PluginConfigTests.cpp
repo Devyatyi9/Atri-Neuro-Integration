@@ -73,6 +73,16 @@ PluginConfig FromCommandLine(wchar_t const *file, wchar_t const *commandLine) {
 }  // namespace
 
 void RunPluginConfigTests() {
+	{
+		PluginConfig config = ParsePluginConfig(L"");
+		CHECK(RuntimeOptionValue(config, "allow_save_delete") == "off");
+		CHECK(ApplyRuntimeOption(config, "allow_save_delete", "on"));
+		CHECK(config.AllowSaveDelete);
+		CHECK(!ApplyRuntimeOption(config, "allow_save_delete", "maybe"));
+		CHECK(config.AllowSaveDelete);
+		CHECK(!ApplyRuntimeOption(config, "tcp_port", "on"));
+		CHECK(RuntimeOptionValue(config, "tcp_port").empty());
+	}
 	// No file, or nothing in it, is the shipped behaviour.
 	ExpectPort(L"", NEURO_TCP_PORT);
 	ExpectLogDir(L"", L"");

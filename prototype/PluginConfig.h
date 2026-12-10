@@ -73,6 +73,8 @@ struct PluginConfig {
 	bool ErrorNotices;
 	// Whether save_game may write over an occupied slot.
 	bool AllowSaveOverwrite;
+	// Whether a save or a kept voice line may be erased.
+	bool AllowSaveDelete;
 	// Whether voiced lines are sent as speech, which keeps Neuro from talking
 	// over them. Off, they go as context, for a server without those messages.
 	bool SpeechMessages;
@@ -91,6 +93,18 @@ struct PluginConfig {
 };
 
 PluginConfig const &GetPluginConfig();
+
+// The settings that can be changed while the game runs: switches read at the
+// moment of use. `value` takes the file's words. False for any other key or
+// word. Changes are not written back to the file.
+bool ApplyRuntimeOption(PluginConfig &config,
+                        std::string const &key,
+                        std::string const &value);
+// "on" or "off"; empty for a key that cannot be changed this way.
+std::string RuntimeOptionValue(PluginConfig const &config,
+                               std::string const &key);
+// The same two on the settings in force.
+bool SetPluginOption(std::string const &key, std::string const &value);
 
 // Applies the settings in `text` on top of the defaults. Separate from reading
 // the file so the parsing can be tested without one.

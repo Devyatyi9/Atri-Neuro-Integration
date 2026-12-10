@@ -107,6 +107,9 @@ wchar_t const *const kDefaultConfigText =
     L"still applies.\n"
     L"allow_save_overwrite = off\n"
     L"\n"
+    L"; Let Neuro erase saves and kept voice lines.\n"
+    L"allow_save_delete = off\n"
+    L"\n"
     L"; Send voiced lines as speech, so that Neuro does not talk over them. "
     L"Off sends them as context.\n"
     L"speech_messages = on\n"
@@ -314,6 +317,10 @@ void ApplySetting(PluginConfig &config,
 		ReadSwitch(value, config.AllowSaveOverwrite);
 		return;
 	}
+	if (key == L"allow_save_delete") {
+		ReadSwitch(value, config.AllowSaveDelete);
+		return;
+	}
 	if (key == L"d3d_watch") {
 		ReadSwitch(value, config.D3DWatch);
 		return;
@@ -512,6 +519,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.D3DWatch = true;
 	config.ErrorNotices = false;
 	config.AllowSaveOverwrite = false;
+	config.AllowSaveDelete = false;
 	config.SpeechMessages = true;
 	config.VoiceDescriptions = true;
 	config.AutoPause = {AutoPauseMode::Boundary, 4, 12, 8000, 60000};
@@ -568,11 +576,71 @@ std::wstring CommandLineConfigPath(std::wstring const &commandLine) {
 	return path;
 }
 
-PluginConfig const &GetPluginConfig() {
+namespace {
+
+PluginConfig &MutableConfig() {
 	// Loaded on first use rather than at DLL attach: this runs before the
 	// logging it configures, so there would be nowhere to report a problem.
-	static PluginConfig const config = LoadConfig();
+	static PluginConfig config = LoadConfig();
 	return config;
+}
+
+struct RuntimeSwitch {
+	char const *key;
+	bool PluginConfig::*field;
+};
+
+// Only what is read each time it is needed: a port, an address, a log path or a
+// table loaded at start would not follow a change.
+constexpr RuntimeSwitch kRuntimeSwitches[] = {
+    {"allow_save_overwrite", &PluginConfig::AllowSaveOverwrite},
+    {"allow_save_delete", &PluginConfig::AllowSaveDelete},
+    {"speech_messages", &PluginConfig::SpeechMessages},
+    {"error_notices", &PluginConfig::ErrorNotices},
+    {"audio_context_music", &PluginConfig::AudioContextMusic},
+    {"audio_context_sounds", &PluginConfig::AudioContextSounds},
+    {"link_indicator", &PluginConfig::LinkIndicator},
+    {"log_timestamps", &PluginConfig::LogTimestamps},
+    {"log_action_timing", &PluginConfig::LogActionTiming},
+};
+
+RuntimeSwitch const *FindSwitch(std::string const &key) {
+	for (RuntimeSwitch const &entry : kRuntimeSwitches) {
+		if (key == entry.key) {
+			return &entry;
+		}
+	}
+	return nullptr;
+}
+
+}  // namespace
+
+PluginConfig const &GetPluginConfig() {
+	return MutableConfig();
+}
+
+bool ApplyRuntimeOption(PluginConfig &config,
+                        std::string const &key,
+                        std::string const &value) {
+	RuntimeSwitch const *const entry = FindSwitch(key);
+	if (entry == nullptr) {
+		return false;
+	}
+	std::wstring const word(value.begin(), value.end());
+	return ReadSwitch(word, config.*(entry->field));
+}
+
+std::string RuntimeOptionValue(PluginConfig const &config,
+                               std::string const &key) {
+	RuntimeSwitch const *const entry = FindSwitch(key);
+	if (entry == nullptr) {
+		return {};
+	}
+	return config.*(entry->field) ? "on" : "off";
+}
+
+bool SetPluginOption(std::string const &key, std::string const &value) {
+	return ApplyRuntimeOption(MutableConfig(), key, value);
 }
 
 std::wstring const &GetPluginConfigSource() {
