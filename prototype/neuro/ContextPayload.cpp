@@ -1,7 +1,5 @@
 #include "ContextPayload.h"
 
-#include "HeardLines.h"
-
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -155,7 +153,9 @@ ContextPayload BuildContextPayload(std::string const &monitorOutput,
 			// is one rushed past in skip mode.
 			bool const again = !fields[2].empty() && !told.insert(fields[2]).second;
 			AppendContext(payload, description, again || fields[1] == "1");
-			HeardStoryLines().Remember(fields[2]);
+			if (!description.empty()) {
+				payload.lines.push_back(fields[2]);
+			}
 		} else if (fields[0] == "choice_shown") {
 			AppendContext(payload, DescribeChoiceShown(fields), false);
 		} else if (fields[0] == "choice_made") {

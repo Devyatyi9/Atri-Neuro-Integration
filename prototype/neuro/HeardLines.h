@@ -1,31 +1,44 @@
 #pragma once
 
+#include <algorithm>
+#include <cstddef>
+#include <deque>
 #include <mutex>
 #include <string>
-#include <unordered_set>
 
-// The lines the story has handed to her since the game started, so that the
-// backlog need not say them again. A line is known by its scene and number,
-// "<scene>#<number>", which the history records carry too.
+// The lines most recently sent to her, so that the backlog need not say them
+// again. Only a few are kept: her context drops older ones, and nothing tells
+// when. A line is known by its scene and number, "<scene>#<number>", which the
+// history records carry too.
 class HeardLines {
  public:
+	static constexpr std::size_t kRecent = 150;
+
 	void Remember(std::string const &key) {
 		// Never waited for: this runs on the game's main thread, and a line
 		// missed here is only read back in full later.
 		std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-		if (lock.owns_lock() && !key.empty()) {
-			lines_.insert(key);
+		if (!lock.owns_lock() || key.empty()) {
+			return;
+		}
+		auto const found = std::find(lines_.begin(), lines_.end(), key);
+		if (found != lines_.end()) {
+			lines_.erase(found);
+		}
+		lines_.push_back(key);
+		if (lines_.size() > kRecent) {
+			lines_.pop_front();
 		}
 	}
 
 	bool Has(std::string const &key) {
 		std::lock_guard<std::mutex> lock(mutex_);
-		return lines_.count(key) != 0;
+		return std::find(lines_.begin(), lines_.end(), key) != lines_.end();
 	}
 
  private:
 	std::mutex mutex_;
-	std::unordered_set<std::string> lines_;
+	std::deque<std::string> lines_;
 };
 
 inline HeardLines &HeardStoryLines() {

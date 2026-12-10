@@ -21,10 +21,15 @@ ContextPayload Context(std::string const &output) {
 void RunLineMemoryTests() {
 	ToldLines told;
 
-	// What the story handed over is remembered by its scene and number.
-	Context("[event] dialogue\t0\tb2*start#6\tAtri\tHeard once.\n");
-	CHECK(HeardStoryLines().Has("b2*start#6"));
-	CHECK(!HeardStoryLines().Has("b2*start#5"));
+	// A message names the lines it holds, and only the latest are remembered.
+	CHECK(Context("[event] dialogue\t0\tb2*start#6\tAtri\tHeard once.\n")
+	          .lines.size() == 1);
+	HeardLines heard;
+	for (int i = 0; i <= static_cast<int>(HeardLines::kRecent); ++i) {
+		heard.Remember("b3*start#" + std::to_string(i));
+	}
+	CHECK(!heard.Has("b3*start#0"));
+	CHECK(heard.Has("b3*start#1"));
 
 	// An unvoiced line is hers to answer once; read again, it is only recalled.
 	std::string const line = "[event] dialogue\t0\tb2*start#7\t\tOnce.\n";

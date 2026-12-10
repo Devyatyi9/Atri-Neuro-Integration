@@ -2,6 +2,7 @@
 
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 // Turns the semantic events emitted by neuro-assets/context_monitor.tjs into
 // the single context message Neuro reads.
@@ -18,6 +19,8 @@ struct ContextPayload {
 	// taken, or an unvoiced line she has not been given before, which she may
 	// answer or read out. Mixed ticks are not silent -- the actionable part wins.
 	bool silent = true;
+	// The lines the message holds, by scene and number.
+	std::vector<std::string> lines;
 
 	bool Empty() const { return message.empty(); }
 };

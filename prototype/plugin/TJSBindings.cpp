@@ -499,7 +499,12 @@ NeuroSendContextFromTJS(tTJSVariant *result,
 		}
 	}
 	if (!payload.Empty()) {
-		NeuroSendContext(payload.message.c_str(), payload.silent);
+		// Only what was accepted for sending counts as heard.
+		if (NeuroSendContext(payload.message.c_str(), payload.silent)) {
+			for (std::string const &line : payload.lines) {
+				HeardStoryLines().Remember(line);
+			}
+		}
 	}
 
 	if (result) {
@@ -547,17 +552,21 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 		ttstr const wideKey = *param[4];
 		Utf16ToUtf8(wideKey.c_str(), wideKey.GetLen(), key);
 	}
-	HeardStoryLines().Remember(key);
+	bool sent = false;
 	if (GetPluginConfig().SpeechMessages) {
 		SpokenLine const line = DescribeSpokenLine(name, text);
-		NeuroSendSpeechStarted(DescribedSpeaker(file, line.speaker, key).c_str(),
-		                       line.text.c_str(), length, true);
+		sent = NeuroSendSpeechStarted(
+		    DescribedSpeaker(file, line.speaker, key).c_str(), line.text.c_str(),
+		    length, true);
 	} else {
 		// Context drops a name that does not show, and a description with it.
 		if (HasVisibleCharacters(name)) {
 			name = DescribedSpeaker(file, name, key);
 		}
-		NeuroSendContext(DescribeDialogue(name, text).c_str(), true);
+		sent = NeuroSendContext(DescribeDialogue(name, text).c_str(), true);
+	}
+	if (sent) {
+		HeardStoryLines().Remember(key);
 	}
 	return TJS_S_OK;
 }

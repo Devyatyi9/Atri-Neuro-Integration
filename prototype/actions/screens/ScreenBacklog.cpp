@@ -179,7 +179,7 @@ bool AppendSceneRows(std::string &message,
 	return true;
 }
 
-// With "recall" off, rows she has already heard are only counted off.
+// With "recall" off, rows sent to her recently are only counted off.
 bool AppendLineRows(std::string &message,
                     int first,
                     int rows,
@@ -202,7 +202,7 @@ bool AppendLineRows(std::string &message,
 		if (heardTo != heardFrom) {
 			message += "-" + heardTo;
 		}
-		message += ") already in your context";
+		message += ") sent to you recently";
 		heardFrom.clear();
 	};
 	while (start < window.size()) {
@@ -304,12 +304,15 @@ void HandleReadBacklogAction(std::string const &id, std::string const &data) {
 		           " of " + std::to_string(total) + ", not on screen:";
 	}
 	int const language = ParseReadLanguage(data);
+	int full = 0;
+	ParseJsonBoolean(data, "\"full\"", full);
 	bool const read =
 	    scenes ? AppendSceneRows(message, first, rows, rowBase, language)
 	           // Rows on screen are read in full: the row actions are chosen by
 	           // what they say.
-	           : AppendLineRows(message, first, rows, rowBase, language,
-	                            onScreen || ParseReadLanguage(data) == 0);
+	           : AppendLineRows(
+	                 message, first, rows, rowBase, language,
+	                 onScreen || full == 1 || ParseReadLanguage(data) == 0);
 	if (!read) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      scenes ? "Could not read those scenes."
@@ -408,7 +411,8 @@ std::string ReadBacklogSchema(int historyTotal) {
 	           "\"maximum\":") +
 	       std::to_string(historyTotal) +
 	       "},\"language\":{\"type\":\"string\","
-	       "\"enum\":[\"displayed\",\"japanese\"]}},"
+	       "\"enum\":[\"displayed\",\"japanese\"]},"
+	       "\"full\":{\"type\":\"boolean\"}},"
 	       "\"additionalProperties\":false}";
 }
 
@@ -523,8 +527,9 @@ void AppendActions(ActionSet &set, int payload) {
 		              : " in all. Without \"from\" it reads the lines on "
 		                "screen, numbered as the row actions take them. With "
 		                "\"from\" it reads up to 20 anywhere in the history, "
-		                "leaving out what is already in your context; the row "
-		                "actions reach those only after scrolling to them.";
+		                "leaving out lines sent to you recently unless \"full\" is "
+		                "true; the row actions reach those only after scrolling to "
+		                "them.";
 		set.add("read_backlog",
 		        set.keep("Read the backlog: " + std::to_string(historyTotal) +
 		                 std::string(what) + where),
