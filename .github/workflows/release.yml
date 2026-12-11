@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag, e.g. v0.1.0"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as a pre-release"
+        type: boolean
+        default: true
+      draft:
+        description: "Keep as a draft until published by hand"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.version }}
+
+jobs:
+  release:
+    # The presets name the Visual Studio 2022 generator.
+    runs-on: windows-2022
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the tag name
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') {
+            throw "Expected a tag like v0.1.0 or v0.1.0-beta.1, got '$env:VERSION'."
+          }
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: cmake --preset win32-prototype
+
+      - name: Build
+        run: cmake --build --preset win32-prototype-release
+
+      # Formatting depends on the clang-format version, which the runner does
+      # not pin; it is checked before a commit instead.
+      - name: Test
+        run: ctest --test-dir build/prototype -C Release --output-on-failure -E format-check
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $stage = "dist/Atri-Neuro-Integration"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item build/prototype/Release/version.dll, build/prototype/Release/Neuro-Integration.dll $stage
+          Copy-Item integration-assets/neuro-assets $stage -Recurse
+          Copy-Item LICENSE $stage
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/Atri-Neuro-Integration-$env:VERSION-win32.zip"
+
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          $notes = @"
+          Unpack into the game's folder, next to the game executable. The game is 32-bit and needs
+          the Microsoft Visual C++ Redistributable (x86). The plugin connects to ws://localhost:8000;
+          for another address set ws_url in the config file it writes on first start, or the
+          NEURO_WS_URL environment variable.
+          "@
+          $options = @("--target", $env:GITHUB_SHA, "--title", $env:VERSION, "--notes", $notes, "--generate-notes")
+          if ($env:PRERELEASE -eq "true") { $options += "--prerelease" }
+          if ($env:DRAFT -eq "true") { $options += "--draft" }
+          gh release create $env:VERSION "dist/Atri-Neuro-Integration-$env:VERSION-win32.zip" @options
