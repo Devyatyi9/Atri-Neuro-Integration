@@ -58,7 +58,6 @@ jobs:
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item build/prototype/Release/version.dll, build/prototype/Release/Neuro-Integration.dll $stage
           Copy-Item integration-assets/neuro-assets $stage -Recurse
-          Copy-Item LICENSE $stage
           Compress-Archive -Path "$stage/*" -DestinationPath "dist/Atri-Neuro-Integration-$env:VERSION-win32.zip"
 
       - name: Publish
