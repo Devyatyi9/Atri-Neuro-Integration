@@ -2,6 +2,8 @@
 # heard, under whatever name it has then: "Catherine (<description>): ...". It
 # is said again on the line where the story first has the voice
 # (voice_first_lines.tsv).
+# A description is of the voice itself (who it sounds like, its timbre), not of a
+# mood or a scene: it has to fit any line.
 # prefix is the part of the voice file name before the first "_"; character is a
 # note for the reader. Fields are separated by tabs. A row without a description
 # adds nothing.
@@ -9,26 +11,26 @@
 # prefix	character	description
 atr	Atri	a bright, high-pitched girl's voice
 min	Minamo	a soft, gentle girl's voice
-ryu	Ryuuji	a hearty young man's voice
-cat	Catherine	a relaxed, mature woman's voice
-rir	Ririka	a small, lively child's voice
-yas	Yasuda	a cold, measured man's voice
-xxa	Yoko	a cheerful schoolgirl's voice
-xxb	Miyo	a timid child's voice
+ryu	Ryuuji	a young man's voice
+cat	Catherine	a mature woman's voice
+rir	Ririka	a high-pitched child's voice
+yas	Yasuda	a low man's voice
+xxa	Yoko	a schoolgirl's voice
+xxb	Miyo	a small child's voice
 xxc	Minamo's mother	a warm woman's voice
 xxd	Nonko	a low, dry, elderly woman's voice
-xxf	Butcher	a hearty middle-aged woman's voice
-xxg	Shiina	a faint, young girl's voice
+xxf	Butcher	a middle-aged woman's voice
+xxg	Shiina	a gentle teenage girl's voice
 xxh	Candy store owner	an elderly woman's voice
-xxi	Kokoro	a polite, even robotic voice
+xxi	Kokoro	an emotionless female voice
 xxj	News reporter on TV	a formal voice from a television
 xya	Announcer, radio	a formal broadcast voice
-xyb	Radio DJ	an upbeat voice from the radio
-xyc	Stall owner	a loud, fast, gruff vendor's voice
-xyd	Tooru	a boisterous boy's voice
+xyb	Radio DJ	a man's voice from the radio
+xyc	Stall owner	a gruff man's voice
+xyd	Tooru	a boy's voice
 xye	Middle school boy	a teenage boy's voice
-xyf	Tomita	a grateful townsperson's voice
+xyf	Tomita	a man's voice
 xyg	Junk shop owner	a rough older man's voice
-xyh	Deliveryman	a brisk man's voice
-xyi	Townsperson A	a townsperson's voice
-xyj	Townsperson B	a townsperson's voice
+xyh	Deliveryman	a man's voice
+xyi	Townsperson A	a man's voice
+xyj	Townsperson B	a man's voice
