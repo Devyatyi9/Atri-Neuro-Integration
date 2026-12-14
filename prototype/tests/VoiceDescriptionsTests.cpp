@@ -65,4 +65,6 @@ void RunVoiceDescriptionsTests() {
 	      "Atri (voice turns emotionless)");
 	CHECK(flat.Speaker("atr_b601_024", "Atri", "") ==
 	      "Atri (voice back to normal)");
+	// Entered partway through a run.
+	CHECK(flat.Speaker("atr_b601_010", "Atri", "") == "Atri (emotionless voice)");
 }

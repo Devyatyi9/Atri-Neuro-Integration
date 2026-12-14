@@ -53,8 +53,8 @@ class VoiceDescriptions {
 	// Flat lines of a voice between two reminders that it is still flat.
 	static int const kReminderEvery = 6;
 
-	bool IsFlat(std::string const &file) const;
-	std::string FlatTag(std::string const &prefix);
+	FlatRun const *FlatRunOf(std::string const &file) const;
+	std::string FlatTag(std::string const &prefix, bool turning);
 
 	std::map<std::string, std::string> m_Rows;
 	std::set<std::string> m_FirstLines;

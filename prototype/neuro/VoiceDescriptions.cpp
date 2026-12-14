@@ -107,12 +107,13 @@ void VoiceDescriptions::LoadFlatLines(std::string const &text) {
 }
 
 // A voice file is named "prefix_scene_number".
-bool VoiceDescriptions::IsFlat(std::string const &file) const {
+VoiceDescriptions::FlatRun const *VoiceDescriptions::FlatRunOf(
+    std::string const &file) const {
 	size_t const first = file.find('_');
 	size_t const second =
 	    first == std::string::npos ? first : file.find('_', first + 1);
 	if (second == std::string::npos) {
-		return false;
+		return nullptr;
 	}
 	std::string const prefix = Prefix(file);
 	std::string const scene = Lowered(file.substr(first + 1, second - first - 1));
@@ -120,20 +121,22 @@ bool VoiceDescriptions::IsFlat(std::string const &file) const {
 	for (FlatRun const &run : m_FlatRuns) {
 		if (run.prefix == prefix && run.scene == scene && number >= run.first &&
 		    number <= run.last) {
-			return true;
+			return &run;
 		}
 	}
-	return false;
+	return nullptr;
 }
 
 // What to say of a voice on a flat line; empty between reminders.
-std::string VoiceDescriptions::FlatTag(std::string const &prefix) {
+std::string VoiceDescriptions::FlatTag(std::string const &prefix,
+                                       bool turning) {
 	auto const flat = m_Flat.find(prefix);
 	if (flat == m_Flat.end()) {
 		m_Flat[prefix] = 0;
-		// A voice never heard before has nothing to turn from.
-		return m_Told.count(prefix) > 0 ? "voice turns emotionless"
-		                                : "emotionless voice";
+		// Entered partway, as from a save, the voice is not turning; nor has a
+		// voice never heard before anything to turn from.
+		return turning && m_Told.count(prefix) > 0 ? "voice turns emotionless"
+		                                           : "emotionless voice";
 	}
 	if (++flat->second < kReminderEvery) {
 		return {};
@@ -150,8 +153,9 @@ std::string VoiceDescriptions::Speaker(std::string const &file,
                                        std::string const &lineKey) {
 	std::string const prefix = Prefix(file);
 	std::string tag;
-	if (IsFlat(file)) {
-		tag = FlatTag(prefix);
+	if (FlatRun const *const run = FlatRunOf(file)) {
+		int const number = std::atoi(file.c_str() + file.rfind('_') + 1);
+		tag = FlatTag(prefix, number == run->first);
 	} else {
 		if (m_Flat.erase(prefix) > 0) {
 			tag = "voice back to normal";
