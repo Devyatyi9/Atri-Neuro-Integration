@@ -116,6 +116,7 @@ static void ReadVoiceDescriptionTable() {
 	}
 	g_VoiceDescriptions.LoadTable(ReadAssetText(L"voice_descriptions.tsv"));
 	g_VoiceDescriptions.LoadFirstLines(ReadAssetText(L"voice_first_lines.tsv"));
+	g_VoiceDescriptions.LoadFlatLines(ReadAssetText(L"voice_flat_lines.tsv"));
 	g_VoiceTableLoaded.store(true, std::memory_order_release);
 	Log(("[Voice] table: " + std::to_string(g_VoiceDescriptions.RowCount()) +
 	     " row(s)\n")

@@ -42,4 +42,27 @@ void RunVoiceDescriptionsTests() {
 	// Nothing written for the voice, or no file to tell it by.
 	CHECK(voices.Speaker("min_b101_001", "Minamo", "") == "Minamo");
 	CHECK(voices.Speaker("", "Someone", "") == "Someone");
+
+	VoiceDescriptions flat;
+	flat.LoadTable("atr\tAtri\ta bright voice\n");
+	flat.LoadFlatLines(
+	    "# prefix\tscene\tfirst\tlast\n"
+	    "atr\tb402\t3\t18\r\n"
+	    "atr\tb601\t3\t23\n"
+	    "bad\tb601\n");
+	// Flat from the first line heard: the description waits.
+	CHECK(flat.Speaker("ATR_b402_003", "Atri", "") == "Atri (emotionless voice)");
+	for (int i = 0; i < 5; ++i) {
+		CHECK(flat.Speaker("atr_b402_004", "Atri", "") == "Atri");
+	}
+	CHECK(flat.Speaker("atr_b402_010", "Atri", "") == "Atri (still emotionless)");
+	// Another voice does not touch the run.
+	CHECK(flat.Speaker("min_b402_001", "Minamo", "") == "Minamo");
+	CHECK(flat.Speaker("atr_b402_019", "Atri", "") ==
+	      "Atri (voice back to normal: a bright voice)");
+	CHECK(flat.Speaker("atr_b402_020", "Atri", "") == "Atri");
+	CHECK(flat.Speaker("atr_b601_003", "Atri", "") ==
+	      "Atri (voice turns emotionless)");
+	CHECK(flat.Speaker("atr_b601_024", "Atri", "") ==
+	      "Atri (voice back to normal)");
 }

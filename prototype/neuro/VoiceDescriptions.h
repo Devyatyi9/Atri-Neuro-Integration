@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 // Tags a speaker's name with what the voice sounds like, which Neuro cannot
 // hear for herself.
@@ -22,11 +23,19 @@ class VoiceDescriptions {
 	// A prefix may have several rows.
 	void LoadFirstLines(std::string const &text);
 
+	// Rows as "prefix<TAB>scene<TAB>first<TAB>last": runs of voice files, by the
+	// number in their names, that are spoken without emotion.
+	void LoadFlatLines(std::string const &text);
+
 	// The speaker for a line voiced by this file, followed by the description
 	// when the line is one of the voice's listed lines or the voice has not been
 	// described yet in this run, whatever name it comes under. A name that
 	// changes later, as when a stranger is introduced, is not tagged again.
 	// `lineKey` names the line the way the scene player does.
+	//
+	// A voice turning flat or back is tagged on the line where it happens, and
+	// a long flat run is tagged again every few lines. The description waits for
+	// a line in the usual voice.
 	std::string Speaker(std::string const &file,
 	                    std::string const &speaker,
 	                    std::string const &lineKey);
@@ -34,7 +43,24 @@ class VoiceDescriptions {
 	size_t RowCount() const { return m_Rows.size(); }
 
  private:
+	struct FlatRun {
+		std::string prefix;
+		std::string scene;
+		int first;
+		int last;
+	};
+
+	// Flat lines of a voice between two reminders that it is still flat.
+	static int const kReminderEvery = 6;
+
+	bool IsFlat(std::string const &file) const;
+	std::string FlatTag(std::string const &prefix);
+
 	std::map<std::string, std::string> m_Rows;
 	std::set<std::string> m_FirstLines;
 	std::set<std::string> m_Told;
+	std::vector<FlatRun> m_FlatRuns;
+	// Voices last reported as flat, with their lines since that was said.
+	std::map<std::string, int> m_Flat;
+	size_t m_Reminders = 0;
 };

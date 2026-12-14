@@ -1,16 +1,21 @@
 #include "VoiceDescriptions.h"
 
+#include <cstdlib>
+
 namespace {
 
-// File names reach us in whatever case the scenario wrote them.
-std::string Prefix(std::string const &file) {
-	std::string prefix = file.substr(0, file.find('_'));
-	for (char &c : prefix) {
+std::string Lowered(std::string text) {
+	for (char &c : text) {
 		if (c >= 'A' && c <= 'Z') {
 			c = static_cast<char>(c - 'A' + 'a');
 		}
 	}
-	return prefix;
+	return text;
+}
+
+// File names reach us in whatever case the scenario wrote them.
+std::string Prefix(std::string const &file) {
+	return Lowered(file.substr(0, file.find('_')));
 }
 
 std::string Trimmed(std::string const &text) {
@@ -72,19 +77,94 @@ void VoiceDescriptions::LoadFirstLines(std::string const &text) {
 	}
 }
 
+void VoiceDescriptions::LoadFlatLines(std::string const &text) {
+	m_FlatRuns.clear();
+	size_t start = 0;
+	while (start < text.size()) {
+		size_t end = text.find('\n', start);
+		if (end == std::string::npos) {
+			end = text.size();
+		}
+		std::string const line = Trimmed(text.substr(start, end - start));
+		start = end + 1;
+		if (line.empty() || line[0] == '#') {
+			continue;
+		}
+		size_t const first = line.find('\t');
+		size_t const second =
+		    first == std::string::npos ? first : line.find('\t', first + 1);
+		size_t const third =
+		    second == std::string::npos ? second : line.find('\t', second + 1);
+		if (third == std::string::npos) {
+			continue;
+		}
+		m_FlatRuns.push_back(
+		    {Prefix(Trimmed(line.substr(0, first))),
+		     Lowered(Trimmed(line.substr(first + 1, second - first - 1))),
+		     std::atoi(line.c_str() + second + 1),
+		     std::atoi(line.c_str() + third + 1)});
+	}
+}
+
+// A voice file is named "prefix_scene_number".
+bool VoiceDescriptions::IsFlat(std::string const &file) const {
+	size_t const first = file.find('_');
+	size_t const second =
+	    first == std::string::npos ? first : file.find('_', first + 1);
+	if (second == std::string::npos) {
+		return false;
+	}
+	std::string const prefix = Prefix(file);
+	std::string const scene = Lowered(file.substr(first + 1, second - first - 1));
+	int const number = std::atoi(file.c_str() + second + 1);
+	for (FlatRun const &run : m_FlatRuns) {
+		if (run.prefix == prefix && run.scene == scene && number >= run.first &&
+		    number <= run.last) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// What to say of a voice on a flat line; empty between reminders.
+std::string VoiceDescriptions::FlatTag(std::string const &prefix) {
+	auto const flat = m_Flat.find(prefix);
+	if (flat == m_Flat.end()) {
+		m_Flat[prefix] = 0;
+		// A voice never heard before has nothing to turn from.
+		return m_Told.count(prefix) > 0 ? "voice turns emotionless"
+		                                : "emotionless voice";
+	}
+	if (++flat->second < kReminderEvery) {
+		return {};
+	}
+	flat->second = 0;
+	static char const *const kReminders[] = {"still emotionless",
+	                                         "still in a flat voice",
+	                                         "voice still without emotion"};
+	return kReminders[m_Reminders++ % 3];
+}
+
 std::string VoiceDescriptions::Speaker(std::string const &file,
                                        std::string const &speaker,
                                        std::string const &lineKey) {
 	std::string const prefix = Prefix(file);
-	auto const row = m_Rows.find(prefix);
-	if (row == m_Rows.end()) {
-		return speaker;
+	std::string tag;
+	if (IsFlat(file)) {
+		tag = FlatTag(prefix);
+	} else {
+		if (m_Flat.erase(prefix) > 0) {
+			tag = "voice back to normal";
+		}
+		auto const row = m_Rows.find(prefix);
+		if (row != m_Rows.end()) {
+			bool const fresh = m_Told.insert(prefix).second;
+			bool const storyFirst =
+			    !lineKey.empty() && m_FirstLines.count(prefix + "\t" + lineKey) > 0;
+			if (fresh || storyFirst) {
+				tag += (tag.empty() ? "" : ": ") + row->second;
+			}
+		}
 	}
-	bool const fresh = m_Told.insert(prefix).second;
-	bool const storyFirst =
-	    !lineKey.empty() && m_FirstLines.count(prefix + "\t" + lineKey) > 0;
-	if (!fresh && !storyFirst) {
-		return speaker;
-	}
-	return speaker + " (" + row->second + ")";
+	return tag.empty() ? speaker : speaker + " (" + tag + ")";
 }
