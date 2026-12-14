@@ -24,7 +24,9 @@ class VoiceDescriptions {
 	void LoadFirstLines(std::string const &text);
 
 	// Rows as "prefix<TAB>scene<TAB>first<TAB>last": runs of voice files, by the
-	// number in their names, that are spoken without emotion.
+	// number in their names, that are spoken without emotion. A row with a fifth
+	// column "quiet" names lines of such a run that take no tag, where it would
+	// clash with the moment; the tag then comes on a later line.
 	void LoadFlatLines(std::string const &text);
 
 	// The speaker for a line voiced by this file, followed by the description
@@ -48,13 +50,15 @@ class VoiceDescriptions {
 		std::string scene;
 		int first;
 		int last;
+		bool quiet;
 	};
 
 	// Flat lines of a voice between two reminders that it is still flat.
 	static int const kReminderEvery = 6;
 
+	// The run holding this file, or the row that keeps it quiet.
 	FlatRun const *FlatRunOf(std::string const &file) const;
-	std::string FlatTag(std::string const &prefix, bool turning);
+	std::string FlatTag(std::string const &prefix, bool turning, bool quiet);
 
 	std::map<std::string, std::string> m_Rows;
 	std::set<std::string> m_FirstLines;

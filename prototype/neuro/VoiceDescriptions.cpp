@@ -102,7 +102,8 @@ void VoiceDescriptions::LoadFlatLines(std::string const &text) {
 		    {Prefix(Trimmed(line.substr(0, first))),
 		     Lowered(Trimmed(line.substr(first + 1, second - first - 1))),
 		     std::atoi(line.c_str() + second + 1),
-		     std::atoi(line.c_str() + third + 1)});
+		     std::atoi(line.c_str() + third + 1),
+		     line.find("\tquiet", third + 1) != std::string::npos});
 	}
 }
 
@@ -118,27 +119,35 @@ VoiceDescriptions::FlatRun const *VoiceDescriptions::FlatRunOf(
 	std::string const prefix = Prefix(file);
 	std::string const scene = Lowered(file.substr(first + 1, second - first - 1));
 	int const number = std::atoi(file.c_str() + second + 1);
+	FlatRun const *found = nullptr;
 	for (FlatRun const &run : m_FlatRuns) {
 		if (run.prefix == prefix && run.scene == scene && number >= run.first &&
 		    number <= run.last) {
-			return &run;
+			if (run.quiet) {
+				return &run;
+			}
+			found = &run;
 		}
 	}
-	return nullptr;
+	return found;
 }
 
 // What to say of a voice on a flat line; empty between reminders.
 std::string VoiceDescriptions::FlatTag(std::string const &prefix,
-                                       bool turning) {
+                                       bool turning,
+                                       bool quiet) {
 	auto const flat = m_Flat.find(prefix);
 	if (flat == m_Flat.end()) {
+		if (quiet) {
+			return {};
+		}
 		m_Flat[prefix] = 0;
 		// Entered partway, as from a save, the voice is not turning; nor has a
 		// voice never heard before anything to turn from.
 		return turning && m_Told.count(prefix) > 0 ? "voice turns emotionless"
 		                                           : "emotionless voice";
 	}
-	if (++flat->second < kReminderEvery) {
+	if (++flat->second < kReminderEvery || quiet) {
 		return {};
 	}
 	flat->second = 0;
@@ -155,7 +164,7 @@ std::string VoiceDescriptions::Speaker(std::string const &file,
 	std::string tag;
 	if (FlatRun const *const run = FlatRunOf(file)) {
 		int const number = std::atoi(file.c_str() + file.rfind('_') + 1);
-		tag = FlatTag(prefix, number == run->first);
+		tag = FlatTag(prefix, number == run->first, run->quiet);
 	} else {
 		if (m_Flat.erase(prefix) > 0) {
 			tag = "voice back to normal";

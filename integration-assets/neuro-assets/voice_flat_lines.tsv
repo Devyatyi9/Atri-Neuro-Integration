@@ -1,6 +1,8 @@
 # Voice lines spoken without emotion, which Neuro is told of beside the name.
 # prefix<TAB>scene<TAB>first<TAB>last: the numbers in the voice file names.
-atr	b207	80	114
+# A fifth column "quiet" keeps the tag off those lines of a run.
+atr	b207	80	85
+atr	b207	90	114
 atr	b302	9	14
 atr	b302	31	42
 atr	b303	16	36
@@ -10,7 +12,9 @@ atr	b304	118	129
 atr	b401	3	29
 atr	b401	48	70
 atr	b401	73	103
-atr	b402	3	18
+atr	b402	3	19
 atr	b403	30	39
+atr	b403	31	31	quiet
+atr	b403	34	34	quiet
 atr	b403	52	77
 atr	b601	3	23

@@ -67,4 +67,21 @@ void RunVoiceDescriptionsTests() {
 	      "Atri (voice back to normal)");
 	// Entered partway through a run.
 	CHECK(flat.Speaker("atr_b601_010", "Atri", "") == "Atri (emotionless voice)");
+
+	VoiceDescriptions quiet;
+	quiet.LoadFlatLines(
+	    "atr\tb403\t30\t39\n"
+	    "atr\tb403\t31\t31\tquiet\n"
+	    "atr\tb403\t36\t36\tquiet\r\n");
+	// A quiet line says nothing, even as the first one heard.
+	CHECK(quiet.Speaker("atr_b403_031", "Atri", "") == "Atri");
+	CHECK(quiet.Speaker("atr_b403_030", "Atri", "") ==
+	      "Atri (emotionless voice)");
+	for (int i = 0; i < 5; ++i) {
+		CHECK(quiet.Speaker("atr_b403_032", "Atri", "") == "Atri");
+	}
+	// The reminder due here waits for the next line.
+	CHECK(quiet.Speaker("atr_b403_036", "Atri", "") == "Atri");
+	CHECK(quiet.Speaker("atr_b403_037", "Atri", "") ==
+	      "Atri (still emotionless)");
 }
