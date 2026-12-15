@@ -128,14 +128,19 @@ se125b		se125b	footsteps crunching on gravel
 se125c		se125c	footsteps running on gravel
 se127		se127	footsteps and clatter across a thin metal deck
 se131b		se131b	slow, squelching footsteps through wet ground
+se132d		se132d	two quick knocks on a hollow metal surface, with a slight echo
+se135b		se135b	a wooden door closing
+se137		se137	a door or hatch being opened
 se139		se139	a light metal door opening with a slight squeak
 se139b		se139b	a heavy, dull thud of a metal hatch or door
 se151		se151	water running steadily, like a shower
 se156		se156	a hand sweeping through water, the water streaming back down
+se156b		se156b	a short gurgle of water as someone dips under
 se159b		se159b	a medium splash of water, echoing a little
 se162		se162	a quiet underwater sound, like a flowing current
 se162b		se162b	water churning with a repeating bubbling, like a propeller underwater
 se162c		se162c	bursts of underwater bubbling every couple of seconds, quiet between them
+se165		se165	a pot quietly bubbling and simmering on a stove
 se165c		se165c	something sizzling in a hot pan
 se167b	both	se167b	heavy rain falling steadily
 se171		se171	calm waves washing up the shore in several gentle surges
@@ -147,20 +152,32 @@ se175b		se175b	a howling, gusting wind, like a blizzard
 se176		se176	wind gusting, soft one moment and strong the next
 se179		se179	cicadas chirping
 se183		se183	a soft fizzing hiss, like a sparkler
+se184c		se184c	a few hand claps
+se199		se199	a heavy thud of a vehicle door shutting
+se218f		se218f	two short electronic beeps
 se241		se241	fingers tapping quickly on calculator buttons
+se243		se243	a burst of hissing static noise
 se246		se246	crackling electric sparks, like an electric shock
+se254		se254	a comical cartoon sound: a bright, metallic ringing that wobbles round and round and slowly fades, like a small metal ball spinning in a bowl
 se256		se256	two deep, resonant beats on a big drum
+se256b		se256b	a short triumphant trumpet fanfare with soft drums behind it
 se264		se264	a quick series of rising, comical slide-whistle blips, like a cartoon peek
+se266		se266	two quick comical blips, like a cartoon blink
+se271b		se271b	a stomach growling
 se272		se272	a bird chirping
 se017		se017	a short soft thump
 se045		se045	a wooden chair being pushed back
 se134d		se134d	a slightly creaky wooden door opening
 se177		se177	a rush of water swelling and fading, like a boat going by
 se270		se270	a hollow double heartbeat
+se508		se508	a sharp, laser-like zap that fades away
 se529		se529	a big gong crash that rings out and slowly fades
 se567		se567	a deep, hollow metallic rumble, echoing away
+se572		se572	a few heavy metallic clunks and clicks, like a clamp or hook releasing
 se574b		se574b	a heavy motorized mechanism rumbling, like a huge door sliding open
 se612		se612	a short, sharp bang
+se629		se629	a short, bright smack, between a slap and a light knock
+se633		se633	a quick whoosh of something swung through the air
 se640		se640	a splash of water
 se666		se666	pages of a book or magazine flipped through several times
 se671		se671	something thumping down onto a bed or sofa
@@ -172,6 +189,10 @@ se102d		se102d	paper being leafed through
 se109b		se109b	a felt-tip pen drawing a few long strokes
 se142		se142	a sliding door rattling open
 se243e		se243e	a radio dial tuning into a signal
+se672		se672	a few dull, soft thumps, like a pillow whacking someone
+se682		se682	a notebook dropped to the floor, its pages fluttering
+se686		se686	a short rustle of paper
+se710		se710	a quick whoosh of something thrown through the air
 se727		se727	a heavy blow striking a body
 se749		se749	a short metallic clatter, as of objects knocked together
 se766		se766	an engine spluttering and starting up
@@ -216,7 +237,7 @@ se196b		se196b	tyres screeching under hard braking
 se259		se259	a little victory fanfare on a trumpet
 se528		se528	a distant, echoing explosion
 se627c		se627c	the low drone of heavy machinery, like a large turbine drawing water
-se243b		se243b	a short burst of white noise
+se243b		se243b	a burst of hissing static noise
 se279		se279	small waves lapping on a beach, seagulls and a faint wind
 se627	both	se627	a slow, quiet engine with water flowing around it
 
@@ -224,4 +245,5 @@ se627	both	se627	a slow, quiet engine with water flowing around it
 se05	off	se05	magic sound in atri
 se768		se768	a short, shrill whistle blip, then a longer one that slowly fades
 se769		se769	a single piano note, B, ringing out and slowly fading
+se770		se770	a burst of party poppers going off
 top	off	top	magic sound in atri, into the past
