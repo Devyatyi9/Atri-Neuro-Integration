@@ -700,6 +700,15 @@ void HandleSwitchPageAction(std::string const &id, std::string const &data) {
 		                      "switch_page requires a \"page\" of 1 or more.");
 		return;
 	}
+	// Other screens have buttons of the same name (the gallery's pages), and
+	// pressing one of those is not what was asked for.
+	int tabsVisible = 0;
+	int tabsEnabled = 0;
+	if (!ProbeSaveTabs(tabsVisible, tabsEnabled) || tabsVisible == 0) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "That only works on the save and load screens.");
+		return;
+	}
 	char button[16];
 	sprintf_s(button, "page%d", number);
 	if (!ProbeScreenButtonReady(button, "switch_page button") ||
@@ -740,8 +749,9 @@ void HandleSwitchTabAction(std::string const &id, std::string const &data) {
 	char const *const name = kSaveTabNames[index];
 	int visible = 0;
 	int enabled = 0;
-	if (!ProbeSaveTabs(visible, enabled)) {
-		NeuroSendActionResult(id.c_str(), false, "The tab bar is not on screen.");
+	if (!ProbeSaveTabs(visible, enabled) || visible == 0) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "That only works on the save and load screens.");
 		return;
 	}
 	if ((visible & (1 << index)) == 0) {
