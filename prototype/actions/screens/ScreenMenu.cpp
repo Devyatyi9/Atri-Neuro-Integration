@@ -36,7 +36,7 @@ void HandleSettingsTabAction(std::string const &id, std::string const &data) {
 		                      "settings_tab requires a \"tab\" of 1 or more.");
 		return;
 	}
-	if (!ProbeStateIsMenuScreen("settings_tab state")) {
+	if (!ProbeStateIsSettingsScreen("settings_tab state")) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      "That only works on a settings screen.");
 		return;

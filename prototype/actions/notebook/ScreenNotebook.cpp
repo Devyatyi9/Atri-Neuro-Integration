@@ -10,6 +10,7 @@
 #include <thread>
 
 #include "ActionJson.h"
+#include "ActionProbes.h"
 #include "ActionSet.h"
 #include "Logging.h"
 #include "NeuroClient.h"
@@ -316,6 +317,12 @@ bool AnswerRefusal(std::string const &id,
 }
 
 void HandleOpen(std::string const &id, std::string const &data) {
+	if (ProbeStateIsMenuScreen("open_notebook state")) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "Leave this screen first: the notebook opens from "
+		                      "the story.");
+		return;
+	}
 	NotebookGate::Access const access = CurrentAccess();
 	if (!access.Any()) {
 		char const *why = "There is no notebook to open here.";
