@@ -61,9 +61,13 @@ function Start-CrashWatcher {
         Write-Host "procdump not found at $ProcDump; crashes will leave no dump."
         return
     }
-    # One watcher at a time: procdump exits with the process it watched, so a
-    # stale one from a previous run would sit waiting and catch nothing.
-    Get-Process -Name procdump -ErrorAction SilentlyContinue | Stop-Process -Force
+    # One watcher per exe: procdump exits with the process it watched, so a
+    # stale one from a previous run would sit waiting and catch nothing. Only
+    # this exe's watcher goes: a watcher is the debugger of a running game, and
+    # killing it takes that game down with it.
+    Get-CimInstance Win32_Process -Filter "Name = 'procdump.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match "-w $([regex]::Escape($GameProcessName)).exe(\s|$)" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     New-Item -ItemType Directory -Force -Path $DumpDir | Out-Null
     Start-Process -FilePath $ProcDump -WindowStyle Hidden -ArgumentList @(
         "-accepteula", "-e", "-ma", "-n", "5", "-w", "$GameProcessName.exe", $DumpDir
