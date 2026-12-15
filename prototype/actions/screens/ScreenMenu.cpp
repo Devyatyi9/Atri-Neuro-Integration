@@ -253,6 +253,14 @@ void HandleGoBackAction(std::string const &id, std::string const &data) {
 		return;
 	}
 
+	// The control stays pressable under a dialog but does nothing there.
+	if (ProbeDialogVisible("go_back dialog")) {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    "A dialog is waiting for an answer: use answer_dialog.");
+		return;
+	}
+
 	// The menu screens all carry a plain "back" control, and it returns to the
 	// screen's origin without raising the "Back To Title" confirmation.
 	bool const ok = ProbeStateIsMenuScreen("go_back state") &&

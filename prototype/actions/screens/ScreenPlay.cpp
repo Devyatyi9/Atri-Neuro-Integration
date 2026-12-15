@@ -263,6 +263,11 @@ void HandleQuickMenuToggle(std::string const &id,
 	}
 
 	std::string const tag(action.name);
+	if (!ProbeStateIs("game", (tag + " story").c_str())) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "That only works while the story is on screen.");
+		return;
+	}
 	// One button turns a mode on and off, so a call that arrives when the mode
 	// is already as asked must not press it.
 	if (tag == "start_auto_mode" || tag == "stop_auto_mode" ||

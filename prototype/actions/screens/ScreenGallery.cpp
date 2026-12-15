@@ -135,6 +135,11 @@ void HandleMusicVolumeAction(std::string const &id, std::string const &data) {
 		return;
 	}
 
+	if (!ProbeStateIs("cgmode", "music volume state")) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "That only works on the Extra screen.");
+		return;
+	}
 	int before = -1;
 	ProbeMusicVolume(before, "music volume before");
 	if (!DispatchMusicVolume(wanted, "music volume")) {
