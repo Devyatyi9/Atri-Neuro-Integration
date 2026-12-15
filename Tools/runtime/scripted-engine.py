@@ -445,6 +445,20 @@ def read_speeds(port):
     return speeds
 
 
+def game_on_title(port):
+    """Whether the game is on its title screen right now, or None if unknown.
+
+    The action list cannot say: an engine allowed to send unregistered actions
+    is handed every name the game ever registered, so the title's are always
+    in it.
+    """
+    try:
+        answer = send_tjs(port, "'' + SystemHook.currentState").strip()
+    except OSError:
+        return None
+    return answer == "title" if answer else None
+
+
 def write_speeds(port, speeds):
     """Puts the snapshot's values back, and makes them stick."""
     sets = " ".join(f"kag.{knob} = {speeds[knob]};"
@@ -1157,6 +1171,10 @@ class Engine:
 
         route_done = self.taken >= len(self.decisions)
         at_title = "start_new_game" in actions and "exit_game" in actions
+        if at_title and route_done:
+            on_title = game_on_title(self.options.tjs_port)
+            if on_title is not None:
+                at_title = on_title
         if not at_title:
             self.left_title = True
         elif not self.left_title:
