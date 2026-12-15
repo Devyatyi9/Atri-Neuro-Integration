@@ -204,7 +204,8 @@ void HandleNeuroAction(std::string const &id,
 	// for its own names. An action nobody claims is answered here rather than
 	// left silent: the specification asks for a failing result on an unknown
 	// name, and silence would leave Neuro waiting.
-	if (ScreenTitle::Handle(id, name, data) ||
+	if (ScreenPlay::AnswerWhileCovered(id, name) ||
+	    ScreenTitle::Handle(id, name, data) ||
 	    ScreenPlay::Handle(id, name, data) ||
 	    ScreenMenu::Handle(id, name, data) ||
 	    ScreenSlots::Handle(id, name, data) ||

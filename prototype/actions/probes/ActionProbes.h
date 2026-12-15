@@ -176,6 +176,9 @@ bool ProbeQuickMenuGreyedByAuto(char const *button, char const *tag);
 bool ProbeQuickMenuGreyedBySkip(char const *button, char const *tag);
 bool ProbeAutoRunning(char const *tag);
 bool ProbeSkipRunning(char const *tag);
+// The text window put away on the story screen.
+bool ProbeTextWindowHidden(char const *tag);
+bool ProbeMoviePlaying(char const *tag);
 
 // The text window hidden away by the bar's "hide" button (or Escape). Nothing
 // is on screen in that state -- the hide button itself reports enabled = 0 --

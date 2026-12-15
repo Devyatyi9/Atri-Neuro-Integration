@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <string>
 
 #include "ActionCommon.h"
@@ -94,6 +95,12 @@ void HandleSkipMovieAction(std::string const &id, std::string const &data) {
 	if (!IsEmptyJsonObject(data)) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      "skip_movie does not accept arguments.");
+		return;
+	}
+	// The name can arrive after the movie has ended, or without one at all.
+	if (!ProbeMoviePlaying("skip movie")) {
+		g_SkipMovieAsked = false;
+		NeuroSendActionResult(id.c_str(), false, "No movie is playing.");
 		return;
 	}
 	if (!g_SkipMovieAsked) {
@@ -372,6 +379,34 @@ bool IsTextHidden(ScreenSnapshot const &screen) {
 	return screen.textWindowHidden;
 }
 
+bool AnswerWhileCovered(std::string const &id, std::string const &name) {
+	static char const *const kStoryControls[] = {
+	    "advance_text",    "open_quick_menu", "close_quick_menu",
+	    "hide_ui",         "start_auto_mode", "stop_auto_mode",
+	    "start_skip_mode", "stop_skip_mode",  "quick_save",
+	    "quick_load",      "save_voice_line", "replay_voice",
+	    "open_save",       "open_load",       "open_settings",
+	    "open_backlog",    "previous_scene",  "next_scene",
+	};
+	bool const ours =
+	    std::any_of(std::begin(kStoryControls), std::end(kStoryControls),
+	                [&name](char const *control) { return name == control; });
+	if (!ours) {
+		return false;
+	}
+	char const *reason = nullptr;
+	if (ProbeTextWindowHidden("hidden control")) {
+		reason = "The text window is hidden. Bring it back first: show_ui.";
+	} else if (ProbeMoviePlaying("movie control")) {
+		reason = "A movie is playing. Wait for it to end, or skip it: skip_movie.";
+	}
+	if (reason == nullptr) {
+		return false;
+	}
+	NeuroSendActionResult(id.c_str(), false, reason);
+	return true;
+}
+
 bool Handle(std::string const &id,
             std::string const &name,
             std::string const &data) {
@@ -488,7 +523,10 @@ void AppendActions(ActionSet &set, int payload) {
 		        kAdvanceTextSchema);
 	}
 
-	AppendQuickMenuActions(set, payload);
+	// The bar does not come out over a movie.
+	if ((payload & kFlagMovie) == 0) {
+		AppendQuickMenuActions(set, payload);
+	}
 }
 
 // The quick menu is reachable during a choice too, so it is offered in every

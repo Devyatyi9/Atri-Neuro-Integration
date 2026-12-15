@@ -765,6 +765,20 @@ bool ProbeSkipRunning(char const *tag) {
 	return Ask(L"typeof kag != 'undefined' && kag.skipMode >= 3 ? 1 : 0", tag);
 }
 
+bool ProbeTextWindowHidden(char const *tag) {
+	return Ask(
+	    L"typeof SystemHook != 'undefined' && SystemHook.currentState == "
+	    L"'game' && typeof kag != 'undefined' && kag.messageLayerHiding ? 1 : 0",
+	    tag);
+}
+
+bool ProbeMoviePlaying(char const *tag) {
+	return Ask(
+	    L"typeof kag != 'undefined' && typeof kag.isMoviePlaying == 'Object' "
+	    L"&& kag.isMoviePlaying() ? 1 : 0",
+	    tag);
+}
+
 bool DispatchShowTextWindow(char const *tag) {
 	// showMessageLayerByUser() is what the engine reaches when the player clicks
 	// or presses Escape while the window is away; it clears messageLayerHiding

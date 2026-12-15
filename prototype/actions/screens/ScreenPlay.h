@@ -13,6 +13,11 @@ namespace ScreenPlay {
 // screen in that state, so it is a set of its own rather than a flag.
 bool IsTextHidden(ScreenSnapshot const &screen);
 
+// Refuses, and answers, a story control asked for while the text window is
+// hidden or a movie covers it: a click there does something else. Some of the
+// names belong to other screens' handlers, so this is asked before any of them.
+bool AnswerWhileCovered(std::string const &id, std::string const &name);
+
 // True when `name` is one of ours and the action has been answered.
 bool Handle(std::string const &id,
             std::string const &name,
