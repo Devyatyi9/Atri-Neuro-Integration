@@ -734,6 +734,31 @@ bool ProbeQuickMenuGreyedByAuto(char const *button, char const *tag) {
 	    tag, button);
 }
 
+bool ProbeQuickMenuGreyedBySkip(char const *button, char const *tag) {
+	return AskFormatted(
+	    L"(function(){ if (typeof kag == 'undefined' || kag.skipMode < 3 || "
+	    L"typeof kag.QuickMenu != 'Object') return 0;"
+	    L"var button = kag.QuickMenu.names['%hs'];"
+	    L"return typeof button == 'Object' && isvalid button && "
+	    L"!button.enabled ? 1 : 0; })()",
+	    tag, button);
+}
+
+bool ProbeAutoRunning(char const *tag) {
+	return Ask(L"typeof kag != 'undefined' && kag.autoMode ? 1 : 0", tag);
+}
+
+bool ProbeSkipRunning(char const *tag) {
+	// 1 and 2 are the passing states of an ordinary click.
+	return Ask(L"typeof kag != 'undefined' && kag.skipMode >= 3 ? 1 : 0", tag);
+}
+
+bool DispatchCancelSkip(char const *tag) {
+	return AskDeferred(
+	    L"if (typeof kag == 'undefined' || kag.skipMode < 3) return 0;",
+	    L"kag.cancelSkip();", tag);
+}
+
 bool DispatchShowTextWindow(char const *tag) {
 	// showMessageLayerByUser() is what the engine reaches when the player clicks
 	// or presses Escape while the window is away; it clears messageLayerHiding

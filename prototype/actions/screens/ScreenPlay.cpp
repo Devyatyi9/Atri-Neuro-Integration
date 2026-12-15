@@ -53,6 +53,16 @@ void HandleAdvanceTextAction(std::string const &id, std::string const &data) {
 		return;
 	}
 
+	// While skipping, a click on the story ends the skip rather than advancing,
+	// and with the quick menu away it is the only way out of the mode.
+	if (ProbeSkipRunning("advance skipping")) {
+		AnswerPress(id, DispatchCancelSkip("advance cancel skip"),
+		            "Skip mode was on and is now stopped. Call advance_text "
+		            "again to read on.",
+		            "Skip mode is on and could not be stopped.");
+		return;
+	}
+
 	switch (AdvanceDialogue("advance")) {
 		case AdvanceResult::Advanced:
 			NeuroSendActionResult(id.c_str(), true, "Text advanced.");
@@ -122,10 +132,15 @@ void HandleSelectChoiceAction(std::string const &id, std::string const &data) {
 		}
 	}
 
-	bool const ok = ProbeStateIs("game", "select state") &&
-	                ProbeChoiceLayerReady("select layer") &&
-	                ProbeChoiceButtonReady(index, "select button") &&
-	                DispatchChoice(index, "select dispatch");
+	bool const standing = ProbeStateIs("game", "select state") &&
+	                      ProbeChoiceLayerReady("select layer");
+	if (standing && !ProbeChoiceButtonReady(index, "select button")) {
+		std::string const message = "Option " + std::to_string(number) +
+		                            " is greyed out and cannot be picked.";
+		NeuroSendActionResult(id.c_str(), false, message.c_str());
+		return;
+	}
+	bool const ok = standing && DispatchChoice(index, "select dispatch");
 	AnswerPress(id, ok, "Choice selected.", "Choice is unavailable.");
 }
 
@@ -158,6 +173,12 @@ void HandleOpenQuickMenuAction(std::string const &id, std::string const &data) {
 		NeuroSendActionResult(id.c_str(), false, "The quick menu is already out.");
 		return;
 	}
+	if (ProbeSkipRunning("quick_menu skipping")) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "The quick menu does not open while skipping. "
+		                      "advance_text stops skip mode.");
+		return;
+	}
 
 	bool const pressed = ProbeStateIs("game", "quick_menu state") &&
 	                     ProbeQuickMenuCanDropDown("quick_menu dispatchable") &&
@@ -185,7 +206,7 @@ void HandleHideUiAction(std::string const &id, std::string const &data) {
 	bool const ok = ProbeStateIs("game", "hide_ui state") &&
 	                ProbeQuickMenuButtonReady("hide", "hide_ui button") &&
 	                DispatchQuickMenuButton("hide", "hide_ui dispatch");
-	if (!ok && AnswerGreyedByAuto(id, "hide")) {
+	if (!ok && AnswerGreyedByMode(id, "hide")) {
 		return;
 	}
 	AnswerPress(
@@ -234,11 +255,27 @@ void HandleQuickMenuToggle(std::string const &id,
 	}
 
 	std::string const tag(action.name);
+	// One button turns a mode on and off, so a call that arrives when the mode
+	// is already as asked must not press it.
+	if (tag == "start_auto_mode" || tag == "stop_auto_mode" ||
+	    tag == "start_skip_mode" || tag == "stop_skip_mode") {
+		bool const starting = tag.compare(0, 6, "start_") == 0;
+		bool const skip = tag.find("skip") != std::string::npos;
+		bool const running = skip ? ProbeSkipRunning((tag + " mode").c_str())
+		                          : ProbeAutoRunning((tag + " mode").c_str());
+		if (starting == running) {
+			std::string const message =
+			    std::string(skip ? "Skip" : "Auto") +
+			    (running ? " mode is already on." : " mode is not on.");
+			NeuroSendActionResult(id.c_str(), true, message.c_str());
+			return;
+		}
+	}
 	bool const ok =
 	    ProbeStateIs("game", (tag + " state").c_str()) &&
 	    ProbeQuickMenuButtonReady(action.button, (tag + " button").c_str()) &&
 	    DispatchQuickMenuButton(action.button, (tag + " dispatch").c_str());
-	if (!ok && AnswerGreyedByAuto(id, action.button)) {
+	if (!ok && AnswerGreyedByMode(id, action.button)) {
 		return;
 	}
 	AnswerPress(id, ok, action.ok, action.fail);
@@ -272,7 +309,7 @@ void HandleSceneStepAction(std::string const &id,
 	    ProbeQuickMenuButtonReady(action.button, (tag + " button").c_str()) &&
 	    DispatchQuickMenuButton(action.button, (tag + " dispatch").c_str());
 	if (!ok) {
-		if (AnswerGreyedByAuto(id, action.button)) {
+		if (AnswerGreyedByMode(id, action.button)) {
 			return;
 		}
 		NeuroSendActionResult(

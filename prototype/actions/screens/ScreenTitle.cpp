@@ -178,7 +178,7 @@ void HandleOpenLoadAction(std::string const &id, std::string const &data) {
 		     DispatchQuickMenuButton("load", "open_load bar dispatch");
 	}
 	if (!ok) {
-		if (AnswerGreyedByAuto(id, "load")) {
+		if (AnswerGreyedByMode(id, "load")) {
 			return;
 		}
 		if (ProbeStateIs("load", "open_load already")) {
@@ -234,7 +234,7 @@ void HandleOpenSettingsAction(std::string const &id, std::string const &data) {
 	                ProbeQuickMenuButtonReady("option", "open_settings button") &&
 	                DispatchQuickMenuButton("option", "open_settings dispatch");
 	if (!ok) {
-		if (AnswerGreyedByAuto(id, "option")) {
+		if (AnswerGreyedByMode(id, "option")) {
 			return;
 		}
 		// Asked only once the press has not happened, so an ordinary opening

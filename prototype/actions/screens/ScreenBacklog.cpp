@@ -372,7 +372,7 @@ void HandleOpenBacklogAction(std::string const &id, std::string const &data) {
 	                ProbeQuickMenuButtonReady("log", "open_backlog button") &&
 	                DispatchQuickMenuButton("log", "open_backlog dispatch");
 	if (!ok) {
-		if (AnswerGreyedByAuto(id, "log")) {
+		if (AnswerGreyedByMode(id, "log")) {
 			return;
 		}
 		// One state covers both of the backlog's views: switching to the scene
