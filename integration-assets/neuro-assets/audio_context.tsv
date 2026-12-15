@@ -104,9 +104,9 @@ se127b		se127b	footsteps clanking on metal
 se157		se157	a loud splash of water
 se157b		se157b	a small, light splash of water
 se159		se159	something heavy plunging into water
-se001		se001	a punchy anime-style hit
-se002		se002	a quick anime-style hit
-se005		se005	a sharp anime-style hit
+se001		se001	a sharp punch with a bright snap
+se002		se002	a dull, hard thump, like a fist hitting something solid
+se005		se005	a deep, booming thud, like a kick drum
 se016		se016	a body falling over with a thud
 se033b		se033b	a short, sharp clank
 se037b		se037b	a short, soft rubbery tap
@@ -122,16 +122,16 @@ se184b		se184b	applause
 se554		se554	a drawn-out electronic beep
 se577		se577	a motor starting up, running a while and stopping
 se652		se652	a loud rush of water surging and slowly settling
-se723		se723	a heavy anime-style hit
+se723		se723	a heavy blow with a crunching, bone-breaking crack
 se765		se765	a long, rusty creak, like an old ship under strain
-se021		se021	a loud metallic crash
+se021		se021	a long, clattering crash of metal pieces tumbling and falling
 se023b		se023b	a crash of breaking glass and metal
-se064		se064	a loud blast
-se068		se068	a lid clicking open
+se064		se064	a deep, booming blast with a second boom right behind it, echoing away
+se068		se068	a heavy lid being opened with a few clicks
 se089		se089	fabric snapping open
-se122d		se122d	a few rubbery bounces and squeaks
+se122d		se122d	slow, steady footsteps with a faint squeak, like rubber soles on a smooth floor
 se154		se154	a toilet flushing
-se160		se160	water splashing about
+se160		se160	water splashing as legs kick in it
 se169		se169	a deep roll of thunder
 se170		se170	a distant peal of thunder
 se196		se196	a vehicle driving up and stopping
