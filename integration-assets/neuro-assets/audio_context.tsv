@@ -61,6 +61,8 @@ op			=op_short
 ed			=ed_short1
 
 # Sound effects
+se004		se004	a quick, bright smack
+se006		se006	a heavy swinging blow with a cracking crunch
 se007		se007	a short, hard blow
 se008b		se008b	a light, comical boink
 se012		se012	a single short, dry click or pop
@@ -69,20 +71,29 @@ se015		se015	a rough scuffle with a few dull thumps, as of being pulled and pinn
 se021b		se021b	a heap of files and books tumbling to the floor
 se022		se022	a muffled rumble of debris crashing down
 se033		se033	a heavy strike on stone, with small chips skittering away
+se035		se035	a loud, short knock of wood and metal
 se037		se037	a quick, smacking slap
+se038c		se038c	a quiet, light clack of something small set down on a wooden surface
 se045b		se045b	a wooden scrape and shuffle, like a chair pushed back and a bag picked up
+se048b		se048b	an old bed creaking as someone sits down and shifts
 se049b		se049b	a quick creaking of straps and stiff rubber being tightened
 se052		se052	a quick swish of a blade
 se053		se053	a whistling rocket shooting up into the air
+se065		se065	a heavy, explosive impact that rolls away and fades
 se069		se069	ceramic dishes clinking and rattling
 se080		se080	a soft rasping back and forth, like sanding or sawing wood
 se086b		se086b	soft cloth rustling, as of someone held close
 se088		se088	a sudden rustle of clothing as someone lunges, with a dull bump
 se091		se091	light metallic clicks and buckles as a prosthetic is strapped on
+se091c		se091c	a few thin, quick metallic clicks, like a small mechanical joint
+se093b		se093b	papers rustling and being shuffled
+se100b		se100b	a short, dull clack of a book being dropped and caught
+se102		se102	a page being turned
 se102b		se102b	a quick flick through pages
 se109d		se109d	chalk scratching and tapping on a blackboard
 se111		se111	a clock ticking steadily
 se113b		se113b	a soft, bouncy rubbery bump
+se116		se116	a dense, rustling crash, like a body hitting the water
 se116c		se116c	a scuff of a shoe landing and shuffling on hard ground
 se118b		se118b	a quick crunch of shoes on gravel
 se122		se122	running footsteps on stone steps or tiles
@@ -91,7 +102,12 @@ se124b		se124b	shuffling footsteps on sandy earth, crunching softly
 se125		se125	footsteps running on gravel and earth
 se125b		se125b	footsteps crunching on gravel
 se125c		se125c	footsteps running on gravel
+se127		se127	footsteps and clatter across a thin metal deck
+se139		se139	a light metal door opening with a slight squeak
+se139b		se139b	a heavy, dull thud of a metal hatch closing
 se151		se151	water running steadily, like a shower
+se156		se156	a hand sweeping through water, the water streaming back down
+se159b		se159b	a medium splash of water, echoing a little
 se162		se162	a quiet underwater sound, like a flowing current
 se162b		se162b	water churning with a repeating bubbling, like a propeller underwater
 se162c		se162c	bursts of underwater bubbling every couple of seconds, quiet between them
@@ -102,18 +118,26 @@ se171b		se171b	a wave surging up the shore, then slowly dying away
 se172		se172	a big wave crashing, then splashing away
 se172b		se172b	heavy ocean waves crashing, with some wind
 se174		se174	a low, booming underwater rumble, like a distant quake
+se175b		se175b	a howling, gusting wind, like a blizzard
 se176		se176	wind gusting, soft one moment and strong the next
 se179		se179	cicadas chirping
 se183		se183	a soft fizzing hiss, like a sparkler
 se241		se241	fingers tapping quickly on calculator buttons
+se246		se246	crackling electric sparks, like an electric shock
 se256		se256	two deep, resonant beats on a big drum
+se264		se264	a quick series of rising, comical slide-whistle blips, like a cartoon peek
 se272		se272	a bird chirping
 se017		se017	a short soft thump
 se045		se045	a wooden chair being pushed back
 se134d		se134d	a slightly creaky wooden door opening
 se177		se177	a rush of water swelling and fading, like a boat going by
 se270		se270	a hollow double heartbeat
+se529		se529	a big gong crash that rings out and slowly fades
+se567		se567	a deep, hollow metallic rumble, echoing away
+se574b		se574b	a heavy motorized mechanism rumbling, like a huge door sliding open
+se612		se612	a short, sharp bang
 se640		se640	a splash of water
+se666		se666	pages of a book or magazine flipped through several times
 se671		se671	something thumping down onto a bed or sofa
 se015b		se015b	a body crashing down to the floor
 se017b		se017b	a short dull thud
@@ -124,6 +148,7 @@ se109b		se109b	a felt-tip pen drawing a few long strokes
 se142		se142	a sliding door rattling open
 se243e		se243e	a radio dial tuning into a signal
 se727		se727	a heavy blow striking a body
+se749		se749	a short metallic clatter, as of objects knocked together
 se766		se766	an engine spluttering and starting up
 se767		se767	a handbell ringing
 se003		se003	a short, sharp blow
