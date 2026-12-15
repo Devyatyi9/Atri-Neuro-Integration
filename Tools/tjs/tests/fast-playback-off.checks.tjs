@@ -7,6 +7,7 @@ assert(kag.textspeed == 30, "textspeed not restored, got " + kag.textspeed);
 assert(kag.autospeed == 45, "autospeed not restored, got " + kag.autospeed);
 assert(kag.drawspeed == 1, "drawspeed not restored, got " + kag.drawspeed);
 assert(kag.autoModeWaitVoice == 1, "autoModeWaitVoice not restored");
+assert(kag.voicespeed == 1.5, "voicespeed not restored, got " + kag.voicespeed);
 
 assert(kag.__stubSystemSaves > 0, "the restored settings were not saved");
 

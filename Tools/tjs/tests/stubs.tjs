@@ -148,6 +148,7 @@ kag.textspeed = 30;
 kag.autospeed = 45;
 kag.drawspeed = 1;
 kag.autoModeWaitVoice = 1;
+kag.voicespeed = 1.5;
 kag.autoModePageWait = 3600;
 kag.autoModeLineWait = 500;
 kag._autoSpeedMax = 100;

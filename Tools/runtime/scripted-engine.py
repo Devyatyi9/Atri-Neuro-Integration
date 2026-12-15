@@ -399,9 +399,12 @@ def game_directory(port):
     return os.path.join(parts[0].upper() + ":\\", tail.replace("/", "\\"))
 
 
-# The four knobs fast-playback-on.tjs turns up, and the only settings a run
-# changes behind the player's back.
-SPEED_KNOBS = ("textspeed", "autospeed", "drawspeed", "autoModeWaitVoice")
+# The knobs fast-playback-on.tjs turns up, and the only settings a run changes
+# behind the player's back. A snapshot written before the voice speed joined
+# them still restores what it has.
+SPEED_KNOBS = ("textspeed", "autospeed", "drawspeed", "autoModeWaitVoice",
+               "voicespeed")
+REQUIRED_SPEED_KNOBS = SPEED_KNOBS[:4]
 
 
 def speed_snapshot_path(port):
@@ -444,7 +447,8 @@ def read_speeds(port):
 
 def write_speeds(port, speeds):
     """Puts the snapshot's values back, and makes them stick."""
-    sets = " ".join(f"kag.{knob} = {speeds[knob]};" for knob in SPEED_KNOBS)
+    sets = " ".join(f"kag.{knob} = {speeds[knob]};"
+                    for knob in SPEED_KNOBS if knob in speeds)
     try:
         send_tjs(port, f"(function(){{ {sets} kag.saveSystemVariables(); return 1; }})()")
     except OSError as error:
@@ -495,14 +499,15 @@ def restore_leftover_speeds(port):
     try:
         with open(path, encoding="utf-8") as handle:
             speeds = json.load(handle)
-        missing = [knob for knob in SPEED_KNOBS if knob not in speeds]
+        missing = [knob for knob in REQUIRED_SPEED_KNOBS if knob not in speeds]
         if missing:
             raise ValueError(f"no {', '.join(missing)} in it")
     except (OSError, ValueError) as error:
         say(f"could not read the speed snapshot {path}: {error}")
         return
     say("an earlier run left the speeds turned up; putting back " +
-        " ".join(f"{knob}={speeds[knob]}" for knob in SPEED_KNOBS))
+        " ".join(f"{knob}={speeds[knob]}" for knob in SPEED_KNOBS
+                 if knob in speeds))
     if write_speeds(port, speeds):
         forget_speed_snapshot(port)
 

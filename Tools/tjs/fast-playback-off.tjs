@@ -15,6 +15,11 @@ kag.textspeed = kag.__neuroSpeedOriginal.textspeed;
 kag.autospeed = kag.__neuroSpeedOriginal.autospeed;
 kag.drawspeed = kag.__neuroSpeedOriginal.drawspeed;
 kag.autoModeWaitVoice = kag.__neuroSpeedOriginal.autoModeWaitVoice;
+// A dictionary saved before the voice speed was part of it has no such entry.
+if (typeof kag.__neuroSpeedOriginal.voicespeed == "Real" ||
+    typeof kag.__neuroSpeedOriginal.voicespeed == "Integer") {
+    kag.voicespeed = kag.__neuroSpeedOriginal.voicespeed;
+}
 kag.__neuroSpeedOriginal = void;
 // The speeds live on disk, so a restore that is only in memory lasts until the
 // next crash: the turned-up values are already saved, the player's are not.
