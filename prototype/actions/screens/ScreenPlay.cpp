@@ -77,7 +77,11 @@ void HandleAdvanceTextAction(std::string const &id, std::string const &data) {
 			                      "when it ends.");
 			return;
 		default:
-			NeuroSendActionResult(id.c_str(), false, "Text advance is unavailable.");
+			NeuroSendActionResult(
+			    id.c_str(), false,
+			    ProbeChoiceLayerReady("advance on a choice")
+			        ? "A choice is on screen; answer it with select_choice."
+			        : "Text advance is unavailable.");
 			return;
 	}
 }
@@ -104,6 +108,11 @@ void HandleSkipMovieAction(std::string const &id, std::string const &data) {
 	            "There is no movie that can be skipped.");
 }
 
+// The options come as one string with a tab between them.
+int ChoiceCount(std::string const &options) {
+	return 1 + static_cast<int>(std::count(options.begin(), options.end(), '\t'));
+}
+
 void HandleSelectChoiceAction(std::string const &id, std::string const &data) {
 	// Numbered from 1, matching the choice list the context message shows
 	// ("1) ... 2) ..."). The engine array is 0-based, so the two disagreed:
@@ -120,7 +129,7 @@ void HandleSelectChoiceAction(std::string const &id, std::string const &data) {
 	std::string options;
 	if (ProbeStateIs("game", "select state") &&
 	    ProbeChoiceLayerReady("select layer") && ProbeChoiceOptions(options)) {
-		auto const count = 1 + std::count(options.begin(), options.end(), '\t');
+		int const count = ChoiceCount(options);
 		if (number > count) {
 			std::string const message =
 			    count == 2 ? "Pick 1 or 2."
@@ -467,10 +476,13 @@ void AppendActions(ActionSet &set, int payload) {
 			        kSkipMovieSchema);
 		}
 	} else if ((payload & kFlagChoice) != 0) {
+		std::string options;
 		set.add("select_choice",
 		        "Choose a dialogue option by its number in the list, counting "
 		        "from 1.",
-		        kSelectChoiceSchema);
+		        ProbeChoiceOptions(options)
+		            ? set.keep(BoundedIntSchema("index", ChoiceCount(options)))
+		            : kSelectChoiceSchema);
 	} else {
 		set.add("advance_text", "Advance the current dialogue.",
 		        kAdvanceTextSchema);
