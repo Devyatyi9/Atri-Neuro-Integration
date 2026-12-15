@@ -152,6 +152,12 @@
               if (typeof global.__cm_cleanText == "Object") {
                 optText = global.__cm_cleanText(optText);
               }
+              // Greyed by the scenario itself; "enabled" is also off while the
+              // buttons are still fading in.
+              if (typeof opts[oi].forceDisabled != "undefined" &&
+                  opts[oi].forceDisabled) {
+                optText += " (greyed out)";
+              }
               optLine += "\t" + optText;
             }
             global.__cm_events.add(optLine);

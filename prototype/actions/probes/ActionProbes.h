@@ -148,6 +148,7 @@ bool DispatchMovieSkip(char const *tag);
 
 bool ProbeChoiceLayerReady(char const *tag);
 bool ProbeChoiceButtonReady(int index, char const *tag);
+bool ProbeChoiceButtonGreyed(int index, char const *tag);
 bool DispatchChoice(int index, char const *tag);
 
 // The quick menu bar. updown(1)/updown(0) is the real slide; the panel's own
@@ -175,8 +176,6 @@ bool ProbeQuickMenuGreyedByAuto(char const *button, char const *tag);
 bool ProbeQuickMenuGreyedBySkip(char const *button, char const *tag);
 bool ProbeAutoRunning(char const *tag);
 bool ProbeSkipRunning(char const *tag);
-// Ends skip mode as a click on the story does.
-bool DispatchCancelSkip(char const *tag);
 
 // The text window hidden away by the bar's "hide" button (or Escape). Nothing
 // is on screen in that state -- the hide button itself reports enabled = 0 --

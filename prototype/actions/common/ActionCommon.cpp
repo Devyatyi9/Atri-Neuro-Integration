@@ -46,10 +46,9 @@ bool AnswerGreyedByMode(std::string const &id, char const *button) {
 		return true;
 	}
 	if (ProbeQuickMenuGreyedBySkip(button, "greyed by skip")) {
-		NeuroSendActionResult(
-		    id.c_str(), false,
-		    "Greyed out while skip mode is on. Stop it first: advance_text, or "
-		    "stop_skip_mode on the open quick menu.");
+		NeuroSendActionResult(id.c_str(), false,
+		                      "Greyed out while skip mode is on. Stop it first: "
+		                      "stop_skip_mode, on the open quick menu.");
 		return true;
 	}
 	return false;

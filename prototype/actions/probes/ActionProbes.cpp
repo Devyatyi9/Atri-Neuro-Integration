@@ -624,6 +624,18 @@ bool ProbeChoiceButtonReady(int index, char const *tag) {
 	    tag, index, index);
 }
 
+bool ProbeChoiceButtonGreyed(int index, char const *tag) {
+	// Greyed by the scenario itself; "enabled" is also off while the buttons
+	// are still fading in.
+	return AskFormatted(
+	    L"(function(){ var layer = kag.selectLayer;"
+	    L"if (layer.selects == void || layer.selects.count <= %d) return 0;"
+	    L"var button = layer.selects[%d];"
+	    L"return isvalid button && typeof button.forceDisabled != 'undefined' "
+	    L"&& button.forceDisabled ? 1 : 0; })()",
+	    tag, index, index);
+}
+
 bool DispatchChoice(int index, char const *tag) {
 	// The same arrival a player makes before pressing: the button takes its
 	// hover look and holds it for a moment. These buttons have no hover
@@ -751,12 +763,6 @@ bool ProbeAutoRunning(char const *tag) {
 bool ProbeSkipRunning(char const *tag) {
 	// 1 and 2 are the passing states of an ordinary click.
 	return Ask(L"typeof kag != 'undefined' && kag.skipMode >= 3 ? 1 : 0", tag);
-}
-
-bool DispatchCancelSkip(char const *tag) {
-	return AskDeferred(
-	    L"if (typeof kag == 'undefined' || kag.skipMode < 3) return 0;",
-	    L"kag.cancelSkip();", tag);
 }
 
 bool DispatchShowTextWindow(char const *tag) {
@@ -1326,6 +1332,8 @@ bool ProbeChoiceOptions(std::string &out) {
 	           L"var t = kag.getLangInfo(s[i], 'text');"
 	           L"if (typeof global.__cm_cleanText == 'Object') "
 	           L"t = global.__cm_cleanText(t);"
+	           L"if (typeof s[i].forceDisabled != 'undefined' && "
+	           L"s[i].forceDisabled) t += ' (greyed out)';"
 	           L"a.add(t); }"
 	           L"return a.join('\\t'); })()",
 	           out, "choice options") &&

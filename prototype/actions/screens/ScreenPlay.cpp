@@ -53,13 +53,11 @@ void HandleAdvanceTextAction(std::string const &id, std::string const &data) {
 		return;
 	}
 
-	// While skipping, a click on the story ends the skip rather than advancing,
-	// and with the quick menu away it is the only way out of the mode.
 	if (ProbeSkipRunning("advance skipping")) {
-		AnswerPress(id, DispatchCancelSkip("advance cancel skip"),
-		            "Skip mode was on and is now stopped. Call advance_text "
-		            "again to read on.",
-		            "Skip mode is on and could not be stopped.");
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    "Skip mode is on and the text is moving by itself. "
+		    "To stop it: stop_skip_mode, on the open quick menu.");
 		return;
 	}
 
@@ -134,13 +132,14 @@ void HandleSelectChoiceAction(std::string const &id, std::string const &data) {
 
 	bool const standing = ProbeStateIs("game", "select state") &&
 	                      ProbeChoiceLayerReady("select layer");
-	if (standing && !ProbeChoiceButtonReady(index, "select button")) {
+	if (standing && ProbeChoiceButtonGreyed(index, "select greyed")) {
 		std::string const message = "Option " + std::to_string(number) +
 		                            " is greyed out and cannot be picked.";
 		NeuroSendActionResult(id.c_str(), false, message.c_str());
 		return;
 	}
-	bool const ok = standing && DispatchChoice(index, "select dispatch");
+	bool const ok = standing && ProbeChoiceButtonReady(index, "select button") &&
+	                DispatchChoice(index, "select dispatch");
 	AnswerPress(id, ok, "Choice selected.", "Choice is unavailable.");
 }
 
@@ -173,13 +172,6 @@ void HandleOpenQuickMenuAction(std::string const &id, std::string const &data) {
 		NeuroSendActionResult(id.c_str(), false, "The quick menu is already out.");
 		return;
 	}
-	if (ProbeSkipRunning("quick_menu skipping")) {
-		NeuroSendActionResult(id.c_str(), false,
-		                      "The quick menu does not open while skipping. "
-		                      "advance_text stops skip mode.");
-		return;
-	}
-
 	bool const pressed = ProbeStateIs("game", "quick_menu state") &&
 	                     ProbeQuickMenuCanDropDown("quick_menu dispatchable") &&
 	                     DispatchQuickMenuOpen("quick_menu dispatch");
