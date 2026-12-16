@@ -144,7 +144,7 @@ se165		se165	a pot quietly bubbling and simmering on a stove
 se165c		se165c	something sizzling in a hot pan
 se167b	both	se167b	heavy rain falling steadily
 se171		se171	calm waves washing up the shore in several gentle surges
-se171b		se171b	a wave surging up the shore, then slowly dying away
+se171b		se171b	waves surging up the shore and slowly receding
 se172		se172	a big wave crashing, then splashing away
 se172b		se172b	heavy ocean waves crashing, with some wind
 se174		se174	a low, booming underwater rumble, like a distant quake
@@ -160,7 +160,7 @@ se243		se243	a burst of hissing static noise
 se246		se246	crackling electric sparks, like an electric shock
 se254		se254	a comical cartoon sound: a bright, metallic ringing that wobbles round and round and slowly fades, like a small metal ball spinning in a bowl
 se256		se256	two deep, resonant beats on a big drum
-se256b		se256b	a short triumphant trumpet fanfare with soft drums behind it
+se256b		se256b	a triumphant trumpet fanfare with soft drums behind it
 se264		se264	a quick series of rising, comical slide-whistle blips, like a cartoon peek
 se266		se266	two quick comical blips, like a cartoon blink
 se271b		se271b	a stomach growling
@@ -218,7 +218,7 @@ se139c		se139c	a heavy hatch being wound open or shut
 se158		se158	a big splash of water
 se184b		se184b	applause
 se554		se554	a drawn-out electronic beep
-se577		se577	a motor starting up, running a while and stopping
+se577		se577	a motor starting up and running
 se652		se652	a loud rush of water surging and slowly settling
 se723		se723	a heavy blow with a crunching, bone-breaking crack
 se765		se765	a long, rusty creak, like an old ship under strain
@@ -240,10 +240,10 @@ se627c		se627c	the low drone of heavy machinery, like a large turbine drawing wa
 se243b		se243b	a burst of hissing static noise
 se279		se279	small waves lapping on a beach, seagulls and a faint wind
 se627	both	se627	a slow, quiet engine with water flowing around it
-
-# Named by the scenarios, but no such file exists
-se05	off	se05	magic sound in atri
 se768		se768	a short, shrill whistle blip, then a longer one that slowly fades
 se769		se769	a single piano note, B, ringing out and slowly fading
 se770		se770	a burst of party poppers going off
+
+# Named by the scenarios, but no such file exists
+se05	off	se05	magic sound in atri
 top	off	top	magic sound in atri, into the past
