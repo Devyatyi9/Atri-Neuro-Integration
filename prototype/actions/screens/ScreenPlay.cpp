@@ -14,7 +14,9 @@
 #include "ActionSet.h"
 #include "AutoPause.h"
 #include "NeuroClient.h"
+#include "PluginConfig.h"
 #include "ScreenNotebook.h"
+#include "TJSBindings.h"
 
 namespace {
 
@@ -376,6 +378,34 @@ void HandleReadCurrentLineAction(std::string const &id,
 	NeuroSendActionResult(id.c_str(), true, message.c_str());
 }
 
+void HandleCheckMusicAction(std::string const &id, std::string const &data) {
+	if (!IsEmptyJsonObject(data)) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "check_music does not accept arguments.");
+		return;
+	}
+	if (!GetPluginConfig().AudioContext || !GetPluginConfig().AudioContextMusic) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "Music descriptions are turned off.");
+		return;
+	}
+	std::string bgm;
+	bool playing = false;
+	std::string movie;
+	if (!ProbeCurrentMusic(bgm, playing, movie, "check_music")) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "Could not check the current music.");
+		return;
+	}
+	std::string const words = DescribeMusicTrack(bgm, playing, movie);
+	if (words.empty()) {
+		NeuroSendActionResult(id.c_str(), true, "No music is playing right now.");
+		return;
+	}
+	std::string const message = "Current music: " + words + ".";
+	NeuroSendActionResult(id.c_str(), true, message.c_str());
+}
+
 }  // namespace
 
 namespace ScreenPlay {
@@ -423,6 +453,8 @@ bool Handle(std::string const &id,
 		HandleSelectChoiceAction(id, data);
 	} else if (name == "read_current_line") {
 		HandleReadCurrentLineAction(id, data);
+	} else if (name == "check_music") {
+		HandleCheckMusicAction(id, data);
 	} else if (name == "open_quick_menu") {
 		HandleOpenQuickMenuAction(id, data);
 	} else if (name == "close_quick_menu") {
@@ -611,6 +643,10 @@ void AppendQuickMenuActions(ActionSet &set, int payload) {
 	set.add("open_backlog", "Open the backlog to re-read earlier lines.",
 	        kOpenBacklogSchema);
 	set.add("open_settings", "Open the settings screen.", kOpenSettingsSchema);
+	if (GetPluginConfig().AudioContext && GetPluginConfig().AudioContextMusic) {
+		set.add("check_music", "Recall what music is currently playing.",
+		        kCheckMusicSchema);
+	}
 }
 
 std::string QuickMenuReference() {

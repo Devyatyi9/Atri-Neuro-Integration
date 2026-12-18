@@ -49,6 +49,12 @@ class AudioContext {
 	// empty when nothing is to be said. Keeps what is playing between calls.
 	std::string Describe(std::string const &monitorOutput);
 
+	// Description of a live music reading without its trailing period, or empty
+	// when silent or not spoken of. Reads only the loaded table.
+	std::string DescribeMusic(std::string const &bgm,
+	                          bool playing,
+	                          std::string const &movie) const;
+
 	size_t RowCount() const { return m_Rows.size(); }
 
  private:

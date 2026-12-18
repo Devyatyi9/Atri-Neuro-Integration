@@ -1898,3 +1898,29 @@ bool DispatchDialogLink(bool confirm, char const *tag) {
 	           button),
 	    tag);
 }
+
+bool ProbeCurrentMusic(std::string &bgm,
+                       bool &playing,
+                       std::string &movie,
+                       char const *tag) {
+	std::string raw;
+	if (!QueryString(L"(function(){ if (typeof global.__cm_collectAudio != "
+	                 L"'Object') return '';"
+	                 L"var a = global.__cm_collectAudio();"
+	                 L"return (a.bgm === void ? '' : '' + a.bgm) + '\\t' + "
+	                 L"(a.bgm_playing ? '1' : '0') + '\\t' + "
+	                 L"(a.movie_file === void ? '' : '' + a.movie_file); })()",
+	                 raw, tag)) {
+		return false;
+	}
+	size_t const first = raw.find('\t');
+	size_t const second = first == std::string::npos ? std::string::npos
+	                                                 : raw.find('\t', first + 1);
+	if (second == std::string::npos) {
+		return false;
+	}
+	bgm = raw.substr(0, first);
+	playing = raw.substr(first + 1, second - first - 1) == "1";
+	movie = raw.substr(second + 1);
+	return true;
+}

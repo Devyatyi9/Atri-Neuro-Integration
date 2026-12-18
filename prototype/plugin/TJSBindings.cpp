@@ -1215,6 +1215,16 @@ void LoadAssetTables() {
 	ReadVoiceDescriptionTable();
 }
 
+std::string DescribeMusicTrack(std::string const &bgm,
+                               bool playing,
+                               std::string const &movie) {
+	if (!GetPluginConfig().AudioContext || !GetPluginConfig().AudioContextMusic ||
+	    !g_AudioTableLoaded.load(std::memory_order_acquire)) {
+		return std::string();
+	}
+	return g_AudioContext.DescribeMusic(bgm, playing, movie);
+}
+
 // Everything the plugin gives TJS hangs off one global object, Neuro, which
 // RegisterTJSBindings creates before these attach to it.
 NCB_ATTACH_FUNCTION(test, Neuro, NeuroTestFunction);

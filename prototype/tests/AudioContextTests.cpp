@@ -107,4 +107,17 @@ void RunAudioContextTests() {
 	AudioContext bare;
 	CHECK(bare.Describe("[bgm] BGM09\n[bgm_playing] 1\n[event] se\tse671\n") ==
 	      "You hear music: [BGM09].\nYou hear [se671].");
+
+	// Direct music lookup mirrors what Describe reports, without the period.
+	CHECK(audio.DescribeMusic("BGM02", true, "") ==
+	      "a gentle ray of hope through the depths");
+	CHECK(audio.DescribeMusic("BGM01", true, "") == "[The Sunken City]");
+	CHECK(audio.DescribeMusic("BGM02", false, "").empty());
+	CHECK(audio.DescribeMusic("", true, "").empty());
+	CHECK(audio.DescribeMusic("unknown_track", true, "").empty());
+	CHECK(audio.DescribeMusic("se300", true, "").empty());
+	CHECK(dotted.DescribeMusic("bgm01", true, "") == "a calm theme");
+	CHECK(video.DescribeMusic("bgm01", true, "op_en") == "a rock song");
+	CHECK(video.DescribeMusic("bgm01", true, "clip") == "a calm theme");
+	CHECK(video.DescribeMusic("bgm01", false, "op_en") == "a rock song");
 }

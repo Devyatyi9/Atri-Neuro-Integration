@@ -177,6 +177,9 @@ constexpr char const *const kSaveVoiceSchema =
 constexpr char const *const kReplayVoiceSchema =
     "{\"type\":\"object\",\"properties\":{},"
     "\"additionalProperties\":false}";
+constexpr char const *const kCheckMusicSchema =
+    "{\"type\":\"object\",\"properties\":{},"
+    "\"additionalProperties\":false}";
 constexpr char const *const kPreviousSceneSchema =
     "{\"type\":\"object\",\"properties\":{},"
     "\"additionalProperties\":false}";

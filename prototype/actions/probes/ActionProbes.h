@@ -494,3 +494,10 @@ bool ProbeQuickLoadTitle(std::string &title);
 // The modal confirmation dialog; `confirm` picks the "yes" or "no" link.
 bool ProbeDialogLinkReady(bool confirm, char const *tag);
 bool DispatchDialogLink(bool confirm, char const *tag);
+
+// Live music state from the audio collector: track file name, whether it is
+// playing, and any active video file name.
+bool ProbeCurrentMusic(std::string &bgm,
+                       bool &playing,
+                       std::string &movie,
+                       char const *tag);

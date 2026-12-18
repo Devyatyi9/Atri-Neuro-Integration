@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 void RegisterTJSBindings();
 void UnregisterTJSBindings();
 void RetryInstallExitHookIfReady();
@@ -8,3 +10,9 @@ void RetryInstallExitHookIfReady();
 // game.
 // Waits on the disk, so not for the game's main thread.
 void LoadAssetTables();
+
+// Description of a live music state from the loaded audio table (without a
+// trailing period), or empty when silent, disabled, or not spoken of.
+std::string DescribeMusicTrack(std::string const &bgm,
+                               bool playing,
+                               std::string const &movie);

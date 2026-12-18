@@ -136,6 +136,20 @@ bool AudioContext::Says(std::string const &file, bool end, bool music) const {
 	return !end || music;
 }
 
+std::string AudioContext::DescribeMusic(std::string const &bgm,
+                                        bool playing,
+                                        std::string const &movie) const {
+	std::string const cleanMovie = WithoutLanguage(Trimmed(movie));
+	std::string const cleanBgm = Trimmed(bgm);
+	std::string const music = Find(cleanMovie) ? cleanMovie
+	                          : playing        ? cleanBgm
+	                                           : std::string();
+	if (music.empty() || !Says(music, false, true)) {
+		return std::string();
+	}
+	return Words(music);
+}
+
 std::string AudioContext::Describe(std::string const &monitorOutput) {
 	std::vector<std::string> shots;
 	for (std::string const &line : Split(monitorOutput, '\n')) {
