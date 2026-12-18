@@ -61,6 +61,12 @@ audio_context = on
 audio_context_music = on
 audio_context_sounds = on
 
+# Timed song lyrics for opening and ending songs (neuro-assets\op.tsv, ed.tsv).
+# language: en, jp, both. grouping: stanzas, lines.
+song_lyrics = on
+song_lyrics_language = en
+song_lyrics_grouping = stanzas
+
 # Tell Neuro, once per place, that a game script raised an exception. The
 # plugin log notes the place either way.
 error_notices = off

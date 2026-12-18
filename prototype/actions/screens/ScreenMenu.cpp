@@ -14,6 +14,7 @@
 #include "ActionSet.h"
 #include "NeuroClient.h"
 #include "ScreenNotebook.h"
+#include "TJSExecutor.h"
 
 namespace {
 
@@ -98,6 +99,67 @@ void HandleReadShortcutsAction(std::string const &id, std::string const &data) {
 	                     .c_str(),
 	                 false);
 	NeuroSendActionResult(id.c_str(), true, "Listed the quick menu's actions.");
+}
+
+void HandleSetSongLyricsAction(std::string const &id, std::string const &data) {
+	if (!ProbeStateIsSettingsScreen("set_song_lyrics state")) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "That only works on a settings screen.");
+		return;
+	}
+	int enabledValue = 0;
+	bool const hasEnabled = ParseJsonBoolean(data, "\"enabled\"", enabledValue);
+	std::string language;
+	bool const hasLanguage = ParseJsonString(data, "\"language\"", language);
+	if (!hasEnabled && !hasLanguage) {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    "set_song_lyrics requires \"enabled\" and/or \"language\".");
+		return;
+	}
+	if (hasLanguage && language != "en" && language != "jp" &&
+	    language != "both") {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    "language must be one of \"en\", \"jp\", or \"both\".");
+		return;
+	}
+
+	std::wstring expr = L"(function(){";
+	if (hasEnabled) {
+		expr += enabledValue ? L" Neuro.option('song_lyrics', 'on');"
+		                     : L" Neuro.option('song_lyrics', 'off');";
+	}
+	if (hasLanguage) {
+		if (language == "en") {
+			expr += L" Neuro.option('song_lyrics_language', 'en');";
+		} else if (language == "jp") {
+			expr += L" Neuro.option('song_lyrics_language', 'jp');";
+		} else {
+			expr += L" Neuro.option('song_lyrics_language', 'both');";
+		}
+	}
+	expr +=
+	    L" return Neuro.option('song_lyrics') + ':' + "
+	    L"Neuro.option('song_lyrics_language'); })()";
+
+	std::string state;
+	if (!ExecuteTJSSync(expr.c_str(), &state, 5000, TJSExecMode::Expression) ||
+	    state.find(':') == std::string::npos) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "Could not update song lyrics settings.");
+		return;
+	}
+	size_t const colon = state.find(':');
+	std::string const nowEnabled = state.substr(0, colon);
+	std::string const nowLang = state.substr(colon + 1);
+	std::string const langLabel = nowLang == "jp"     ? "Japanese"
+	                              : nowLang == "both" ? "Japanese and English"
+	                                                  : "English";
+	NeuroSendActionResult(
+	    id.c_str(), true,
+	    ("Song lyrics are now " + nowEnabled + ", language: " + langLabel + ".")
+	        .c_str());
 }
 
 void HandleReturnToTitleAction(std::string const &id, std::string const &data) {
@@ -315,6 +377,8 @@ bool Handle(std::string const &id,
 		HandleConfirmLanguageAction(id, data);
 	} else if (name == "read_shortcuts") {
 		HandleReadShortcutsAction(id, data);
+	} else if (name == "set_song_lyrics") {
+		HandleSetSongLyricsAction(id, data);
 	} else {
 		return false;
 	}
@@ -347,6 +411,10 @@ void AppendMenuActions(ActionSet &set, int tabs, bool canReturnToTitle) {
 	set.add("read_shortcuts",
 	        "List the quick menu's actions and what each one does.",
 	        kReadShortcutsSchema);
+	set.add("set_song_lyrics",
+	        "Turn timed song lyrics on or off for opening and ending songs, "
+	        "or switch their language (en, jp, both).",
+	        kSetSongLyricsSchema);
 }
 
 void AppendDialogActions(ActionSet &set) {

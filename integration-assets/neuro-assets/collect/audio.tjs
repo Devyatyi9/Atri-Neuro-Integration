@@ -107,5 +107,30 @@
 			"se_vol" => kag.sevolume
 		];
 	} incontextof global;
+
+	// Playback position in milliseconds for the active song: video first, then
+	// scene music layer, then kag.bgm. Returns -1 when nothing is playing.
+	global.__cm_audioPosition = function() {
+		try {
+			if (typeof kag.isMoviePlaying != "undefined" && kag.isMoviePlaying()) {
+				if (typeof kag.movies != "undefined" && kag.movies.count > 0
+						&& typeof kag.movies[0] == "Object") {
+					return +kag.movies[0].position;
+				}
+				return -1;
+			}
+			var layer = global.__cm_findSceneMusic();
+			if (typeof layer == "Object" && layer.playing) {
+				var buf = layer.buffer;
+				if (typeof buf == "Object") return +buf.position;
+				return -1;
+			}
+			if (typeof kag.bgm != "undefined" && kag.bgm.inPlaying
+					&& typeof kag.bgm.currentBuffer == "Object") {
+				return +kag.bgm.currentBuffer.position;
+			}
+		} catch (e) {}
+		return -1;
+	} incontextof global;
 	return 1;
 })();

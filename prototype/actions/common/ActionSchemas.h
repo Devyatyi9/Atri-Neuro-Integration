@@ -44,6 +44,11 @@ constexpr char const *const kReturnToTitleSchema =
 constexpr char const *const kReadShortcutsSchema =
     "{\"type\":\"object\",\"properties\":{},"
     "\"additionalProperties\":false}";
+constexpr char const *const kSetSongLyricsSchema =
+    "{\"type\":\"object\",\"properties\":{"
+    "\"enabled\":{\"type\":\"boolean\"},"
+    "\"language\":{\"type\":\"string\",\"enum\":[\"en\",\"jp\",\"both\"]}},"
+    "\"additionalProperties\":false}";
 constexpr char const *const kHideUiSchema =
     "{\"type\":\"object\",\"properties\":{},"
     "\"additionalProperties\":false}";

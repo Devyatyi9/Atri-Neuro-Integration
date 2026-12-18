@@ -174,6 +174,28 @@ void RunPluginConfigTests() {
 	      ParsePluginConfig(L"").AudioContextSounds);
 	CHECK(!ParsePluginConfig(L"audio_context_music = off").AudioContextMusic);
 	CHECK(!ParsePluginConfig(L"audio_context_sounds = off").AudioContextSounds);
+	CHECK(ParsePluginConfig(L"").SongLyrics.enabled);
+	CHECK(ParsePluginConfig(L"").SongLyrics.language == LyricsLanguage::English);
+	CHECK(ParsePluginConfig(L"").SongLyrics.grouping == LyricsGrouping::Stanzas);
+	CHECK(!ParsePluginConfig(L"song_lyrics = off").SongLyrics.enabled);
+	CHECK(ParsePluginConfig(L"song_lyrics_language = jp").SongLyrics.language ==
+	      LyricsLanguage::Japanese);
+	CHECK(ParsePluginConfig(L"song_lyrics_language = both").SongLyrics.language ==
+	      LyricsLanguage::Both);
+	CHECK(
+	    ParsePluginConfig(L"song_lyrics_grouping = lines").SongLyrics.grouping ==
+	    LyricsGrouping::Lines);
+	{
+		PluginConfig cfg = ParsePluginConfig(L"");
+		CHECK(ApplyRuntimeOption(cfg, "song_lyrics", "off"));
+		CHECK(RuntimeOptionValue(cfg, "song_lyrics") == "off");
+		CHECK(ApplyRuntimeOption(cfg, "song_lyrics_language", "both"));
+		CHECK(RuntimeOptionValue(cfg, "song_lyrics_language") == "both");
+		CHECK(ApplyRuntimeOption(cfg, "song_lyrics_grouping", "lines"));
+		CHECK(RuntimeOptionValue(cfg, "song_lyrics_grouping") == "lines");
+		CHECK(!ApplyRuntimeOption(cfg, "song_lyrics_language", "fr"));
+		CHECK(!ApplyRuntimeOption(cfg, "song_lyrics_grouping", "words"));
+	}
 	CHECK(ParsePluginConfig(L"").VoiceDescriptions);
 	CHECK(!ParsePluginConfig(L"voice_descriptions = off").VoiceDescriptions);
 	CHECK(ParsePluginConfig(L"").AutoPause.mode == AutoPauseMode::Boundary);

@@ -23,6 +23,7 @@ void RunSlotPayloadTests();
 void RunPluginConfigTests();
 void RunContextPayloadTests();
 void RunAudioContextTests();
+void RunSongLyricsTests();
 void RunGameErrorWatchTests();
 void RunVoiceDescriptionsTests();
 void RunAutoPauseTests();
@@ -37,6 +38,7 @@ int main() {
 	RunPluginConfigTests();
 	RunContextPayloadTests();
 	RunAudioContextTests();
+	RunSongLyricsTests();
 	RunGameErrorWatchTests();
 	RunVoiceDescriptionsTests();
 	RunAutoPauseTests();

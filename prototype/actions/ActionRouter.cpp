@@ -67,6 +67,9 @@ constexpr int kVoiceKeepingKeyShift = 48;
 // be sent once on entering the loading state, because that happens before the
 // SDK connects.
 std::atomic<bool> g_TitleLoadingNoticeSent(false);
+// One-time hint sent after first-run setup lands and the game reaches the
+// title screen (or story), telling Neuro what lives on the settings screen.
+std::atomic<bool> g_FirstRunHintPending(false);
 // The same problem for the first-run language screen, which comes up in the
 constexpr int kCapabilityStateUnknown = -1;
 // The screen Neuro was last told about. Unlike the synced state it survives a
@@ -445,6 +448,10 @@ void RebuildActionSet() {
 	                              std::memory_order_release);
 }
 
+void NoteFirstRunDetected() {
+	g_FirstRunHintPending.store(true, std::memory_order_release);
+}
+
 // Everything we hold that belongs to one server rather than to the game.
 //
 // A reconnect brings a server that never saw any of it: not the set we sent,
@@ -496,6 +503,19 @@ void TrySendTitleLoadingNotice() {
 	        "The game is starting up. The main menu is not available yet.",
 	        true)) {
 		g_TitleLoadingNoticeSent.store(true, std::memory_order_release);
+	}
+}
+
+void TrySendFirstRunHint() {
+	if (!g_FirstRunHintPending.load(std::memory_order_acquire)) {
+		return;
+	}
+	if (NeuroSendContext(
+	        "Tip: on the settings screen (open_settings), read_shortcuts lists "
+	        "the quick menu's actions, and set_song_lyrics lets you turn timed "
+	        "song lyrics on or off or change their language (en, jp, both).",
+	        true)) {
+		g_FirstRunHintPending.store(false, std::memory_order_release);
 	}
 }
 
@@ -655,6 +675,7 @@ void RefreshPrototypeActionState() {
 		TitleOverlay::NoteScreen(screen.state, ready);
 		if (ready) {
 			SyncCapabilities(kCapabilityStateTitle, title);
+			TrySendFirstRunHint();
 		} else if (SyncedCapabilityKind() != kCapabilityStateTitle) {
 			// Only before the title has resolved. Once it has, a stray
 			// not-ready reading holds the set rather than revoking it.
@@ -687,6 +708,7 @@ void RefreshPrototypeActionState() {
 		} else {
 			SyncCapabilities(kCapabilityStatePlay, ScreenPlay::ReadPayload(screen));
 		}
+		TrySendFirstRunHint();
 	} else if (slotMode) {
 		// The slot screens go by the scenario they run, not by the state string:
 		// the tabs move between the scenarios while the state keeps naming the

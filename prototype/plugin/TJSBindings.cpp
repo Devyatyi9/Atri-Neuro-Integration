@@ -29,6 +29,7 @@
 #include "PluginConfig.h"
 #include "PluginLifecycle.h"
 #include "ScreenNotebook.h"
+#include "SongLyrics.h"
 #include "TJSBindings.h"
 #include "TJSExecutor.h"
 #include "UtfConversion.h"
@@ -60,6 +61,8 @@ static tjs_error TJS_INTF_METHOD NeuroTestFunction(tTJSVariant *result,
 // the game's main thread; the flags are what keep the two apart without a lock.
 static AudioContext g_AudioContext;
 static std::atomic<bool> g_AudioTableLoaded(false);
+static SongLyrics g_SongLyrics;
+static std::atomic<bool> g_SongLyricsLoaded(false);
 static VoiceDescriptions g_VoiceDescriptions;
 static std::atomic<bool> g_VoiceTableLoaded(false);
 
@@ -107,6 +110,16 @@ static void ReadAudioContextTable() {
 	g_AudioTableLoaded.store(true, std::memory_order_release);
 	Log(("[Audio] table: " + std::to_string(g_AudioContext.RowCount()) +
 	     " row(s)\n")
+	        .c_str());
+}
+
+static void ReadSongLyricsTables() {
+	g_SongLyrics.LoadTrack("op", ReadAssetText(L"op.tsv"));
+	g_SongLyrics.LoadTrack("ed", ReadAssetText(L"ed.tsv"));
+	g_SongLyrics.AddAlias("op_short", "op");
+	g_SongLyrics.Configure(GetPluginConfig().SongLyrics);
+	g_SongLyricsLoaded.store(true, std::memory_order_release);
+	Log(("[Lyrics] tracks: " + std::to_string(g_SongLyrics.TrackCount()) + "\n")
 	        .c_str());
 }
 
@@ -198,11 +211,16 @@ static tjs_error TJS_INTF_METHOD NeuroOption(tTJSVariant *result,
 			Log(("[Config] " + key + " = " + value + "\n").c_str());
 			g_AudioContext.SetKinds(GetPluginConfig().AudioContextMusic,
 			                        GetPluginConfig().AudioContextSounds);
+			if (g_SongLyricsLoaded.load(std::memory_order_acquire)) {
+				g_SongLyrics.Configure(GetPluginConfig().SongLyrics);
+			}
 			// An open notebook would be left with no action to close it.
 			if (!GetPluginConfig().Notebook) {
 				ScreenNotebook::Close();
 			}
-			RebuildActionSet();
+			if (key.compare(0, 11, "song_lyrics") != 0) {
+				RebuildActionSet();
+			}
 		}
 	}
 	if (result) {
@@ -523,6 +541,9 @@ NeuroSendContextFromTJS(tTJSVariant *result,
 
 	LogTagFile(utf8Output.c_str());
 	ScreenNotebook::NoteMonitorOutput(utf8Output);
+	if (g_SongLyricsLoaded.load(std::memory_order_acquire)) {
+		g_SongLyrics.ObserveMonitor(utf8Output);
+	}
 
 	// Kept for the whole run: what she was told survives a reconnect.
 	static ToldLines told;
@@ -1185,6 +1206,7 @@ static tjs_error TJS_INTF_METHOD NeuroExec(tTJSVariant *result,
 
 void LoadAssetTables() {
 	ReadAudioContextTable();
+	ReadSongLyricsTables();
 	ReadVoiceDescriptionTable();
 }
 
@@ -1397,8 +1419,11 @@ static void RetryFirstRunIfReady() {
 	g_FirstRunChecked = true;
 	// Only a profile that is genuinely new: with first_run = apply the script
 	// answers "applied" on every start.
-	if (answer == "2" && mode == FirstRunMode::Auto) {
-		ScreenNotebook::SetAsideNotebooks();
+	if (answer == "2") {
+		if (mode == FirstRunMode::Auto) {
+			ScreenNotebook::SetAsideNotebooks();
+		}
+		NoteFirstRunDetected();
 	}
 	Log(answer == "2" ? "[FirstRun] one-time settings applied\n"
 	    : answer == "1"
@@ -1442,18 +1467,43 @@ static void SyncNotebookUnlock() {
 	}
 }
 
-// The context monitor is polled after each scenario tag, and Extra runs none:
-// without this its music player would be heard of only on leaving.
+// The context monitor is polled after each scenario tag, and Extra and active
+// movies run none: without this their audio changes would only be seen on exit.
 static void PollTaglessScreen() {
 	std::string polled;
 	ExecuteTJSSync(
-	    L"(function(){ if (typeof SystemHook == 'undefined' || "
-	    L"SystemHook.currentState != 'cgmode') return 0; "
+	    L"(function(){ var extra = typeof SystemHook != 'undefined' && "
+	    L"SystemHook.currentState == 'cgmode'; "
+	    L"var movie = typeof kag != 'undefined' && typeof kag.isMoviePlaying "
+	    L"!= 'undefined' && kag.isMoviePlaying(); "
+	    L"if (!extra && !movie) return 0; "
 	    L"var data = global.Neuro.execFile("
 	    L"'neuro-assets/context_monitor.tjs', 1); "
 	    L"if (data != '') global.Neuro.sendContextFromTJS(data); "
 	    L"return 1; })()",
 	    &polled, 5000, TJSExecMode::Expression);
+}
+
+// Reads playback position only while a song with loaded lyrics is playing, so
+// ordinary gameplay pays no TJS call.
+static void PollSongLyrics() {
+	if (!g_SongLyricsLoaded.load(std::memory_order_acquire) ||
+	    !g_SongLyrics.NeedsPosition()) {
+		return;
+	}
+	std::string posText;
+	if (!ExecuteTJSSync(
+	        L"(function(){ return typeof global.__cm_audioPosition == "
+	        L"'Object' ? global.__cm_audioPosition() : -1; })()",
+	        &posText, 5000, TJSExecMode::Expression) ||
+	    posText.empty()) {
+		return;
+	}
+	int const posMs = atoi(posText.c_str());
+	std::string const line = g_SongLyrics.Advance(posMs, NeuroIsReady());
+	if (!line.empty()) {
+		NeuroSendContext(line.c_str(), true);
+	}
 }
 
 // What started playing while Neuro was away is told once she is there; the
@@ -1482,6 +1532,7 @@ static tjs_error TJS_INTF_METHOD NeuroPrototypeUpkeep(tTJSVariant *result,
 	SyncNotebookUnlock();
 	PollTaglessScreen();
 	TellUnheardAudio();
+	PollSongLyrics();
 	ConnectionIndicator::Update(NeuroIsConnected());
 	if (result) {
 		*result = (tTVInteger)1;

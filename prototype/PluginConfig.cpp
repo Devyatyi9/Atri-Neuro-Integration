@@ -137,7 +137,14 @@ wchar_t const *const kDefaultConfigText =
     L"; The two kinds apart: the music, and the sounds (looping background "
     L"sounds and sound effects).\n"
     L"audio_context_music = on\n"
-    L"audio_context_sounds = on\n";
+    L"audio_context_sounds = on\n"
+    L"\n"
+    L"; Timed song lyrics for opening and ending songs (neuro-assets\\op.tsv, "
+    L"ed.tsv).\n"
+    L"; language: en, jp, both. grouping: stanzas, lines.\n"
+    L"song_lyrics = on\n"
+    L"song_lyrics_language = en\n"
+    L"song_lyrics_grouping = stanzas\n";
 
 bool ReadSwitch(std::wstring const &value, bool &out) {
 	// Every spelling a person reasonably writes for a switch. Anything else
@@ -148,6 +155,34 @@ bool ReadSwitch(std::wstring const &value, bool &out) {
 	}
 	if (value == L"off" || value == L"false" || value == L"no" || value == L"0") {
 		out = false;
+		return true;
+	}
+	return false;
+}
+
+bool ReadLyricsLanguage(std::wstring const &value, LyricsLanguage &out) {
+	if (value == L"en" || value == L"english" || value == L"translation") {
+		out = LyricsLanguage::English;
+		return true;
+	}
+	if (value == L"jp" || value == L"japanese" || value == L"original") {
+		out = LyricsLanguage::Japanese;
+		return true;
+	}
+	if (value == L"both") {
+		out = LyricsLanguage::Both;
+		return true;
+	}
+	return false;
+}
+
+bool ReadLyricsGrouping(std::wstring const &value, LyricsGrouping &out) {
+	if (value == L"stanzas") {
+		out = LyricsGrouping::Stanzas;
+		return true;
+	}
+	if (value == L"lines") {
+		out = LyricsGrouping::Lines;
 		return true;
 	}
 	return false;
@@ -372,6 +407,18 @@ void ApplySetting(PluginConfig &config,
 		ReadSwitch(value, config.AudioContextSounds);
 		return;
 	}
+	if (key == L"song_lyrics") {
+		ReadSwitch(value, config.SongLyrics.enabled);
+		return;
+	}
+	if (key == L"song_lyrics_language") {
+		ReadLyricsLanguage(value, config.SongLyrics.language);
+		return;
+	}
+	if (key == L"song_lyrics_grouping") {
+		ReadLyricsGrouping(value, config.SongLyrics.grouping);
+		return;
+	}
 	if (key == L"ws_url") {
 		config.WsUrl = EnsureWsScheme(Narrow(value));
 		return;
@@ -526,6 +573,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.AudioContext = true;
 	config.AudioContextMusic = true;
 	config.AudioContextSounds = true;
+	config.SongLyrics = {true, LyricsLanguage::English, LyricsGrouping::Stanzas};
 
 	std::size_t start = 0;
 	while (start <= text.size()) {
@@ -624,16 +672,42 @@ PluginConfig const &GetPluginConfig() {
 bool ApplyRuntimeOption(PluginConfig &config,
                         std::string const &key,
                         std::string const &value) {
+	std::wstring const word(value.begin(), value.end());
+	if (key == "song_lyrics") {
+		return ReadSwitch(word, config.SongLyrics.enabled);
+	}
+	if (key == "song_lyrics_language") {
+		return ReadLyricsLanguage(word, config.SongLyrics.language);
+	}
+	if (key == "song_lyrics_grouping") {
+		return ReadLyricsGrouping(word, config.SongLyrics.grouping);
+	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {
 		return false;
 	}
-	std::wstring const word(value.begin(), value.end());
 	return ReadSwitch(word, config.*(entry->field));
 }
 
 std::string RuntimeOptionValue(PluginConfig const &config,
                                std::string const &key) {
+	if (key == "song_lyrics") {
+		return config.SongLyrics.enabled ? "on" : "off";
+	}
+	if (key == "song_lyrics_language") {
+		switch (config.SongLyrics.language) {
+			case LyricsLanguage::English:
+				return "en";
+			case LyricsLanguage::Japanese:
+				return "jp";
+			case LyricsLanguage::Both:
+				return "both";
+		}
+	}
+	if (key == "song_lyrics_grouping") {
+		return config.SongLyrics.grouping == LyricsGrouping::Stanzas ? "stanzas"
+		                                                             : "lines";
+	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {
 		return {};

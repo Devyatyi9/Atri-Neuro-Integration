@@ -150,6 +150,8 @@ if(ATRI_BUILD_PROTOTYPE)
         prototype/neuro/AutoPause.cpp
         prototype/neuro/AutoPause.h
         prototype/neuro/AudioContext.h
+        prototype/neuro/SongLyrics.cpp
+        prototype/neuro/SongLyrics.h
         prototype/neuro/GameErrorWatch.cpp
         prototype/neuro/GameErrorWatch.h
         prototype/neuro/ContextPayload.cpp
@@ -246,11 +248,14 @@ if(ATRI_BUILD_PROTOTYPE)
         prototype/neuro/AudioContext.cpp
         prototype/neuro/AutoPause.cpp
         prototype/neuro/AutoPause.h
+        prototype/neuro/SongLyrics.cpp
+        prototype/neuro/SongLyrics.h
         prototype/neuro/ContextPayload.cpp
         prototype/neuro/GameErrorWatch.cpp
         prototype/neuro/VoiceDescriptions.cpp
         prototype/tests/ActionJsonTests.cpp
         prototype/tests/AudioContextTests.cpp
+        prototype/tests/SongLyricsTests.cpp
         prototype/tests/GameErrorWatchTests.cpp
         prototype/tests/NotebookGateTests.cpp
         prototype/tests/NotebookStoreTests.cpp

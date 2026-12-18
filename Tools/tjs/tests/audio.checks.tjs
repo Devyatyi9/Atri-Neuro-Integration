@@ -56,4 +56,19 @@ assert(audio["voice_file"] == "ATR_b999_001.opus",
 	"playing voice not collected, got '" + audio["voice_file"] + "'");
 kag.voices[0].status = "stop";
 
+// --- playback position across movie, scene layer, and kag.bgm ---
+assert(global.__cm_audioPosition() == 34567,
+	"movie position not read, got " + global.__cm_audioPosition());
+kag.isMoviePlaying = function() { return false; };
+global.__stubEnvObjects["bgm"]._filename = "op_short";
+global.__stubEnvObjects["bgm"].playing = 1;
+assert(global.__cm_audioPosition() == 12345,
+	"scene bgm position not read, got " + global.__cm_audioPosition());
+global.__stubEnvObjects["bgm"]._filename = "";
+assert(global.__cm_audioPosition() == 23456,
+	"kag.bgm position not read, got " + global.__cm_audioPosition());
+kag.bgm.inPlaying = 0;
+assert(global.__cm_audioPosition() == -1,
+	"idle position was not -1, got " + global.__cm_audioPosition());
+
 return "audio: ok";
