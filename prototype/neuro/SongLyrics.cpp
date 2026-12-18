@@ -147,6 +147,7 @@ void SongLyrics::ObserveMonitor(std::string const &monitorOutput) {
 		m_NextUnit = 0;
 		m_LastPosMs = -1;
 		m_Synced = false;
+		m_HeaderSent = false;
 	}
 }
 
@@ -182,6 +183,7 @@ void SongLyrics::ResetPlayback() {
 	m_NextUnit = 0;
 	m_LastPosMs = -1;
 	m_Synced = false;
+	m_HeaderSent = false;
 }
 
 std::vector<SongLyrics::Unit> SongLyrics::BuildUnits(
@@ -204,10 +206,22 @@ std::vector<SongLyrics::Unit> SongLyrics::BuildUnits(
 	return units;
 }
 
-std::string SongLyrics::FormatUnit(Unit const &unit) const {
-	std::string out = "Lyrics:";
-	for (Line const *line : unit.lines) {
-		out += "\n";
+std::string SongLyrics::FormatUnit(Unit const &unit, bool includeHeader) const {
+	std::string out;
+	if (includeHeader) {
+		out = "Lyrics:\n";
+	}
+	bool const both = m_Settings.language == LyricsLanguage::Both;
+	// UTF-8 eighth notes (U+266A, U+266B) written as bytes so MSVC without
+	// /utf-8 does not reinterpret them through the host ANSI code page.
+	char const *const kNote = "\xE2\x99\xAA ";
+	char const *const kTransNote = "\xE2\x99\xAB ";
+	for (size_t i = 0; i < unit.lines.size(); ++i) {
+		Line const *line = unit.lines[i];
+		if (i > 0) {
+			out += both ? "\n\n" : "\n";
+		}
+		out += kNote;
 		switch (m_Settings.language) {
 			case LyricsLanguage::English:
 				out += !line->en.empty() ? line->en : line->jp;
@@ -217,7 +231,7 @@ std::string SongLyrics::FormatUnit(Unit const &unit) const {
 				break;
 			case LyricsLanguage::Both:
 				if (!line->jp.empty() && !line->en.empty()) {
-					out += line->jp + " - " + line->en;
+					out += line->jp + "\n" + kTransNote + line->en;
 				} else {
 					out += !line->en.empty() ? line->en : line->jp;
 				}
@@ -241,6 +255,7 @@ std::string SongLyrics::AdvanceTrack(std::string const &track,
 		m_NextUnit = 0;
 		m_LastPosMs = -1;
 		m_Synced = false;
+		m_HeaderSent = false;
 	}
 	if (resolved.empty() || !m_Settings.enabled || skipping || positionMs < 0) {
 		return std::string();
@@ -254,6 +269,7 @@ std::string SongLyrics::AdvanceTrack(std::string const &track,
 
 	if (m_LastPosMs >= 0 && positionMs + kRestartThresholdMs < m_LastPosMs) {
 		m_NextUnit = 0;
+		m_HeaderSent = false;
 	}
 	if (!m_Synced) {
 		m_Synced = true;
@@ -276,7 +292,8 @@ std::string SongLyrics::AdvanceTrack(std::string const &track,
 		++m_NextUnit;
 	}
 	if (m_NextUnit < units.size() && positionMs >= units[m_NextUnit].startMs) {
-		std::string const text = FormatUnit(units[m_NextUnit]);
+		std::string const text = FormatUnit(units[m_NextUnit], !m_HeaderSent);
+		m_HeaderSent = true;
 		++m_NextUnit;
 		return text;
 	}

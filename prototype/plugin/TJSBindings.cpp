@@ -116,7 +116,12 @@ static void ReadAudioContextTable() {
 static void ReadSongLyricsTables() {
 	g_SongLyrics.LoadTrack("op", ReadAssetText(L"op.tsv"));
 	g_SongLyrics.LoadTrack("ed", ReadAssetText(L"ed.tsv"));
+	g_SongLyrics.LoadTrack("ed_short1", ReadAssetText(L"ed_short1.tsv"));
+	g_SongLyrics.LoadTrack("ed_short_voonly",
+	                       ReadAssetText(L"ed_short_voonly.tsv"));
+	g_SongLyrics.LoadTrack("ed_voonly", ReadAssetText(L"ed_voonly.tsv"));
 	g_SongLyrics.AddAlias("op_short", "op");
+	g_SongLyrics.AddAlias("ed_short2", "ed");
 	g_SongLyrics.Configure(GetPluginConfig().SongLyrics);
 	g_SongLyricsLoaded.store(true, std::memory_order_release);
 	Log(("[Lyrics] tracks: " + std::to_string(g_SongLyrics.TrackCount()) + "\n")

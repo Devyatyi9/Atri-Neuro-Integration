@@ -73,7 +73,7 @@ class SongLyrics {
 
 	std::string ResolveTrack(std::string const &track) const;
 	std::vector<Unit> BuildUnits(std::vector<Line> const &lines) const;
-	std::string FormatUnit(Unit const &unit) const;
+	std::string FormatUnit(Unit const &unit, bool includeHeader) const;
 
 	SongLyricsSettings m_Settings;
 	std::map<std::string, std::vector<Line>> m_Tracks;
@@ -90,4 +90,5 @@ class SongLyrics {
 	size_t m_NextUnit = 0;
 	int m_LastPosMs = -1;
 	bool m_Synced = false;
+	bool m_HeaderSent = false;
 };
