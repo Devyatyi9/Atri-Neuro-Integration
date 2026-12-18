@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <cstdio>  // IWYU pragma: keep -- declares sprintf_s
 #include <string>
 
@@ -299,6 +300,34 @@ ULONGLONG g_MusicMovedAt = 0;
 // list is not announced while it is: the announcement ends by naming
 // switch_track, and that is not registered behind an open picture.
 bool g_ViewOpen = false;
+// The gallery page last seen on the grid and the one last told to Neuro
+// (0-based, -1 when unknown or not yet announced). Atomic because
+// HandleGalleryPageAction updates it from the action worker thread so Neuro's
+// own switch is not announced twice.
+int g_CurrentGalleryPage = -1;
+int g_CurrentGalleryPageCount = 0;
+int g_CurrentGallerySquares = 0;
+std::atomic<int> g_LastGalleryPage(-1);
+// Suppresses manual-change polling briefly after Neuro's own gallery_page call
+// while the scenario finishes moving Current.page to the requested page.
+constexpr ULONGLONG kGalleryPageSettleMs = 1500;
+std::atomic<ULONGLONG> g_GalleryActionUntil(0);
+
+void SendGalleryPageContext(bool switched) {
+	if (g_ViewOpen || g_CurrentGalleryPageCount <= 0 ||
+	    g_CurrentGalleryPage < 0) {
+		return;
+	}
+	int const page = g_CurrentGalleryPage;
+	g_LastGalleryPage.store(page, std::memory_order_release);
+	std::string const text =
+	    std::string(switched ? "The scene grid switched to page "
+	                         : "The scene grid is on page ") +
+	    std::to_string(page + 1) + " of " +
+	    std::to_string(g_CurrentGalleryPageCount) + " (" +
+	    std::to_string(g_CurrentGallerySquares) + " scenes).";
+	NeuroSendContext(text.c_str(), false);
+}
 
 void HandleMusicScrollBarAction(std::string const &id,
                                 std::string const &data) {
@@ -449,8 +478,14 @@ void HandleGalleryPageAction(std::string const &id, std::string const &data) {
 	}
 	char button[16];
 	sprintf_s(button, "page%d", number - 1);
+	int const previousPage =
+	    g_LastGalleryPage.exchange(number - 1, std::memory_order_acq_rel);
+	g_GalleryActionUntil.store(GetTickCount64() + kGalleryPageSettleMs,
+	                           std::memory_order_release);
 	if (!ProbeScreenButtonReady(button, "gallery_page button") ||
 	    !DispatchScreenButton(button, "gallery_page dispatch")) {
+		g_GalleryActionUntil.store(0, std::memory_order_release);
+		g_LastGalleryPage.store(previousPage, std::memory_order_release);
 		NeuroSendActionResult(id.c_str(), false, "Could not reach that page.");
 		return;
 	}
@@ -563,6 +598,8 @@ void SendEnteringContext() {
 	g_LastMusicList.clear();
 	g_LastMusicPosition = -1;
 	g_MusicMoved = false;
+	g_LastGalleryPage.store(-1, std::memory_order_release);
+	SendGalleryPageContext(false);
 	SendMusicListContext();
 }
 
@@ -571,6 +608,14 @@ void PollMusicWindow() {
 	// picture, so closing it finds the poll where it was.
 	if (g_ViewOpen) {
 		return;
+	}
+	if (g_CurrentGalleryPageCount > 0 && g_CurrentGalleryPage >= 0 &&
+	    GetTickCount64() >=
+	        g_GalleryActionUntil.load(std::memory_order_acquire)) {
+		int const lastPage = g_LastGalleryPage.load(std::memory_order_acquire);
+		if (lastPage != g_CurrentGalleryPage) {
+			SendGalleryPageContext(lastPage >= 0);
+		}
 	}
 	int position = 0;
 	int limit = 0;
@@ -596,6 +641,11 @@ void ForgetMusicWindow() {
 	g_LastMusicPosition = -1;
 	g_ViewOpen = false;
 	g_LastMusicList.clear();
+	g_CurrentGalleryPage = -1;
+	g_CurrentGalleryPageCount = 0;
+	g_CurrentGallerySquares = 0;
+	g_LastGalleryPage.store(-1, std::memory_order_release);
+	g_GalleryActionUntil.store(0, std::memory_order_release);
 }
 
 void AppendActions(ActionSet &set, int payload) {
@@ -699,6 +749,9 @@ bool ReadPayload(int &payload) {
 		}
 	}
 	g_ViewOpen = gallery.viewOpen;
+	g_CurrentGalleryPage = gallery.page;
+	g_CurrentGalleryPageCount = gallery.pageCount;
+	g_CurrentGallerySquares = gallery.squareCount;
 	payload = gallery.scrollMask | (gallery.viewOpen ? kViewOpenFlag : 0) |
 	          (gallery.variantsLeft > 0 ? kMoreViewsFlag : 0) |
 	          (gallery.squareCount << kSquareShift) |
