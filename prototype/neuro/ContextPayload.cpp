@@ -145,10 +145,42 @@ std::string DescribeDialogue(std::string const &name,
 	return HasVisibleCharacters(name) ? name + ": " + text : text;
 }
 
+// Scenario speech lines carry their own outer quotes, while speech/started
+// servers wrap `text` in quotes themselves; strip one matching outer pair so
+// the delivered line is not double-quoted.
+std::string StripOuterSpeechQuotes(std::string const &text) {
+	struct QuotePair {
+		char const *open;
+		size_t openLen;
+		char const *close;
+		size_t closeLen;
+	};
+	static QuotePair const kPairs[] = {
+	    {"\"", 1, "\"", 1},
+	    {"\xE3\x80\x8C", 3, "\xE3\x80\x8D", 3},
+	    {"\xE3\x80\x8E", 3, "\xE3\x80\x8F", 3},
+	    {"\xE2\x80\x9C", 3, "\xE2\x80\x9D", 3},
+	};
+	for (QuotePair const &pair : kPairs) {
+		if (text.size() >= pair.openLen + pair.closeLen &&
+		    text.compare(0, pair.openLen, pair.open) == 0 &&
+		    text.compare(text.size() - pair.closeLen, pair.closeLen, pair.close) ==
+		        0) {
+			std::string const inner =
+			    text.substr(pair.openLen, text.size() - pair.openLen - pair.closeLen);
+			if (inner.find(pair.close) == std::string::npos) {
+				return inner;
+			}
+		}
+	}
+	return text;
+}
+
 SpokenLine DescribeSpokenLine(std::string const &name,
                               std::string const &text) {
 	// The name is hidden on screen, so it is not given away here either.
-	return {HasVisibleCharacters(name) ? name : "???", RestoreBreaks(text)};
+	return {HasVisibleCharacters(name) ? name : "???",
+	        StripOuterSpeechQuotes(RestoreBreaks(text))};
 }
 
 ContextPayload BuildContextPayload(std::string const &monitorOutput,

@@ -53,7 +53,26 @@ void RunLineMemoryTests() {
 void RunSpokenLineTests() {
 	SpokenLine const line = DescribeSpokenLine("Atri", "\"I'll be your leg!\"");
 	CHECK(line.speaker == "Atri");
-	CHECK(line.text == "\"I'll be your leg!\"");
+	CHECK(line.text == "I'll be your leg!");
+
+	// Corner and curly quotes are stripped too; thoughts in parentheses stay.
+	CHECK(DescribeSpokenLine("Atri",
+	                         "\xE3\x80\x8C"
+	                         "hi"
+	                         "\xE3\x80\x8D")
+	          .text == "hi");
+	CHECK(DescribeSpokenLine("Radio",
+	                         "\xE3\x80\x8E"
+	                         "news"
+	                         "\xE3\x80\x8F")
+	          .text == "news");
+	CHECK(DescribeSpokenLine("Atri",
+	                         "\xE2\x80\x9C"
+	                         "cn"
+	                         "\xE2\x80\x9D")
+	          .text == "cn");
+	CHECK(DescribeSpokenLine("Atri", "(Hmm...)").text == "(Hmm...)");
+	CHECK(DescribeSpokenLine("Atri", "\"a\" \"b\"").text == "\"a\" \"b\"");
 
 	// Speech needs a speaker, and a voiced line with no name plate has an
 	// unknown one.
