@@ -9,10 +9,19 @@ assert(typeof global.__neuroFirstRun == "Object", "the first-run function was no
 assert(kag.sflags.neuroFirstRunApplied, "the mark was not written");
 assert(global.__stubSysArgCalls.count == 1 && global.__stubSysArgCalls[0] == "curmove=no",
 	"cursor placement was not turned off once, calls: " + global.__stubSysArgCalls.join(","));
+assert(kag.textspeed == 15, "textspeed was not set to 15, got " + kag.textspeed);
+assert(kag.autospeed == 10, "autospeed was not set to 10, got " + kag.autospeed);
+assert(kag.drawspeed == 1, "drawspeed was not set to 1, got " + kag.drawspeed);
+assert(kag.autoModeWaitVoice == 1,
+	"autoModeWaitVoice was not set to 1, got " + kag.autoModeWaitVoice);
 assert(kag.__stubSystemSaves == 1,
 	"the mark was not saved exactly once, saves " + kag.__stubSystemSaves);
 
 // Every later launch finds the mark and must leave sf and its file alone.
+kag.textspeed = 80;
+kag.autospeed = 50;
+kag.drawspeed = 2;
+kag.autoModeWaitVoice = 0;
 var again = global.__neuroFirstRun();
 assert(again == 1, "an applied run was applied again, got " + again);
 assert(kag.__stubSystemSaves == 1,
@@ -21,11 +30,15 @@ assert(kag.__stubSystemSaves == 1,
 // turned it back on in the options screen.
 assert(global.__stubSysArgCalls.count == 1,
 	"an applied run changed the setting again, calls: " + global.__stubSysArgCalls.join(","));
+assert(kag.textspeed == 80 && kag.autospeed == 50 && kag.drawspeed == 2 && kag.autoModeWaitVoice == 0,
+	"an applied run overwrote player speed settings");
 
 // A lost or restored-from-backup file has no mark: apply again.
 delete kag.sflags.neuroFirstRunApplied;
 var restored = global.__neuroFirstRun();
 assert(restored == 2, "a missing mark was not applied again, got " + restored);
+assert(kag.textspeed == 15 && kag.autospeed == 10 && kag.drawspeed == 1 && kag.autoModeWaitVoice == 1,
+	"re-applying did not restore first-run speed settings");
 assert(kag.__stubSystemSaves == 2,
 	"re-applying did not save, saves " + kag.__stubSystemSaves);
 

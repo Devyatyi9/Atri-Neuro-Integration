@@ -54,6 +54,11 @@ kag.kagPlugins = [ %[ envobjects: global.__stubEnvObjects ] ];
 // System variables and their save, counted: the first-run script must save once
 // when it writes its mark, and not at all when the mark is already there.
 kag.sflags = %[];
+kag.scflags = %[];
+kag.textspeed = 80;
+kag.autospeed = 50;
+kag.drawspeed = 2;
+kag.autoModeWaitVoice = 0;
 kag.__stubSystemSaves = 0;
 kag.saveSystemVariables = function() { global.kag.__stubSystemSaves++; };
 // The game's switch for engine arguments, the way its options screen sets them.
