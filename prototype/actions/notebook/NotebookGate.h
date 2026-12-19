@@ -14,6 +14,8 @@ enum class Reason {
 	InHand,
 	// The story has not reached the first notebook.
 	NotYet,
+	// Dropped on the island, before Atri notices it is gone.
+	Missing,
 	// The first is lost and the second not bought yet.
 	Lost,
 	// Not a scene of the story: a menu, a replay from the gallery.

@@ -18,6 +18,8 @@ struct Mark {
 };
 // She takes the notebook out and writes for the first time.
 constexpr Mark kFirstWritten = {"b114", 1644};
+// She waves her dress as a flag on the island and drops it without noticing.
+constexpr Mark kFirstDropped = {"b304", 1817};
 // "I don't have my logbook."
 constexpr Mark kFirstLost = {"b304", 2210};
 // She shows the one she bought.
@@ -60,8 +62,11 @@ Access At(std::string const &scenario, int line) {
 	} else if (!Reached(index, line, kFirstWritten)) {
 		access.reason = Reason::NotYet;
 		return access;
-	} else if (!Reached(index, line, kFirstLost)) {
+	} else if (!Reached(index, line, kFirstDropped)) {
 		access.first = true;
+	} else if (!Reached(index, line, kFirstLost)) {
+		access.reason = Reason::Missing;
+		return access;
 	} else if (!Reached(index, line, kSecondBought)) {
 		access.reason = Reason::Lost;
 		return access;

@@ -13,10 +13,15 @@ void RunNotebookGateTests() {
 	CHECK(At("b114.ks", 1643).reason == Reason::NotYet);
 	CHECK(!At("b114.ks", 1643).Any());
 
-	// The first, from that line until it is lost.
+	// The first, from that line until it is dropped on the island.
 	CHECK(At("b114.ks", 1644).first && !At("b114.ks", 1644).second);
 	CHECK(At("b207.ks", 1).first);
-	CHECK(At("b304.ks", 2209).first);
+	CHECK(At("b304.ks", 1816).first);
+
+	// Missing from the flag scene until Atri notices it is gone.
+	CHECK(At("b304.ks", 1817).reason == Reason::Missing);
+	CHECK(!At("b304.ks", 1817).Any());
+	CHECK(At("b304.ks", 2209).reason == Reason::Missing);
 
 	// Lost at the end of one scene, into the start of the next.
 	CHECK(At("b304.ks", 2210).reason == Reason::Lost);

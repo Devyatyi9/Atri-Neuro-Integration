@@ -37,6 +37,9 @@ constexpr int kAccessUnknown = -1;
 std::atomic<int> g_StoryAccess(kAccessUnknown);
 // The access the last refresh acted on, to tell a change from a standing state.
 std::atomic<int> g_FollowedAccess(kAccessUnknown);
+// Set when Neuro discovers the dropped notebook before the story announces it,
+// so the announcement line does not repeat the news.
+std::atomic<bool> g_MissingNoticed(false);
 // The scene the story stands in, and the one the last refresh saw. A notebook
 // changes hands inside a scene; a change that comes with another scene is a
 // save loaded or a jump, not something that happened.
@@ -328,6 +331,9 @@ void HandleOpen(std::string const &id, std::string const &data) {
 		char const *why = "There is no notebook to open here.";
 		if (access.reason == NotebookGate::Reason::NotYet) {
 			why = "You do not have a notebook yet.";
+		} else if (access.reason == NotebookGate::Reason::Missing) {
+			g_MissingNoticed.store(true);
+			why = "You can't find your notebook.";
 		} else if (access.reason == NotebookGate::Reason::Lost) {
 			why = "You lost your notebook.";
 		}
@@ -872,6 +878,7 @@ void FollowStory() {
 	int const jumps = g_Jumps.load();
 	if (g_FollowedJumps.exchange(jumps) != jumps) {
 		g_QuietUntil.store(GetTickCount64() + kJumpSettleMs);
+		g_MissingNoticed.store(false);
 		if (g_Open.exchange(0) != 0) {
 			Tell("Your notebook was closed: the story moved somewhere else.", true);
 		}
@@ -886,7 +893,12 @@ void FollowStory() {
 	NotebookGate::Access const access = Unpack(now);
 	if (g_Open.load() != 0 && !Has(access, Book())) {
 		g_Open.store(0);
-		Tell("Your notebook was closed: you no longer have it.", true);
+		if (access.reason == NotebookGate::Reason::Missing) {
+			g_MissingNoticed.store(true);
+			Tell("Your notebook was closed: you can't find it.", true);
+		} else {
+			Tell("Your notebook was closed: you no longer have it.", true);
+		}
 	}
 	// Where this run starts is not news, nor is where a jump lands; only what
 	// changes while she watches.
@@ -900,11 +912,21 @@ void FollowStory() {
 		return;
 	}
 	if (!was.Any() && access.Any()) {
+		g_MissingNoticed.store(false);
 		Tell(
 		    "You've got a notebook! open_notebook, in the quick "
 		    "menu, opens it to read or write.",
 		    false);
+	} else if (access.reason == NotebookGate::Reason::Missing) {
+		// Dropped on the island without Atri noticing yet; stay quiet until
+		// she either tries to open it or the story announces the loss.
+	} else if (access.reason == NotebookGate::Reason::Lost &&
+	           (was.Any() || was.reason == NotebookGate::Reason::Missing)) {
+		if (!g_MissingNoticed.exchange(false)) {
+			Tell("You lost your notebook.", true);
+		}
 	} else if (was.Any() && !access.Any()) {
+		g_MissingNoticed.store(false);
 		// The story says so itself, and there is nothing for her to do about it.
 		Tell("You lost your notebook.", true);
 	} else if (!was.Both() && access.Both()) {
