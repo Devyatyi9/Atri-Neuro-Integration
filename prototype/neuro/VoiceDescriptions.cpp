@@ -18,6 +18,17 @@ std::string Prefix(std::string const &file) {
 	return Lowered(file.substr(0, file.find('_')));
 }
 
+// "prefix_scene" from "prefix_scene_number", or empty when absent.
+std::string SceneKey(std::string const &file) {
+	size_t const first = file.find('_');
+	size_t const second =
+	    first == std::string::npos ? first : file.find('_', first + 1);
+	if (second == std::string::npos) {
+		return {};
+	}
+	return Lowered(file.substr(0, second));
+}
+
 std::string Trimmed(std::string const &text) {
 	size_t const begin = text.find_first_not_of(" \r");
 	if (begin == std::string::npos) {
@@ -47,10 +58,10 @@ void VoiceDescriptions::LoadTable(std::string const &text) {
 		if (second == std::string::npos) {
 			continue;
 		}
-		std::string const prefix = Prefix(Trimmed(line.substr(0, first)));
+		std::string const key = Lowered(Trimmed(line.substr(0, first)));
 		std::string const description = Trimmed(line.substr(second + 1));
-		if (!prefix.empty() && !description.empty()) {
-			m_Rows[prefix] = description;
+		if (!key.empty() && !description.empty()) {
+			m_Rows[key] = description;
 		}
 	}
 }
@@ -169,9 +180,13 @@ std::string VoiceDescriptions::Speaker(std::string const &file,
 		if (m_Flat.erase(prefix) > 0) {
 			tag = "voice back to normal";
 		}
-		auto const row = m_Rows.find(prefix);
+		std::string const sceneKey = SceneKey(file);
+		auto row = sceneKey.empty() ? m_Rows.end() : m_Rows.find(sceneKey);
+		if (row == m_Rows.end()) {
+			row = m_Rows.find(prefix);
+		}
 		if (row != m_Rows.end()) {
-			bool const fresh = m_Told.insert(prefix).second;
+			bool const fresh = m_Told.insert(row->first).second;
 			bool const storyFirst =
 			    !lineKey.empty() && m_FirstLines.count(prefix + "\t" + lineKey) > 0;
 			if (fresh || storyFirst) {

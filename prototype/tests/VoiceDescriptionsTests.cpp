@@ -43,6 +43,21 @@ void RunVoiceDescriptionsTests() {
 	CHECK(voices.Speaker("min_b101_001", "Minamo", "") == "Minamo");
 	CHECK(voices.Speaker("", "Someone", "") == "Someone");
 
+	// A scene-specific row ("prefix_scene") overrides the general prefix and is
+	// tracked on its own so a later-age voice still gets described.
+	VoiceDescriptions aged;
+	aged.LoadTable(
+	    "min\tMinamo\ta soft girl's voice\n"
+	    "min_b701\tMinamo (elderly)\ta soft elderly woman's voice\n");
+	aged.LoadFirstLines("min\tb701.ks*start#14\n");
+	CHECK(aged.Speaker("MIN_b101_001", "Minamo", "") ==
+	      "Minamo (a soft girl's voice)");
+	CHECK(aged.Speaker("MIN_b701_001", "Minamo", "b701.ks*start#14") ==
+	      "Minamo (a soft elderly woman's voice)");
+	CHECK(aged.Speaker("MIN_b701_002", "Minamo", "") == "Minamo");
+	CHECK(aged.Speaker("MIN_b701_001", "Minamo", "b701.ks*start#14") ==
+	      "Minamo (a soft elderly woman's voice)");
+
 	VoiceDescriptions flat;
 	flat.LoadTable("atr\tAtri\ta bright voice\n");
 	flat.LoadFlatLines(

@@ -11,13 +11,14 @@
 # prefix	character	description
 atr	Atri	a bright, high-pitched girl's voice
 min	Minamo	a soft, gentle girl's voice
+min_b701	Minamo (elderly)	a soft, gentle elderly woman's voice
 ryu	Ryuuji	a young man's voice
 cat	Catherine	a mature woman's voice
 rir	Ririka	a high-pitched child's voice
 yas	Yasuda	a low man's voice
 xxa	Yoko	a schoolgirl's voice
 xxb	Miyo	a small child's voice
-xxc	Minamo's mother	a warm woman's voice
+xxc	Minamo's mother	a warm, bright woman's voice
 xxd	Nonko	a low, dry, elderly woman's voice
 xxf	Butcher	a middle-aged woman's voice
 xxg	Shiina	a soft, gentle woman's voice
@@ -29,8 +30,8 @@ xyb	Radio DJ	a man's voice from the radio
 xyc	Stall owner	a gruff man's voice
 xyd	Tooru	a boy's voice
 xye	Middle school boy	a teenage boy's voice
-xyf	Tomita	a man's voice
+xyf	Tomita	an elderly man's voice
 xyg	Junk shop owner	a rough older man's voice
 xyh	Deliveryman	a man's voice
-xyi	Townsperson A	a man's voice
-xyj	Townsperson B	a man's voice
+xyi	Townsperson A	an elderly man's voice
+xyj	Townsperson B	a warm man's voice
