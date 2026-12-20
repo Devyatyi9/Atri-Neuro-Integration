@@ -26,9 +26,9 @@ class NeuroTitleOverlay {
 	var pw = 0.0, pf = 0.0, target = 0.0;
 	var shown = -1, edge = 0, redraw = false;
 	var manual = false, t0 = 0, last = 0, startAt = 0;
+	var ptClock = 0, ptStart = 0;
 	var running = false, storage = "";
 	var shifting = false;
-	var syncEmitter = false;
 	var settled = false;    // animation finished; only the page watch is left
 	var watching = false;   // a menu is open; kept until the title is ready again
 	var wanted = true;      // the player's last choice, kept across menus
@@ -124,6 +124,8 @@ class NeuroTitleOverlay {
 		// Shown only once frames flow: before its first flipUpdate the emitter's
 		// buffer is not cleared and reads as a white rectangle.
 		pt.visible = false;
+		ptClock = 0;
+		ptStart = 0;
 		return true;
 	}
 
@@ -298,7 +300,8 @@ class NeuroTitleOverlay {
 
 	function start() {
 		t0 = last = startAt;
-		syncEmitter = true;
+		ptStart = ptClock;
+		if (pt !== void && isvalid pt) pt.underGenCount = 0;
 		if (!running) {
 			System.addContinuousHandler(tick);
 			running = true;
@@ -338,19 +341,16 @@ class NeuroTitleOverlay {
 			return;
 		}
 		if (now < startAt) return;
-		// The emitter births genratio times the time since its last update, and
-		// between animations nothing updates it: its clock is brought up to now
-		// with nothing to birth before the first frame of each animation.
-		if (syncEmitter || !pt.visible) {
+		if (!pt.visible) {
 			pt.genratio = 0;
-			pt.flipUpdate(now, now, 0);
+			pt.flipUpdate(ptClock, ptClock, 0);
 			pt.visible = true;
-			syncEmitter = false;
 		}
 		var dt = now - last;
 		last = now;
 		if (dt < 0) dt = 0;
-		if (dt > 100) dt = 100;
+		if (dt > 50) dt = 50;
+		ptClock += dt;
 		var sk = manual ? 1.0 : autoK;
 
 		var p = pw;
@@ -375,7 +375,7 @@ class NeuroTitleOverlay {
 		var hiding = target < 0.5;
 		var dy = 0;
 		if (shifting && !hiding) {
-			var st = (now - t0) / (shiftMs * sk);
+			var st = (ptClock - ptStart) / (shiftMs * sk);
 			if (st >= 1) shifting = false;
 			else dy = (int)(shiftPx * (1 - curve(shiftCurve, st)));
 		}
@@ -403,7 +403,9 @@ class NeuroTitleOverlay {
 			var run = hiding ? 1 - pw : pw;
 			var d = pw3(dens, run) * (manual ? manualK : 1.0);
 			var late = run > 1 - stopEarly / (wms * sk);
-			pt.genratio = (moving && !late) ? (20 + delta * 14) * d : 0;
+			// genratio is particles/sec, so normalize per-frame delta to a 60 fps step.
+			var rate = (dt > 0) ? delta * (16.67 / dt) : 0;
+			pt.genratio = (moving && !late) ? (20 + rate * 14) * d : 0;
 			shown = cur;
 		} else if (!moving) {
 			pt.genratio = 0;
@@ -413,7 +415,7 @@ class NeuroTitleOverlay {
 			pic.opacity = hiding ? 255 : (int)(opFrom + (opTo - opFrom) * fe);
 		}
 
-		var et = (now - t0) / (envMs * sk);
+		var et = (ptClock - ptStart) / (envMs * sk);
 		if (et > 1) et = 1;
 		var ee, eo;
 		if (et <= env[2]) {
@@ -426,11 +428,11 @@ class NeuroTitleOverlay {
 		pt.opacity = (int)eo;
 
 		edge = hiding ? cut : cur;
-		pt.flipUpdate(now, now, 0);
+		pt.flipUpdate(ptClock, ptClock, 0);
 
 		// Done once both clocks arrived and the last particles have died out.
 		// A picture parked on the back page behind a menu keeps the watch going.
-		if (!moving && !fading && now - t0 > (wms + fms) * sk + 2100) {
+		if (!moving && !fading && ptClock - ptStart > (wms + fms) * sk + 2100) {
 			pt.genratio = 0;
 			settled = true;
 			updateCursor();
