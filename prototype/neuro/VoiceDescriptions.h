@@ -42,6 +42,10 @@ class VoiceDescriptions {
 	                    std::string const &speaker,
 	                    std::string const &lineKey);
 
+	// Clears any active emotionless-voice run (e.g. on save load or returning to
+	// the title) without forgetting which voices Neuro has already heard.
+	void ResetFlat() { m_Flat.clear(); }
+
 	size_t RowCount() const { return m_Rows.size(); }
 
  private:
@@ -61,8 +65,9 @@ class VoiceDescriptions {
 	// Flat lines of a voice between two reminders that it is still flat.
 	static int const kReminderEvery = 9;
 
-	// The run holding this file, or the row that keeps it quiet.
-	FlatRun const *FlatRunOf(std::string const &file) const;
+	// The run holding this file (writing its parsed line number), or the row
+	// that keeps it quiet.
+	FlatRun const *FlatRunOf(std::string const &file, int &number) const;
 	std::string FlatTag(std::string const &prefix,
 	                    std::string const &speaker,
 	                    bool turning,

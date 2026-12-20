@@ -142,12 +142,17 @@ static void ReadVoiceDescriptionTable() {
 	        .c_str());
 }
 
+static std::atomic<bool> g_ResetFlatVoiceRequested(false);
+
 // The speaker of a line voiced by this file, as Neuro is to read it.
 static std::string DescribedSpeaker(std::string const &file,
                                     std::string const &speaker,
                                     std::string const &lineKey) {
 	if (!g_VoiceTableLoaded.load(std::memory_order_acquire)) {
 		return speaker;
+	}
+	if (g_ResetFlatVoiceRequested.exchange(false, std::memory_order_acq_rel)) {
+		g_VoiceDescriptions.ResetFlat();
 	}
 	return g_VoiceDescriptions.Speaker(file, speaker, lineKey);
 }
@@ -562,26 +567,32 @@ NeuroSendContextFromTJS(tTJSVariant *result,
 
 	LogTagFile(utf8Output.c_str());
 	ScreenNotebook::NoteMonitorOutput(utf8Output);
+	if (utf8Output.find("[restore] ") != std::string::npos) {
+		g_VoiceDescriptions.ResetFlat();
+		g_ResetFlatVoiceRequested.store(false, std::memory_order_release);
+	}
 	if (g_SongLyricsLoaded.load(std::memory_order_acquire)) {
 		g_SongLyrics.ObserveMonitor(utf8Output);
 	}
 
 	// Kept for the whole run: what she was told survives a reconnect.
 	static ToldLines told;
-	ContextPayload payload = BuildContextPayload(utf8Output, told);
+	bool const ready = NeuroIsReady();
 	// Sound first: the scenario starts it before the line it belongs to.
+	std::string heard;
 	if (GetPluginConfig().AudioContext &&
 	    g_AudioTableLoaded.load(std::memory_order_acquire)) {
-		g_AudioContext.SetListening(NeuroIsReady());
-		std::string const heard = g_AudioContext.Describe(utf8Output);
+		g_AudioContext.SetListening(ready);
+		heard = g_AudioContext.Describe(utf8Output);
+	}
+	if (ready) {
+		ContextPayload payload = BuildContextPayload(utf8Output, told);
 		if (!heard.empty()) {
 			payload.message =
 			    payload.message.empty() ? heard : heard + "\n" + payload.message;
 		}
-	}
-	if (!payload.Empty()) {
-		// Only what was accepted for sending counts as heard.
-		if (NeuroSendContext(payload.message.c_str(), payload.silent)) {
+		if (!payload.Empty() &&
+		    NeuroSendContext(payload.message.c_str(), payload.silent)) {
 			for (std::string const &line : payload.lines) {
 				HeardStoryLines().Remember(line);
 			}
@@ -636,6 +647,9 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 	int language = -1;
 	if (numparams > 5 && param[5] && param[5]->Type() != tvtVoid) {
 		language = static_cast<int>(static_cast<tTVInteger>(*param[5]));
+	}
+	if (!NeuroIsReady()) {
+		return TJS_S_OK;
 	}
 	bool sent = false;
 	if (GetPluginConfig().SpeechMessages) {
@@ -1243,6 +1257,10 @@ std::string DescribeMusicTrack(std::string const &bgm,
 		return std::string();
 	}
 	return g_AudioContext.DescribeMusic(bgm, playing, movie);
+}
+
+void ResetFlatVoiceState() {
+	g_ResetFlatVoiceRequested.store(true, std::memory_order_release);
 }
 
 // Everything the plugin gives TJS hangs off one global object, Neuro, which

@@ -120,7 +120,8 @@ void VoiceDescriptions::LoadFlatLines(std::string const &text) {
 
 // A voice file is named "prefix_scene_number".
 VoiceDescriptions::FlatRun const *VoiceDescriptions::FlatRunOf(
-    std::string const &file) const {
+    std::string const &file,
+    int &number) const {
 	size_t const first = file.find('_');
 	size_t const second =
 	    first == std::string::npos ? first : file.find('_', first + 1);
@@ -129,7 +130,7 @@ VoiceDescriptions::FlatRun const *VoiceDescriptions::FlatRunOf(
 	}
 	std::string const prefix = Prefix(file);
 	std::string const scene = Lowered(file.substr(first + 1, second - first - 1));
-	int const number = std::atoi(file.c_str() + second + 1);
+	number = std::atoi(file.c_str() + second + 1);
 	FlatRun const *found = nullptr;
 	for (FlatRun const &run : m_FlatRuns) {
 		if (run.prefix == prefix && run.scene == scene && number >= run.first &&
@@ -179,8 +180,8 @@ std::string VoiceDescriptions::Speaker(std::string const &file,
                                        std::string const &lineKey) {
 	std::string const prefix = Prefix(file);
 	std::string tag;
-	if (FlatRun const *const run = FlatRunOf(file)) {
-		int const number = std::atoi(file.c_str() + file.rfind('_') + 1);
+	int number = 0;
+	if (FlatRun const *const run = FlatRunOf(file, number)) {
 		tag = FlatTag(prefix, speaker, number == run->first, run->quiet);
 	} else {
 		auto const flat = m_Flat.find(prefix);

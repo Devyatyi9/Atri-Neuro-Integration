@@ -34,8 +34,14 @@ void RunAudioContextTests() {
 	      "You hear music: a gentle ray of hope through the depths.");
 	CHECK(audio.Describe("[bgm] \n") == "The music stops.");
 
-	// A track the table does not know is not said.
-	CHECK(audio.Describe("[bgm] ed_voonly\n").empty());
+	// A track the table does not know is not said, and switching onto one from a
+	// described track still announces that the previous music stopped.
+	CHECK(audio.Describe("[bgm] BGM02\n[bgm_playing] 1\n") ==
+	      "You hear music: a gentle ray of hope through the depths.");
+	// Case changes alone do not re-announce the same track.
+	CHECK(audio.Describe("[bgm] bgm02\n").empty());
+	CHECK(audio.Describe("[bgm] ed_voonly\n") == "The music stops.");
+	CHECK(audio.Describe("[bgm] \n").empty());
 
 	// What starts while nobody listens is told once somebody does.
 	AudioContext away;

@@ -124,4 +124,13 @@ void RunVoiceDescriptionsTests() {
 	CHECK(flashback.Speaker("atr_b301_002", "Girl", "") ==
 	      "Girl (emotionless voice)");
 	CHECK(flashback.Speaker("atr_b302_001", "Atri", "") == "Atri");
+
+	// Resetting flat state (e.g. loading an earlier save or returning to title)
+	// drops the active run without forgetting voices already heard.
+	CHECK(flashback.Speaker("atr_b207_090", "Atri", "") ==
+	      "Atri (voice turns emotionless)");
+	flashback.ResetFlat();
+	CHECK(flashback.Speaker("atr_b101_001", "Atri", "") == "Atri");
+	CHECK(flashback.Speaker("atr_b207_090", "Atri", "") ==
+	      "Atri (voice turns emotionless)");
 }

@@ -36,7 +36,15 @@
                 try {
                     if (tag.tagname == "msg") global.__cm_spokenLine = "";
                 } catch(e) {}
-                var result = this.__neuroOrigOnTag(tag);
+                var result = 0;
+                if (typeof this.__neuroOrigOnTag == "Object") {
+                    try {
+                        result = this.__neuroOrigOnTag(tag);
+                    } catch(e) {
+                        global.__neuroInsideTag = false;
+                        throw e;
+                    }
+                }
                 try {
                     var data = global.Neuro.execFile('neuro-assets/context_monitor.tjs', 1);
                     if (data != '') global.Neuro.sendContextFromTJS(data);
@@ -66,7 +74,7 @@
             if (typeof this.__neuroOrigOnBeforeTag == "Object") {
                 return this.__neuroOrigOnBeforeTag(tag, arg);
             }
-            return true;
+            return void;
         };
     }
 

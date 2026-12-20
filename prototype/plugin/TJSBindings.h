@@ -16,3 +16,7 @@ void LoadAssetTables();
 std::string DescribeMusicTrack(std::string const &bgm,
                                bool playing,
                                std::string const &movie);
+
+// Requests clearing any active emotionless-voice run on the main thread
+// (e.g. when returning to the title screen).
+void ResetFlatVoiceState();

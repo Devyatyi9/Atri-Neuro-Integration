@@ -887,10 +887,12 @@ void FollowStory() {
 	bool const sameScene = g_FollowedScene.exchange(scene) == scene;
 	int const now = Effective(g_StoryAccess.load());
 	int const before = g_FollowedAccess.exchange(now);
-	if (now == before || now == kAccessUnknown) {
+	if (now == kAccessUnknown) {
 		return;
 	}
 	NotebookGate::Access const access = Unpack(now);
+	// Checked even when now == before: re-enabling notebook_story_gate at
+	// runtime still needs to close a book that is open outside its story window.
 	if (g_Open.load() != 0 && !Has(access, Book())) {
 		g_Open.store(0);
 		if (access.reason == NotebookGate::Reason::Missing) {
@@ -899,6 +901,9 @@ void FollowStory() {
 		} else {
 			Tell("Your notebook was closed: you no longer have it.", true);
 		}
+	}
+	if (now == before) {
+		return;
 	}
 	// Where this run starts is not news, nor is where a jump lands; only what
 	// changes while she watches.

@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <iterator>
 #include <string>
@@ -90,8 +91,8 @@ void HandleAdvanceTextAction(std::string const &id, std::string const &data) {
 }
 
 // A skipped movie cannot be brought back, so the first call only asks. Cleared
-// once no movie is playing.
-bool g_SkipMovieAsked = false;
+// once no movie is playing or the skip succeeds.
+std::atomic<bool> g_SkipMovieAsked(false);
 
 void HandleSkipMovieAction(std::string const &id, std::string const &data) {
 	if (!IsEmptyJsonObject(data)) {
@@ -100,19 +101,28 @@ void HandleSkipMovieAction(std::string const &id, std::string const &data) {
 		return;
 	}
 	// The name can arrive after the movie has ended, or without one at all.
-	if (!ProbeMoviePlaying("skip movie")) {
-		g_SkipMovieAsked = false;
+	ScreenSnapshot screen;
+	if (!ProbeScreen(screen) || screen.state != "game" || !screen.moviePlaying) {
+		g_SkipMovieAsked.store(false, std::memory_order_release);
 		NeuroSendActionResult(id.c_str(), false, "No movie is playing.");
 		return;
 	}
-	if (!g_SkipMovieAsked) {
-		g_SkipMovieAsked = true;
+	if (!screen.movieSkippable) {
+		g_SkipMovieAsked.store(false, std::memory_order_release);
+		NeuroSendActionResult(id.c_str(), false,
+		                      "This movie cannot be skipped; wait for it to end.");
+		return;
+	}
+	if (!g_SkipMovieAsked.exchange(true, std::memory_order_acq_rel)) {
 		NeuroSendActionResult(id.c_str(), true,
 		                      "The movie is still playing. Call skip_movie again "
 		                      "to skip it, or leave it to play.");
 		return;
 	}
 	bool const ok = DispatchMovieSkip("skip movie");
+	if (ok) {
+		g_SkipMovieAsked.store(false, std::memory_order_release);
+	}
 	AnswerPress(id, ok, "Skipped the movie.",
 	            "There is no movie that can be skipped.");
 }
@@ -429,11 +439,18 @@ bool AnswerWhileCovered(std::string const &id, std::string const &name) {
 	if (!ours) {
 		return false;
 	}
+	ScreenSnapshot screen;
+	if (!ProbeScreen(screen)) {
+		return false;
+	}
 	char const *reason = nullptr;
-	if (ProbeTextWindowHidden("hidden control")) {
+	if (screen.textWindowHidden) {
 		reason = "The text window is hidden. Bring it back first: show_ui.";
-	} else if (ProbeMoviePlaying("movie control")) {
-		reason = "A movie is playing. Wait for it to end, or skip it: skip_movie.";
+	} else if (screen.state == "game" && screen.moviePlaying) {
+		reason = screen.movieSkippable
+		             ? "A movie is playing. Wait for it to end, or skip it: "
+		               "skip_movie."
+		             : "A movie is playing. Wait for it to end.";
 	}
 	if (reason == nullptr) {
 		return false;
@@ -537,7 +554,7 @@ void AppendActions(ActionSet &set, int payload) {
 	        "the original wording.",
 	        kReadLineSchema);
 	if ((payload & kFlagMovieSkippable) == 0) {
-		g_SkipMovieAsked = false;
+		g_SkipMovieAsked.store(false, std::memory_order_release);
 	}
 	if ((payload & kFlagMovie) != 0) {
 		// Advancing is not offered beside it: while a movie plays nothing waits

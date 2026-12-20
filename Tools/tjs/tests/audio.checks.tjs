@@ -27,6 +27,15 @@ assert(audio["bgm_playing"] == 1, "title playing flag not read");
 // what the emptiness test in the loop is for.
 assert(typeof global.__cm_findSceneMusic() != "Object", "an empty layer was taken as playing");
 
+// A stopped scene layer keeps its _filename too and must not shadow kag.bgm.
+global.__stubEnvObjects["bgm"]._filename = "BGM01";
+global.__stubEnvObjects["bgm"].playing = 0;
+audio = global.__cm_collectAudio();
+assert(audio["bgm"] == "BGM20" && audio["bgm_playing"] == 1,
+	"stopped scene bgm shadowed kag.bgm, got '" + audio["bgm"] + "' playing=" + audio["bgm_playing"]);
+global.__stubEnvObjects["bgm"]._filename = "";
+global.__stubEnvObjects["bgm"].playing = 1;
+
 // The rest of the fields keep coming through untouched.
 assert(audio["voice_vol"] == 100, "voice volume lost");
 assert(audio["se_vol"] == 80, "se volume lost");

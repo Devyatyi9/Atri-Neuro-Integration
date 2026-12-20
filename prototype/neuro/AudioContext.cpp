@@ -139,7 +139,7 @@ bool AudioContext::Says(std::string const &file, bool end, bool music) const {
 std::string AudioContext::DescribeMusic(std::string const &bgm,
                                         bool playing,
                                         std::string const &movie) const {
-	std::string const cleanMovie = WithoutLanguage(Trimmed(movie));
+	std::string const cleanMovie = WithoutLanguage(Lowered(Trimmed(movie)));
 	std::string const cleanBgm = Trimmed(bgm);
 	std::string const music = Find(cleanMovie) ? cleanMovie
 	                          : playing        ? cleanBgm
@@ -160,11 +160,11 @@ std::string AudioContext::Describe(std::string const &monitorOutput) {
 		} else if (StartsWith(line, "[bgm_playing] ", 14)) {
 			m_MusicPlaying = atoi(line.c_str() + 14) != 0;
 		} else if (StartsWith(line, "[movie_file]", 12)) {
-			m_Movie = WithoutLanguage(Trimmed(line.substr(12)));
+			m_Movie = WithoutLanguage(Lowered(Trimmed(line.substr(12))));
 		} else if (StartsWith(line, "[loopse]", 8)) {
 			m_Loops.clear();
 			for (std::string const &file : Split(line.substr(8), ',')) {
-				std::string const name = Trimmed(file);
+				std::string const name = Lowered(Trimmed(file));
 				if (!name.empty()) {
 					m_Loops.insert(name);
 				}
@@ -183,21 +183,22 @@ std::string AudioContext::Describe(std::string const &monitorOutput) {
 
 	std::string out;
 	// A video with a row of its own is heard as music; any other leaves the
-	// music layer in charge.
+	// music layer in charge. A track that is not reported counts as silence so
+	// switching onto it still closes the previous track.
 	std::string const music = Find(m_Movie)    ? m_Movie
 	                          : m_MusicPlaying ? m_Music
 	                                           : std::string();
-	if (music != m_SaidMusic) {
+	std::string const active =
+	    (!music.empty() && Says(music, false, true)) ? music : std::string();
+	if (Lowered(active) != Lowered(m_SaidMusic)) {
 		if (!m_SayMusic) {
 			// Followed all the same, so switching it on later starts clean.
-		} else if (!music.empty()) {
-			if (Says(music, false, true)) {
-				AddLine(out, "You hear music: " + Words(music) + ".");
-			}
-		} else if (Says(m_SaidMusic, true, true)) {
+		} else if (!active.empty()) {
+			AddLine(out, "You hear music: " + Words(active) + ".");
+		} else if (!m_SaidMusic.empty() && Says(m_SaidMusic, true, true)) {
 			AddLine(out, "The music stops.");
 		}
-		m_SaidMusic = music;
+		m_SaidMusic = active;
 	}
 	if (!m_SaySounds) {
 		m_SaidLoops = m_Loops;
@@ -217,7 +218,8 @@ std::string AudioContext::Describe(std::string const &monitorOutput) {
 
 	std::set<std::string> once;
 	for (std::string const &file : shots) {
-		if (!file.empty() && once.insert(file).second && Says(file, false, false)) {
+		std::string const key = Lowered(file);
+		if (!key.empty() && once.insert(key).second && Says(file, false, false)) {
 			AddLine(out, "You hear " + Words(file) + ".");
 		}
 	}

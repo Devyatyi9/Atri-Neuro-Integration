@@ -1318,17 +1318,22 @@ bool ProbeHistoryCount(int &total) {
 }
 
 bool ProbeCurrentLine(int langType, std::string &out) {
-	wchar_t probe[1024];
+	wchar_t probe[1536];
 	if (_snwprintf_s(
 	        probe, _TRUNCATE,
 	        L"(function(){ if (typeof global.__cm_langEntry != 'Object') "
 	        L"return '';"
 	        L"try { var d = global.__cm_langEntry;"
 	        L"var lt = %d < 0 ? kag.languageType : %d;"
-	        L"var nm = kag.getLangInfo(d, 'disp', lt);"
+	        L"var gli = typeof global.__cm_origGetLangInfo == 'Object' "
+	        L"? global.__cm_origGetLangInfo : kag.getLangInfo;"
+	        L"var nm = gli(d, 'disp', lt);"
 	        L"if (nm == '') nm = d.name;"
-	        L"return nm + '\\t' + "
-	        L"kag.getLangInfo(d, 'text', lt); } catch (e) { return ''; } })()",
+	        L"var tx = '' + gli(d, 'text', lt);"
+	        L"if (typeof global.__cm_cleanText == 'Object') "
+	        L"tx = global.__cm_cleanText(tx).replace(/\\\\n/g, '\\n');"
+	        L"return ('' + nm).replace(/[\\t\\r\\n]/g, ' ') + '\\t' + tx; "
+	        L"} catch (e) { return ''; } })()",
 	        langType, langType) < 0) {
 		Log("[Action] current line probe did not fit\n");
 		return false;
@@ -1339,11 +1344,14 @@ bool ProbeCurrentLine(int langType, std::string &out) {
 bool ProbeChoiceOptions(std::string &out) {
 	return QueryString(
 	           L"(function(){ if (typeof kag == 'undefined' || "
-	           L"typeof kag.selectLayer == 'undefined' || "
+	           L"typeof kag.selectLayer != 'Object' || "
 	           L"kag.selectLayer.selects == void) return '';"
+	           L"var gli = typeof global.__cm_origGetLangInfo == 'Object' "
+	           L"? global.__cm_origGetLangInfo : kag.getLangInfo;"
+	           L"var lt = kag.languageType;"
 	           L"var s = kag.selectLayer.selects; var a = [];"
 	           L"for (var i = 0; i < s.count; i++) {"
-	           L"var t = kag.getLangInfo(s[i], 'text');"
+	           L"var t = gli(s[i], 'text', lt);"
 	           L"if (typeof global.__cm_cleanText == 'Object') "
 	           L"t = global.__cm_cleanText(t);"
 	           L"if (typeof s[i].forceDisabled != 'undefined' && "
@@ -1355,7 +1363,7 @@ bool ProbeChoiceOptions(std::string &out) {
 }
 
 bool ProbeHistoryWindow(int from, int count, int langType, std::string &out) {
-	wchar_t probe[1536];
+	wchar_t probe[2048];
 	if (_snwprintf_s(
 	        probe, _TRUNCATE,
 	        L"(function(){ if (typeof global.__cm_backlog != 'Object') return '';"
@@ -1365,19 +1373,25 @@ bool ProbeHistoryWindow(int from, int count, int langType, std::string &out) {
 	        L" a.split('\\t', t); t = a.join(' ');"
 	        L" a = []; a.split('\\n', t); t = a.join(' ');"
 	        L" a = []; a.split('\\r', t); return a.join(' '); };"
+	        L"var gli = typeof global.__cm_origGetLangInfo == 'Object' "
+	        L"? global.__cm_origGetLangInfo : kag.getLangInfo;"
+	        L"var clean = typeof global.__cm_cleanText == 'Object' "
+	        L"? global.__cm_cleanText : void;"
 	        L"try { var p = global.__cm_backlog.playerObject;"
 	        L"var n = p.getHistoryCount(), s = '';"
 	        L"var lt = %d < 0 ? kag.languageType : %d;"
 	        L"for (var i = %d; i < %d && i < n; i++) {"
 	        L"if (i < 0) continue;"
 	        L"var d = p.getHistoryData(i);"
-	        L"var nm = kag.getLangInfo(d, 'disp', lt);"
+	        L"var nm = gli(d, 'disp', lt);"
 	        L"if (nm == '') nm = d.name;"
+	        L"var tx = gli(d, 'text', lt);"
+	        L"if (clean !== void) tx = clean(tx).replace(/\\\\n/g, ' ');"
 	        L"s += (i + 1) + '\\t' + flat(nm) + '\\t' + "
 	        L"(d.voice !== void ? '1' : '0') + '\\t' + "
 	        L"(!d.seltext && d.scene !== void && d.idx !== void "
 	        L"? d.scene + '#' + d.idx + '@' + lt : '') + '\\t' + "
-	        L"flat(kag.getLangInfo(d, 'text', lt)) + '\\n'; }"
+	        L"flat(tx) + '\\n'; }"
 	        L"return s; } catch (e) { return ''; } })()",
 	        langType, langType, from, from + count) < 0) {
 		Log("[Action] history window probe did not fit\n");

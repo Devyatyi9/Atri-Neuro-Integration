@@ -31,6 +31,8 @@
 		clean = clean.replace(/%f[^;]*;/g, "");
 		clean = clean.replace(/%n[0-9];/g, "");
 		clean = clean.replace(/%i[1d]/g, "*");
+		clean = clean.replace(/\r/g, "");
+		clean = clean.replace(/\t/g, " ");
 		clean = clean.replace(/\n/g, "\\n");
 		return clean;
 	} incontextof global;
@@ -84,7 +86,7 @@
 		// A line of several voices starts them one buffer at a time.
 		if (key == "" || key == global.__cm_spokenLine) return;
 		var entry = kag.kagPlugins[0].player.curText;
-		if (typeof entry.voice != "Object") return;
+		if (typeof entry != "Object" || typeof entry.voice != "Object") return;
 		var file = global.__cm_voiceFile(channel);
 		var own = false;
 		for (var i = 0; i < entry.voice.count; i++) {
@@ -141,7 +143,7 @@
 			var count = player.getHistoryCount();
 			for (var i = count - 1; i >= 0 && said == ""; i--) {
 				var entry = player.getHistoryData(i);
-				if (typeof entry.voice != "Object") continue;
+				if (typeof entry != "Object" || typeof entry.voice != "Object") continue;
 				for (var j = 0; j < entry.voice.count; j++) {
 					if (("" + entry.voice[j].voice).toLowerCase() != file) continue;
 					var language = kag.languageType;
@@ -161,7 +163,7 @@
 				for (var slot = 0; slot < 1000 && said == ""; slot++) {
 					if (!store.isExistData(slot)) continue;
 					var kept = store.getItemInfo(slot);
-					if (typeof kept.voice != "Object") continue;
+					if (typeof kept != "Object" || typeof kept.voice != "Object") continue;
 					for (var part = 0; part < kept.voice.count; part++) {
 						if (("" + kept.voice[part].voice).toLowerCase() != file) continue;
 						name = "" + kept.name;
@@ -208,18 +210,22 @@
 				|| conductor.waitUntil["cancelauto"] === void
 				|| conductor.waitUntil[name] === void) return false;
 		var held = global.__cm_held;
-		if (held !== void && held.conductor === conductor
-				&& held.waits == conductor.__cm_waits) {
-			// The same wait signalled again, by a voice played over it.
-			if (global.Neuro.autoPauseHolding()) return true;
+		if (held !== void) {
+			if (held.conductor === conductor && held.waits == conductor.__cm_waits) {
+				// The same wait signalled again, by a voice played over it.
+				if (global.Neuro.autoPauseHolding()) return true;
+				global.__cm_held = void;
+				return false;
+			}
+			global.Neuro.autoPauseDrop();
 			global.__cm_held = void;
-			return false;
 		}
 		var player = global.kag.kagPlugins[0].player;
-		var voiced = typeof player.curText.voice == "Object" ? 1 : 0;
+		var voiced = (typeof player.curText == "Object"
+				&& typeof player.curText.voice == "Object") ? 1 : 0;
 		if (!global.Neuro.autoPauseAsk(voiced, global.__cm_nextVoiced(player)))
 			return false;
-		if (global.__cm_pauseTimer === void) {
+		if (global.__cm_pauseTimer === void || !isvalid global.__cm_pauseTimer) {
 			global.__cm_pauseTimer = new global.Timer(global.__cm_pauseTick, "");
 			global.__cm_pauseTimer.interval = 100;
 		}
@@ -235,7 +241,8 @@
 			if (held !== void) {
 				var conductor = held.conductor;
 				// A click, a cancelled auto mode or a load has moved on by itself.
-				if (!global.kag.autoMode || conductor.__cm_waits != held.waits
+				if (!isvalid conductor || !global.kag.autoMode
+						|| conductor.__cm_waits != held.waits
 						|| conductor.status != conductor.mWait) {
 					global.Neuro.autoPauseDrop();
 				} else {
@@ -243,15 +250,20 @@
 					// Let go over another screen, the story waits for its return.
 					if (global.SystemHook.currentState != "game") return;
 					global.__cm_held = void;
-					conductor.__cm_origTrigger(held.name);
+					if (typeof conductor.__cm_origTrigger == "Object") {
+						conductor.__cm_origTrigger(held.name);
+					}
 				}
 				global.__cm_held = void;
 			}
 		} catch (e) {
 			global.Debug.message("[neuro] auto pause failed: " + e.message);
+			try { global.Neuro.autoPauseDrop(); } catch (e2) {}
 			global.__cm_held = void;
 		}
-		global.__cm_pauseTimer.enabled = false;
+		if (global.__cm_pauseTimer !== void && isvalid global.__cm_pauseTimer) {
+			global.__cm_pauseTimer.enabled = false;
+		}
 	} incontextof global;
 
 	global.__cm_ensureHooks = function() {
@@ -285,20 +297,24 @@
         if (typeof global.__cm_origGetLangInfo != "Object") return "";
         var r = global.__cm_origGetLangInfo(arg0, arg1, arg2);
         try {
-          if (arg1 == "text") {
-            // "text" is the field the renderer asks for, so it still carries
-            // the inline directives; the entry's "speechtext" is free of them
-            // but is prepared for speaking and has the line breaks taken out
-            // with the markup, which would flatten the diary inserts the player
-            // reads as paragraphs. Hence the shared cleaner above rather than
-            // the other field.
-            global.__cm_langText = global.__cm_cleanText(r);
-            // The entry itself, not just the rendered string: keeping it lets
-            // the same line be read back in another language later, since
-            // getLangInfo takes the language as its third argument. The raw
-            // currentText property bypasses the language table entirely.
-            global.__cm_langEntry = arg0;
-          } else if (arg1 == "disp") global.__cm_langName = "" + r;
+          if (arg2 == kag.languageType) {
+            if (arg1 == "text") {
+              // "text" is the field the renderer asks for, so it still carries
+              // the inline directives; the entry's "speechtext" is free of them
+              // but is prepared for speaking and has the line breaks taken out
+              // with the markup, which would flatten the diary inserts the player
+              // reads as paragraphs. Hence the shared cleaner above rather than
+              // the other field.
+              global.__cm_langText = global.__cm_cleanText(r);
+              // The entry itself, not just the rendered string: keeping it lets
+              // the same line be read back in another language later, since
+              // getLangInfo takes the language as its third argument. The raw
+              // currentText property bypasses the language table entirely.
+              global.__cm_langEntry = arg0;
+            } else if (arg1 == "disp") {
+              global.__cm_langName = ("" + r).replace(/[\t\r\n]/g, " ");
+            }
+          }
         } catch (e) {}
         return r;
       };
@@ -330,11 +346,13 @@
           global.__cm_movieFile = Storages.chopStorageExt(
               Storages.extractStorageName("" + elm.storage)).toLowerCase();
         } catch(e) {}
+        if (typeof global.__cm_origOpenVideo != "Object") return;
         return global.__cm_origOpenVideo(elm);
       } incontextof global;
     }
 
-    if (typeof global.__cm_origP == "undefined") {
+    if (typeof global.__cm_origP == "undefined"
+        && typeof kag.tagHandlers["p"] == "Object") {
       global.__cm_origP = kag.tagHandlers["p"];
       kag.tagHandlers["p"] = function(p) {
         // This IS the [p] handler now. If the capture throws, the call-through
@@ -351,6 +369,7 @@
                 + global.__cm_langName + "\t" + global.__cm_langText);
           }
         } catch (e) {}
+        if (typeof global.__cm_origP != "Object") return 0;
         return global.__cm_origP(p);
       };
     }
@@ -393,17 +412,21 @@
     }
     if (typeof kag.conductor == "Object" &&
         typeof kag.conductor.__cm_origTrigger == "undefined" &&
-        typeof kag.conductor.trigger == "Object") {
+        typeof kag.conductor.trigger == "Object" &&
+        typeof kag.conductor.wait == "Object" &&
+        typeof kag.conductor.waitWithTimeOut == "Object") {
       var conductor = kag.conductor;
       conductor.__cm_waits = 0;
       conductor.__cm_origWait = conductor.wait;
       conductor.wait = function(args*) {
         try { this.__cm_waits++; } catch (e) {}
+        if (typeof this.__cm_origWait != "Object") return;
         return this.__cm_origWait(args*);
       } incontextof conductor;
       conductor.__cm_origWaitTimed = conductor.waitWithTimeOut;
       conductor.waitWithTimeOut = function(args*) {
         try { this.__cm_waits++; } catch (e) {}
+        if (typeof this.__cm_origWaitTimed != "Object") return;
         return this.__cm_origWaitTimed(args*);
       } incontextof conductor;
       conductor.__cm_origTrigger = conductor.trigger;
@@ -411,6 +434,7 @@
         try {
           if (global.__cm_pauseAt(this, args[0])) return 1;
         } catch (e) {}
+        if (typeof this.__cm_origTrigger != "Object") return;
         return this.__cm_origTrigger(args*);
       } incontextof conductor;
     }
@@ -519,7 +543,10 @@
       global.__cm_restores = 0;
       global.__cm_restorePlugin = %[
         "onRestore" => function(flags, clear, options) {
-          try { global.__cm_restores++; } catch (e) {}
+          try {
+            global.__cm_restores++;
+            global.__cm_spokenLine = "";
+          } catch (e) {}
         } incontextof global
       ];
       kag.addPlugin(global.__cm_restorePlugin);
@@ -534,14 +561,19 @@
     //     emit nothing. Marking the layer re-hooks each new one on the next poll,
     //     and keeping the saved original on the layer as well means the
     //     call-through runs with the correct owner as `this`.
-    if (typeof kag.selectLayer != "undefined" &&
-        typeof kag.selectLayer.onButtonClick != "undefined" &&
+    if (typeof kag.selectLayer == "Object" &&
+        typeof kag.selectLayer.onButtonClick == "Object" &&
         typeof kag.selectLayer.__cm_hooked == "undefined") {
       kag.selectLayer.__cm_hooked = 1;
       kag.selectLayer.__cm_origClick = kag.selectLayer.onButtonClick;
       kag.selectLayer.onButtonClick = function(button) {
         try {
-          global.__cm_events.add("choice_made\t" + kag.getLangInfo(button, "text"));
+          var raw = typeof global.__cm_origGetLangInfo == "Object"
+              ? global.__cm_origGetLangInfo(button, "text", kag.languageType)
+              : kag.getLangInfo(button, "text");
+          var chosen = typeof global.__cm_cleanText == "Object"
+              ? global.__cm_cleanText(raw) : "" + raw;
+          global.__cm_events.add("choice_made\t" + chosen);
         } catch (e) {}
         // The saved original lives on the layer beside the marker, so the two
         // normally go together -- but this runs on the engine's click dispatch,

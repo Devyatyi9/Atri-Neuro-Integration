@@ -136,7 +136,7 @@ void SongLyrics::ObserveMonitor(std::string const &monitorOutput) {
 		} else if (StartsWith(line, "[bgm_playing] ", 14)) {
 			m_MusicPlaying = atoi(line.c_str() + 14) != 0;
 		} else if (StartsWith(line, "[movie_file]", 12)) {
-			m_Movie = WithoutLanguage(Trimmed(line.substr(12)));
+			m_Movie = WithoutLanguage(Lowered(Trimmed(line.substr(12))));
 		} else if (StartsWith(line, "[skip] ", 7)) {
 			m_Skipping = atoi(line.c_str() + 7) != 0;
 		}
@@ -152,7 +152,7 @@ void SongLyrics::ObserveMonitor(std::string const &monitorOutput) {
 }
 
 std::string SongLyrics::ResolveTrack(std::string const &track) const {
-	std::string key = Lowered(WithoutLanguage(Trimmed(track)));
+	std::string key = WithoutLanguage(Lowered(Trimmed(track)));
 	auto const alias = m_Aliases.find(key);
 	if (alias != m_Aliases.end()) {
 		key = alias->second;

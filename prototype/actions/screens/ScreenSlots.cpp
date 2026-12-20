@@ -1058,11 +1058,17 @@ void ForceEditMenuChoice(int payload) {
 	char const *names[5] = {};
 	int count = 0;
 	for (int index = 0; index < 4; ++index) {
-		if ((items & (1 << index)) != 0) {
+		if ((items & (1 << index)) != 0 &&
+		    !PluginConfigActionDisabled(kEditItemActions[index])) {
 			names[count++] = kEditItemActions[index];
 		}
 	}
-	names[count++] = "close_edit_menu";
+	if (!PluginConfigActionDisabled("close_edit_menu")) {
+		names[count++] = "close_edit_menu";
+	}
+	if (count == 0) {
+		return;
+	}
 	// Ephemeral: the menu stands only until something is chosen, and closing it
 	// is always one of the choices.
 	NeuroForceAction(

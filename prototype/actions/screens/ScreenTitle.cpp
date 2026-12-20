@@ -149,13 +149,10 @@ void HandleOpenExtraAction(std::string const &id, std::string const &data) {
 		                      "That only works on the title screen.");
 		return;
 	}
-	if (!ProbeScreenButtonReady("extra", "open_extra button") ||
-	    !DispatchScreenButton("extra", "open_extra dispatch")) {
-		NeuroSendActionResult(id.c_str(), false,
-		                      "Extra is greyed out: it is not unlocked yet.");
-		return;
-	}
-	NeuroSendActionResult(id.c_str(), true, "Opened the Extra screen.");
+	bool const ok = ProbeScreenButtonReady("extra", "open_extra button") &&
+	                DispatchScreenButton("extra", "open_extra dispatch");
+	AnswerPress(id, ok, "Opened the Extra screen.",
+	            "Extra is greyed out: it is not unlocked yet.");
 }
 
 void HandleOpenLoadAction(std::string const &id, std::string const &data) {
@@ -260,6 +257,11 @@ void HandleSwitchPortraitAction(std::string const &id,
 	if (!IsEmptyJsonObject(data)) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      "switch_portrait does not accept arguments.");
+		return;
+	}
+	if (!GetPluginConfig().TitleOverlay) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "The title overlay is turned off.");
 		return;
 	}
 	if (!ProbeStateIs("title", "switch_portrait state")) {

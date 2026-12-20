@@ -22,12 +22,14 @@
 		// answer here simply means "no scene layer", which is a real state.
 		try {
 			var plugin = kag.kagPlugins[0];
-			if (typeof plugin == "undefined") return void;
+			if (typeof plugin != "Object") return void;
 			var names = Scripts.getObjectKeys(plugin.envobjects);
 			for (var i = 0; i < names.count; i++) {
 				var layer = plugin.envobjects[names[i]];
+				if (typeof layer != "Object") continue;
 				if (typeof layer._filename == "undefined") continue;
 				if (layer.className != "bgm") continue;
+				if (!layer.playing) continue;
 				if (("" + layer._filename) == "") continue;
 				return layer;
 			}
@@ -43,10 +45,11 @@
 		var names = [];
 		try {
 			var plugin = kag.kagPlugins[0];
-			if (typeof plugin == "undefined") return "";
+			if (typeof plugin != "Object") return "";
 			var keys = Scripts.getObjectKeys(plugin.envobjects);
 			for (var i = 0; i < keys.count; i++) {
 				var layer = plugin.envobjects[keys[i]];
+				if (typeof layer != "Object") continue;
 				if (typeof layer._filename == "undefined") continue;
 				if (layer.className != "loopse") continue;
 				if (!layer.playing) continue;
@@ -55,6 +58,7 @@
 				names.add(file);
 			}
 		} catch (e) {}
+		names.sort();
 		return names.join(",");
 	} incontextof global;
 
@@ -83,7 +87,7 @@
 		if (typeof layer == "Object") {
 			bgm = "" + layer._filename;
 			playing = layer.playing;
-		} else if (typeof kag.bgm != "undefined") {
+		} else if (typeof kag.bgm == "Object") {
 			bgm = kag.bgm.playingStorage;
 			playing = kag.bgm.inPlaying;
 		}
@@ -125,7 +129,7 @@
 				if (typeof buf == "Object") return +buf.position;
 				return -1;
 			}
-			if (typeof kag.bgm != "undefined" && kag.bgm.inPlaying
+			if (typeof kag.bgm == "Object" && kag.bgm.inPlaying
 					&& typeof kag.bgm.currentBuffer == "Object") {
 				return +kag.bgm.currentBuffer.position;
 			}

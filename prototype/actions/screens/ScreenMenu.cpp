@@ -13,6 +13,7 @@
 #include "ActionSchemas.h"
 #include "ActionSet.h"
 #include "NeuroClient.h"
+#include "PluginConfig.h"
 #include "ScreenNotebook.h"
 #include "TJSExecutor.h"
 
@@ -481,6 +482,9 @@ void ForceDialogAnswer() {
 			subject = "The game is asking whether to go on to the next scene.";
 		}
 	}
+	if (PluginConfigActionDisabled("answer_dialog")) {
+		return;
+	}
 	char const *names[] = {"answer_dialog"};
 	// Ephemeral: the question holds only while the dialog stands, and it is
 	// answered within moments either way.
@@ -525,6 +529,9 @@ bool TrySendLanguageNotice() {
 // notice is what retries until the connection exists; until it does, the action
 // is simply registered and works as an ordinary one.
 void ForceLanguageConfirm() {
+	if (PluginConfigActionDisabled("confirm_language")) {
+		return;
+	}
 	char const *names[] = {"confirm_language"};
 	// Ephemeral: the notice carries the explanation into context already, and
 	// repeating it there would say the same thing twice.

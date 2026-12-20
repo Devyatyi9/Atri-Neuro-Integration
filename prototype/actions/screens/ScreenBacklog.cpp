@@ -492,6 +492,9 @@ void PollScroll() {
 		return;
 	}
 	g_ScrollPending = false;
+	if (!NeuroIsReady()) {
+		return;
+	}
 	std::string rows = "Backlog rows now on screen:";
 	bool const read = SceneListIsShowing()
 	                      ? AppendSceneRows(rows, first, count, first, -1)

@@ -21,6 +21,7 @@
 #include "ScreenPlay.h"
 #include "ScreenSlots.h"
 #include "ScreenTitle.h"
+#include "TJSBindings.h"
 #include "TitleOverlay.h"
 
 namespace {
@@ -295,6 +296,7 @@ void SyncCapabilities(int kind, int payload = 0) {
 	}
 	if (kind == kCapabilityStateTitle || kind == kCapabilityStateTitleLoading) {
 		ScreenNotebook::Close();
+		ResetFlatVoiceState();
 	}
 	// A question about a load or a jump may be answered by the player's own
 	// click, which no action of ours sees: the notebook is told when one comes
