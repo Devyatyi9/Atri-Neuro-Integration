@@ -32,10 +32,12 @@ void NeuroDisconnect();
 // can be set up first and the action sent into it.
 void NeuroDropLink(unsigned int afterMs);
 
-// Arms the same drop for the moment an action result is queued, before it can
-// be sent. A timer cannot be aimed at that window; this is what puts a result
-// and a broken link in the same turn of the poll loop.
+// Arms the same drop for the moment an action result or context/speech line is
+// queued, before it can be sent. A timer cannot be aimed at that window; this
+// is what puts a queued message and a broken link in the same turn of the poll
+// loop.
 void NeuroDropLinkOnNextResult();
+void NeuroDropLinkOnNextContext();
 bool NeuroIsConnected();
 // The character the server named at startup; empty until one did.
 std::string NeuroCharacterId();

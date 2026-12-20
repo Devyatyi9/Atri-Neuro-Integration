@@ -116,6 +116,7 @@ std::atomic<unsigned long long> g_DropLinkAt(0);
 // at by hand; this closes the link in the turn that queued a result, which is
 // exactly the case worth testing.
 std::atomic<bool> g_DropLinkOnNextResult(false);
+std::atomic<bool> g_DropLinkOnNextContext(false);
 NeuroSessionHandler g_SessionHandler = nullptr;
 
 void LogError(char const *operation, neurosdk_error_e error) {
@@ -816,6 +817,10 @@ void NeuroDropLinkOnNextResult() {
 	g_DropLinkOnNextResult.store(true, std::memory_order_release);
 }
 
+void NeuroDropLinkOnNextContext() {
+	g_DropLinkOnNextContext.store(true, std::memory_order_release);
+}
+
 void NeuroDropLink(unsigned int afterMs) {
 	g_DropLinkAt.store(GetTickCount64() + afterMs, std::memory_order_release);
 	g_DropLinkRequested.store(true, std::memory_order_release);
@@ -854,8 +859,14 @@ bool NeuroSendContext(char const *message, bool silent) {
 	OutboundContext entry;
 	entry.message = message;
 	entry.silent = silent;
-	std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
-	QueueContextEntry(std::move(entry));
+	{
+		std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+		QueueContextEntry(std::move(entry));
+	}
+	if (g_DropLinkOnNextContext.exchange(false, std::memory_order_acq_rel)) {
+		g_DropLinkAt.store(0, std::memory_order_release);
+		g_DropLinkRequested.store(true, std::memory_order_release);
+	}
 	return true;
 }
 
@@ -874,13 +885,19 @@ bool NeuroSendSpeechStarted(char const *speaker,
 	                   : durationMs > kMaxSpeechDurationMs ? kMaxSpeechDurationMs
 	                                                       : durationMs;
 	entry.expectReply = expectReply;
-	std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
-	QueueSpeechEnd();
-	// The tick keeps ids apart between runs of the game, the count within one.
-	g_OpenSpeechId = "line-" + std::to_string(GetTickCount64()) + "-" +
-	                 std::to_string(++g_SpeechCount);
-	entry.id = g_OpenSpeechId;
-	QueueContextEntry(std::move(entry));
+	{
+		std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+		QueueSpeechEnd();
+		// The tick keeps ids apart between runs of the game, the count within one.
+		g_OpenSpeechId = "line-" + std::to_string(GetTickCount64()) + "-" +
+		                 std::to_string(++g_SpeechCount);
+		entry.id = g_OpenSpeechId;
+		QueueContextEntry(std::move(entry));
+	}
+	if (g_DropLinkOnNextContext.exchange(false, std::memory_order_acq_rel)) {
+		g_DropLinkAt.store(0, std::memory_order_release);
+		g_DropLinkRequested.store(true, std::memory_order_release);
+	}
 	return true;
 }
 

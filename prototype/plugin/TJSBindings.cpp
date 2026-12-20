@@ -317,10 +317,18 @@ static tjs_error TJS_INTF_METHOD NeuroDropLinkFromTJS(tTJSVariant *result,
                                                       tjs_int numparams,
                                                       tTJSVariant **param,
                                                       iTJSDispatch2 *objthis) {
-	// Neuro.dropLink("result") waits for the next answer; a number waits that
-	// many milliseconds; nothing at all drops it now.
+	// Neuro.dropLink("result") waits for the next answer; "context" waits for
+	// the next queued context or speech line; a number waits that many
+	// milliseconds; nothing at all drops it now.
 	if (numparams > 0 && param && param[0] && param[0]->Type() == tvtString) {
-		NeuroDropLinkOnNextResult();
+		std::string mode;
+		ttstr const wideMode = *param[0];
+		Utf16ToUtf8(wideMode.c_str(), wideMode.GetLen(), mode);
+		if (mode == "context") {
+			NeuroDropLinkOnNextContext();
+		} else {
+			NeuroDropLinkOnNextResult();
+		}
 		if (result) {
 			*result = (tTVInteger)1;
 		}
