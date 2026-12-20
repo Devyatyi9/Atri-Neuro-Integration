@@ -617,6 +617,10 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 		ttstr const wideKey = *param[4];
 		Utf16ToUtf8(wideKey.c_str(), wideKey.GetLen(), key);
 	}
+	int language = -1;
+	if (numparams > 5 && param[5] && param[5]->Type() != tvtVoid) {
+		language = static_cast<int>(static_cast<tTVInteger>(*param[5]));
+	}
 	bool sent = false;
 	if (GetPluginConfig().SpeechMessages) {
 		SpokenLine const line = DescribeSpokenLine(name, text);
@@ -631,7 +635,7 @@ static tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 		sent = NeuroSendContext(DescribeDialogue(name, text).c_str(), true);
 	}
 	if (sent) {
-		HeardStoryLines().Remember(key);
+		HeardStoryLines().Remember(key, language);
 	}
 	return TJS_S_OK;
 }

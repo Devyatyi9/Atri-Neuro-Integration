@@ -26,28 +26,42 @@ void RunLineMemoryTests() {
 	          .lines.size() == 1);
 	HeardLines heard;
 	for (int i = 0; i <= static_cast<int>(HeardLines::kRecent); ++i) {
-		heard.Remember("b3*start#" + std::to_string(i));
+		heard.Remember("b3*start#" + std::to_string(i), 1);
 	}
-	CHECK(!heard.Has("b3*start#0"));
-	CHECK(heard.Has("b3*start#1"));
+	CHECK(!heard.Has("b3*start#0", 1));
+	CHECK(heard.Has("b3*start#1", 1));
+	// Switching language does not treat another translation as already heard.
+	CHECK(!heard.Has("b3*start#1", 0));
+	CHECK(!heard.Has("b3*start#1", 2));
+	CHECK(HeardLines::Key("", 1).empty());
+	CHECK(HeardLines::Key("b3*start#1", -1) == "b3*start#1");
 
 	// An unvoiced line is hers to answer once; read again, it is only recalled.
-	std::string const line = "[event] dialogue\t0\tb2*start#7\t\tOnce.\n";
+	std::string const line = "[event] dialogue\t0\tb2*start#7@1\t\tOnce.\n";
 	CHECK(!BuildContextPayload(line, told).silent);
 	CHECK(BuildContextPayload(line, told).silent);
+	// Same line in another language is new again.
+	CHECK(
+	    !BuildContextPayload("[event] dialogue\t0\tb2*start#7@0\t\tOnce.\n", told)
+	         .silent);
 
 	// A line the game cannot name is never taken for a repeat.
 	std::string const unnamed = "[event] dialogue\t0\t\t\tAgain.\n";
 	BuildContextPayload(unnamed, told);
 	CHECK(!BuildContextPayload(unnamed, told).silent);
 
-	// Skipped past: held until skipping ends, and then it counts as handed over.
-	CHECK(BuildContextPayload("[event] dialogue\t1\tb2*start#8\t\tFast.\n", told)
-	          .Empty());
-	CHECK(BuildContextPayload("[event] skip_end\n", told).message ==
-	      "Skipped past 1 line:\nFast.");
-	CHECK(BuildContextPayload("[event] dialogue\t0\tb2*start#8\t\tFast.\n", told)
-	          .silent);
+	// Skipped past: held until skipping ends, counts as told for silent recall,
+	// but stays out of payload.lines so skipping does not flush HeardLines.
+	CHECK(
+	    BuildContextPayload("[event] dialogue\t1\tb2*start#8@1\t\tFast.\n", told)
+	        .Empty());
+	ContextPayload const skipped =
+	    BuildContextPayload("[event] skip_end\n", told);
+	CHECK(skipped.message == "Skipped past 1 line:\nFast.");
+	CHECK(skipped.lines.empty());
+	CHECK(
+	    BuildContextPayload("[event] dialogue\t0\tb2*start#8@1\t\tFast.\n", told)
+	        .silent);
 }
 
 void RunSpokenLineTests() {

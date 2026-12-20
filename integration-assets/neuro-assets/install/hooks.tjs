@@ -100,7 +100,8 @@
 		var length = entry.voice.count > 1 ? 0 : global.__cm_voiceMs();
 		global.__cm_spokenLine = key;
 		// The file tells whose voice it is, which several voices do not.
-		global.Neuro.voiceStarted(length, name, said, entry.voice.count > 1 ? "" : file, key);
+		global.Neuro.voiceStarted(length, name, said,
+				entry.voice.count > 1 ? "" : file, key, language);
 	} incontextof global;
 
 	// The scene's own entry for a line kept in the voice collection, which holds
@@ -344,8 +345,9 @@
             global.__cm_spokenLine = "";
             global.Neuro.lineShown();
           } else {
+            var langKey = key != "" ? key + "@" + global.kag.languageType : "";
             global.__cm_events.add("dialogue\t"
-                + (global.kag.skipMode >= 3 ? 1 : 0) + "\t" + key + "\t"
+                + (global.kag.skipMode >= 3 ? 1 : 0) + "\t" + langKey + "\t"
                 + global.__cm_langName + "\t" + global.__cm_langText);
           }
         } catch (e) {}

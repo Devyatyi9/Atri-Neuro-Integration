@@ -85,7 +85,9 @@ void AppendSkipped(ContextPayload &payload, ToldLines &told) {
 		if (!line.first.empty()) {
 			told.keys.insert(line.first);
 		}
-		AppendLine(payload, line.first, line.second, true);
+		// Skipped lines go in one silent dump; leave them out of payload.lines so
+		// skipping does not crowd real recent lines out of HeardLines.
+		AppendContext(payload, line.second, true);
 	}
 	told.skipped = 0;
 	told.tail.clear();
