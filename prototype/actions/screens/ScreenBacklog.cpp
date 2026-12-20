@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <mutex>
 #include <string>
 
 #include "ActionCommon.h"
@@ -44,6 +45,7 @@ constexpr int kScrollPolls = 15;
 
 // A scroll whose rows have not been said yet: where the window was when it was
 // pressed, and where the last poll found it.
+std::mutex g_ScrollMutex;
 std::atomic<bool> g_ScrollPending{false};
 int g_ScrollFrom = 0;
 int g_ScrollLast = 0;
@@ -351,10 +353,11 @@ void HandleScroll(std::string const &id,
 	                DispatchScreenButton(button, (tag + " dispatch").c_str());
 	AnswerPress(id, ok, okMessage, failMessage);
 	if (ok && known) {
+		std::lock_guard<std::mutex> lock(g_ScrollMutex);
 		g_ScrollFrom = before;
 		g_ScrollLast = before;
 		g_ScrollPolled = 0;
-		g_ScrollPending = true;
+		g_ScrollPending.store(true, std::memory_order_release);
 	}
 }
 
@@ -475,23 +478,30 @@ bool Handle(std::string const &id,
 }
 
 void PollScroll() {
-	if (!g_ScrollPending) {
+	if (!g_ScrollPending.load(std::memory_order_acquire)) {
 		return;
 	}
 	int first = 0;
 	int count = 0;
-	if (++g_ScrollPolled > kScrollPolls ||
-	    !ProbeBacklogWindowRange(first, count)) {
-		g_ScrollPending = false;
-		return;
+	bool const haveRange = ProbeBacklogWindowRange(first, count);
+	bool rested = false;
+	{
+		std::lock_guard<std::mutex> lock(g_ScrollMutex);
+		if (!g_ScrollPending.load(std::memory_order_relaxed)) {
+			return;
+		}
+		if (!haveRange || ++g_ScrollPolled > kScrollPolls) {
+			g_ScrollPending.store(false, std::memory_order_release);
+			return;
+		}
+		// Moving until two polls in a row find it in the same place.
+		rested = first != g_ScrollFrom && first == g_ScrollLast;
+		g_ScrollLast = first;
+		if (!rested) {
+			return;
+		}
+		g_ScrollPending.store(false, std::memory_order_release);
 	}
-	// Moving until two polls in a row find it in the same place.
-	bool const rested = first != g_ScrollFrom && first == g_ScrollLast;
-	g_ScrollLast = first;
-	if (!rested) {
-		return;
-	}
-	g_ScrollPending = false;
 	if (!NeuroIsReady()) {
 		return;
 	}

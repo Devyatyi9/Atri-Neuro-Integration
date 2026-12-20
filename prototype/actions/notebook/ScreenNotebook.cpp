@@ -320,12 +320,6 @@ bool AnswerRefusal(std::string const &id,
 }
 
 void HandleOpen(std::string const &id, std::string const &data) {
-	if (ProbeStateIsMenuScreen("open_notebook state")) {
-		NeuroSendActionResult(id.c_str(), false,
-		                      "Leave this screen first: the notebook opens from "
-		                      "the story.");
-		return;
-	}
 	NotebookGate::Access const access = CurrentAccess();
 	if (!access.Any()) {
 		char const *why = "There is no notebook to open here.";
@@ -627,6 +621,15 @@ bool Handle(std::string const &id,
 	                  name == "strike_text" || name == "close_notebook";
 	if (!ours || !GetPluginConfig().Notebook) {
 		return false;
+	}
+	// Checked outside g_Mutex so an ExecuteTJSSync wait on the main thread can
+	// never contend with Close() or disk workers.
+	if (name == "open_notebook" &&
+	    ProbeStateIsMenuScreen("open_notebook state")) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "Leave this screen first: the notebook opens from "
+		                      "the story.");
+		return true;
 	}
 	std::lock_guard<std::mutex> lock(g_Mutex);
 	if (name == "open_notebook") {
@@ -943,7 +946,8 @@ void FollowStory() {
 }
 
 void Close() {
-	std::lock_guard<std::mutex> lock(g_Mutex);
+	// Lock-free on g_Open so callers on the game's main thread never wait on
+	// g_Mutex while a worker thread is doing disk I/O.
 	if (g_Open.exchange(0) != 0) {
 		NeuroSendContext("Your notebook was closed.", true);
 	}

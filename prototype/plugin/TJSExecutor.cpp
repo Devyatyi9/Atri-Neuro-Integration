@@ -659,10 +659,16 @@ static bool StartsWithStatementKeyword(std::wstring const &code) {
 			while (i + 1 < code.size() && !(code[i] == L'*' && code[i + 1] == L'/')) {
 				++i;
 			}
+			if (i + 1 >= code.size()) {
+				return false;
+			}
 			i += 2;
 			continue;
 		}
 		break;
+	}
+	if (i >= code.size()) {
+		return false;
 	}
 
 	static wchar_t const *const kStatementKeywords[] = {

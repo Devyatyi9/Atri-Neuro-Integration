@@ -1,72 +1,112 @@
-# Plugin settings. Copy into the game's folder to use.
-#
-# Only what two copies of the game cannot share lives here. Everything else the
-# plugin does is per-process and needs no configuration.
-#
-# Which file is read, first match wins:
-#   1. the path in the NEURO_PLUGIN_CONFIG environment variable
-#   2. <exe name>.neuro.cfg   beside the exe
-#   3. neuro_plugin.cfg       beside the exe
-#   4. nothing -- the defaults below are used
-#
-# The second form is what makes a second copy work with no launcher: copy the
-# exe, put ATRI-MyDearMoments-_Copy.neuro.cfg beside it, and that copy picks up
-# its own port and log directory by itself.
-#
-# Read once, at startup. Changing it while the game runs has no effect: a port
-# cannot move under a listening socket, nor a path under an open file.
+; Neuro integration plugin settings. Copy into the game's folder (e.g. as
+; neuro.ini or <exe name>.neuro.ini) to use.
+;
+; Which file is read, first match wins:
+;   1. -neuro-config=<path> on the game's command line
+;   2. the path in the NEURO_PLUGIN_CONFIG environment variable
+;   3. <exe name>.neuro.ini or <exe name>.neuro.cfg beside the exe
+;   4. neuro.ini or neuro_plugin.cfg beside the exe
+;   5. if none exists, the plugin writes neuro.ini beside the exe with the
+;      defaults below (an existing file is never overwritten)
+;
+; Any key below can also be overridden for a single launch on the command line
+; as -neuro-<key>=<value> (both '_' and '-' are accepted in key names).
+;
+; The exe-named form (<exe name>.neuro.ini) lets a second copy of the game run
+; beside the main one with its own tcp_port and log_dir and no launcher.
+;
+; Read once at startup; runtime-switchable options can also be changed in a
+; live session via Neuro.option(key, value).
 
-# The plugin's TCP port. Machine-wide, so two instances must not share it --
-# and sharing it does not fail cleanly. The socket is opened with SO_REUSEADDR,
-# which on Windows lets a second bind succeed rather than refusing it, after
-# which connections go to whichever socket the stack picks.
+; Where Neuro is. Used ahead of the NEURO_WS_URL environment variable; left
+; empty, the environment variable decides (defaulting to ws://localhost:8000).
+;   ws_url = ws://localhost:8000     (ws:// may be left out)
+ws_url =
+
+; The plugin's own TCP port, for the tooling that talks to it. Machine-wide,
+; so two instances must not share it -- the socket uses SO_REUSEADDR, so a
+; second bind succeeds and connections go to whichever socket the stack picks.
 tcp_port = 18700
 
-# Where plugin_log.txt, neuro_tag_log.txt and game_debug_log.txt are written,
-# along with the Logs\ folder the previous run's copies are moved into. Created
-# if missing. Empty (the default) means the game's own folder, which is where
-# every earlier version put them.
-#
-# Name it after the instance rather than after logs: the rotation folder inside
-# it is already called Logs, and "logs-copy\Logs" reads as the same word twice.
-#   log_dir = D:\Games\ATRI-TestVersion\instance-copy
-#
-# Nothing marks a log file as belonging to an instance -- they are told apart by
-# path and by nothing else. Point two instances at one directory and the second
-# finds the first's log already there, cannot move it aside because it is open,
-# and appends into it. Each log opens with a "# instance pid=... exe=... port=...
-# config=..." line, which is what makes such a mixed file readable afterwards;
-# it is not a guard, so give each instance its own directory.
+; Whether the plugin writes its log files (plugin_log.txt, neuro_tag_log.txt,
+; game_debug_log.txt) at all. In-memory rings stay readable via TCP either way.
+logs = on
+
+; Where the logs (and the Logs\ rotation folder) go. Empty means the game's
+; own folder. Created if missing. Give each instance its own directory:
+;   log_dir = D:\Games\ATRI-TestVersion\instance-copy
 log_dir =
 
-# Stamp every line of neuro_tag_log.txt with the local time, offset included:
-#   2026-09-05T17:12:33.412+03:00 [bgm] BGM09
-# Off by default. The log is read on its own far more often than it is joined
-# against anything, and the stamp is wider than most of the lines it prefixes.
-#
-# Turn it on to reconstruct a run: what the game reported, what the client sent
-# and what came back are three separate records, and a shared clock is what puts
-# them in one order. Every line of a single poll carries the same stamp -- they
-# were observed together, and spreading them apart would invent an order.
-#
-# on/true/yes/1 and off/false/no/0 are all understood; anything else leaves the
-# setting alone, because a run silently written in the other format is worse
-# than one that ignored the line.
+; One line per action in plugin_log.txt saying where its time went. For
+; latency measurement rather than normal play.
+log_action_timing = off
+
+; Stamp every line of neuro_tag_log.txt with the local wall clock and offset.
 log_timestamps = off
 
-# Whether Neuro is told what plays: "You hear music: ...", and the looping
-# background sounds. The words come from neuro-assets/audio_context.tsv.
-# The two kinds can be switched off one at a time.
+; The one-time settings the plugin applies on a first run:
+;   auto  -- once, on a profile that has not had them (the default)
+;   apply -- on every start, whatever the profile says
+;   skip  -- never; leave the player's own game settings untouched
+first_run = auto
+
+; Actions Neuro is never offered, by name, separated by commas.
+;   disabled_actions = skip_movie
+disabled_actions =
+
+; The red dot that blinks in a corner of the game while the link to Neuro is down.
+link_indicator = on
+
+; Neuro's notebook: pages she can write and read back during the game.
+notebook = on
+
+; She has a notebook only while Atri does in the story. Off: one notebook
+; through the whole game.
+notebook_story_gate = on
+
+; Picture over the second title background, once all CGs
+; are collected.
+title_overlay = on
+
+; Log the game's Direct3D device creations, resets and refused locks. Takes
+; effect at the next start.
+d3d_watch = on
+
+; Tell Neuro, once per place, that a game script raised an exception.
+error_notices = off
+
+; Let Neuro save over an occupied slot. The game's own confirmation still applies.
+allow_save_overwrite = off
+
+; Let Neuro erase saves and kept voice lines.
+allow_save_delete = off
+
+; Send voiced lines as speech so Neuro does not talk over them. Off sends them
+; as plain context.
+speech_messages = on
+
+; Say how a voice sounds beside the speaker's name the first time it is heard
+; (and track emotionless-voice segments), from neuro-assets\voice_*.tsv.
+voice_descriptions = on
+
+; Pause auto mode so Neuro has a quiet moment to speak: off, line (after every
+; line), or boundary (where voiced and unvoiced lines meet, between min and max
+; lines).
+auto_pause = boundary
+auto_pause_min_lines = 4
+auto_pause_max_lines = 12
+; Seconds to wait for her to start speaking, and the longest wait while she does.
+auto_pause_wait = 8
+auto_pause_max_wait = 60
+
+; Tell Neuro what she would hear: music, looping background sounds and sound
+; effects, worded by neuro-assets\audio_context.tsv.
 audio_context = on
 audio_context_music = on
 audio_context_sounds = on
 
-# Timed song lyrics for opening and ending songs (neuro-assets\op.tsv, ed.tsv).
-# language: en, jp, both. grouping: stanzas, lines.
+; Timed song lyrics for opening and ending songs (neuro-assets\op.tsv, ed*.tsv).
+; language: en, jp, both. grouping: stanzas, lines.
 song_lyrics = on
 song_lyrics_language = en
 song_lyrics_grouping = stanzas
-
-# Tell Neuro, once per place, that a game script raised an exception. The
-# plugin log notes the place either way.
-error_notices = off

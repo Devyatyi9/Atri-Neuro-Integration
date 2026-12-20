@@ -17,6 +17,8 @@ constexpr std::size_t kMaxLogCharacters = 200000;
 
 FILE *g_LogFile = nullptr;
 FILE *g_TagLogFile = nullptr;
+bool g_LogFileClosed = false;
+bool g_TagLogFileClosed = false;
 std::mutex g_LogMutex;
 // Separate from the ring's lock so writing to disk never blocks a reader.
 std::mutex g_LogFileMutex;
@@ -148,7 +150,7 @@ void Log(char const *message) {
 	// also block anyone reading the log back.
 	if (toFile) {
 		std::lock_guard<std::mutex> fileLock(g_LogFileMutex);
-		if (!g_LogFile) {
+		if (!g_LogFile && !g_LogFileClosed) {
 			// First open in this process, so the previous run's file goes aside.
 			std::wstring const path = ResolveLogPath(L"plugin_log.txt");
 			ArchiveExistingLog(path.c_str());
@@ -193,6 +195,17 @@ void FlushLogFileIfFree() {
 	}
 }
 
+void LogFatalIfFree(char const *message) {
+	if (!message || !*message) {
+		return;
+	}
+	std::unique_lock<std::mutex> fileLock(g_LogFileMutex, std::try_to_lock);
+	if (fileLock.owns_lock() && g_LogFile) {
+		fprintf(g_LogFile, "%s", message);
+		fflush(g_LogFile);
+	}
+}
+
 void CloseLogFile() {
 	// Two locks, one after the other, because this touches both halves and Log
 	// keeps them apart: the file under its own lock, the ring under the ring's.
@@ -204,6 +217,7 @@ void CloseLogFile() {
 	// releases it before taking the ring's, so nothing nests either way.
 	{
 		std::lock_guard<std::mutex> fileLock(g_LogFileMutex);
+		g_LogFileClosed = true;
 		if (g_LogFile) {
 			fclose(g_LogFile);
 			g_LogFile = nullptr;
@@ -257,6 +271,9 @@ void LogTagFile(char const *text) {
 	// game's main thread, around fourteen times per line of dialogue. Hence its
 	// own lock and no flush per call -- either would put the game on the disk.
 	std::lock_guard<std::mutex> lock(g_TagLogFileMutex);
+	if (g_TagLogFileClosed) {
+		return;
+	}
 	if (!g_TagLogFile) {
 		std::wstring const path = ResolveLogPath(L"neuro_tag_log.txt");
 		ArchiveExistingLog(path.c_str());
@@ -283,6 +300,7 @@ void CloseTagLogFile() {
 	// The file's own lock, matching LogTagFile: the ring's mutex no longer
 	// guards it. fclose flushes what the throttle has not written yet.
 	std::lock_guard<std::mutex> lock(g_TagLogFileMutex);
+	g_TagLogFileClosed = true;
 	if (g_TagLogFile) {
 		fclose(g_TagLogFile);
 		g_TagLogFile = nullptr;

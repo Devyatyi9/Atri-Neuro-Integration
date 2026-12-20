@@ -26,6 +26,7 @@
 #include "Logging.h"
 #include "NeuroClient.h"
 #include "NeuroConsole.h"
+#include "ParseNumber.h"
 #include "PluginConfig.h"
 #include "PluginLifecycle.h"
 #include "ScreenNotebook.h"
@@ -1003,17 +1004,27 @@ static tjs_error TJS_INTF_METHOD NeuroExecFile(tTJSVariant *result,
 		return TJS_S_OK;
 	}
 
-	fseek(f, 0, SEEK_END);
+	if (fseek(f, 0, SEEK_END) != 0) {
+		fclose(f);
+		if (result)
+			*result = TJS_W("error: cannot seek file");
+		return TJS_S_OK;
+	}
 	long size = ftell(f);
-	fseek(f, 0, SEEK_SET);
+	if (size < 0 || fseek(f, 0, SEEK_SET) != 0) {
+		fclose(f);
+		if (result)
+			*result = TJS_W("error: cannot read file size");
+		return TJS_S_OK;
+	}
 
-	std::vector<char> buf(size + 1);
-	fread(buf.data(), 1, size, f);
-	buf[size] = 0;
+	std::vector<char> buf(static_cast<size_t>(size) + 1);
+	size_t const got = fread(buf.data(), 1, static_cast<size_t>(size), f);
+	buf[got] = 0;
 	fclose(f);
 
 	std::wstring wideCode;
-	if (!Utf8ToUtf16(buf.data(), static_cast<size_t>(size), wideCode) ||
+	if (!Utf8ToUtf16(buf.data(), got, wideCode) ||
 	    wideCode.find(L'\0') != std::wstring::npos) {
 		if (result)
 			*result = TJS_W("error: file is not valid UTF-8");
@@ -1495,12 +1506,15 @@ static void SyncNotebookUnlock() {
 		        L"(function(){ if (typeof kag != 'Object' || typeof kag.sflags != "
 		        L"'Object') return -1; var v = kag.sflags.neuroNotebookUnlocked;"
 		        L" return v === void ? 0 : +v; })()",
-		        &answer, 5000, TJSExecMode::Expression) ||
-		    answer.empty() || answer == "-1") {
+		        &answer, 5000, TJSExecMode::Expression)) {
+			return;
+		}
+		int unlocked = 0;
+		if (!ParseWholeInt(answer, unlocked) || unlocked < 0) {
 			return;
 		}
 		read = true;
-		ScreenNotebook::SetUnlocked(atoi(answer.c_str()));
+		ScreenNotebook::SetUnlocked(unlocked);
 	}
 	int const books = ScreenNotebook::UnlockToSave();
 	if (books == 0) {
@@ -1530,8 +1544,9 @@ static void PollTaglessScreen() {
 	    L"var movie = typeof kag != 'undefined' && typeof kag.isMoviePlaying "
 	    L"!= 'undefined' && kag.isMoviePlaying(); "
 	    L"if (!extra && !movie) return 0; "
-	    L"var data = global.Neuro.execFile("
-	    L"'neuro-assets/context_monitor.tjs', 1); "
+	    L"var data = typeof global.__cm_poll == 'Object' "
+	    L"? global.__cm_poll() "
+	    L": global.Neuro.execFile('neuro-assets/context_monitor.tjs', 1); "
 	    L"if (data != '') global.Neuro.sendContextFromTJS(data); "
 	    L"return 1; })()",
 	    &polled, 5000, TJSExecMode::Expression);
@@ -1552,7 +1567,10 @@ static void PollSongLyrics() {
 	    posText.empty()) {
 		return;
 	}
-	int const posMs = atoi(posText.c_str());
+	int posMs = -1;
+	if (!ParseWholeInt(posText, posMs)) {
+		return;
+	}
 	std::string const line = g_SongLyrics.Advance(posMs, NeuroIsReady());
 	if (!line.empty()) {
 		NeuroSendContext(line.c_str(), true);

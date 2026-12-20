@@ -248,8 +248,7 @@ static void OnTerminate() {
 			detail = "a non-standard exception";
 		}
 	}
-	Log(("[Fatal] terminate called -- " + detail + "\n").c_str());
-	FlushLogFileIfFree();
+	LogFatalIfFree(("[Fatal] terminate called -- " + detail + "\n").c_str());
 	// Not abort(): in a debug CRT that raises its own modal dialog, and the one
 	// time this fired it stacked on top of the engine's error box on a window
 	// that was already not answering -- there was no way left to dismiss either.
@@ -266,8 +265,7 @@ static LONG WINAPI OnUnhandledException(EXCEPTION_POINTERS *info) {
 	} else {
 		sprintf_s(line, "[Fatal] unhandled exception, no record\n");
 	}
-	Log(line);
-	FlushLogFileIfFree();
+	LogFatalIfFree(line);
 	return g_PreviousExceptionFilter ? g_PreviousExceptionFilter(info)
 	                                 : EXCEPTION_CONTINUE_SEARCH;
 }

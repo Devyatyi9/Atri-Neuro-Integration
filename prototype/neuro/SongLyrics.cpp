@@ -111,6 +111,7 @@ void SongLyrics::Configure(SongLyricsSettings settings) {
 	m_Settings = settings;
 
 	if (turnedOn) {
+		m_NextUnit = 0;
 		m_Synced = false;
 		return;
 	}

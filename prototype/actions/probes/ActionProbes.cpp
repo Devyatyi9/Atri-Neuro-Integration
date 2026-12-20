@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <cstddef>
 #include <string>
 
@@ -40,7 +41,7 @@ bool ParseProbeInt(std::string const &text, int &out, char const *tag) {
 // because an earlier press has not left the engine's idle queue yet. Read
 // right after a press that returned false, on the thread that made it, to
 // tell that case apart from a control that cannot be pressed at all.
-bool g_LastPressBusy = false;
+std::atomic<bool> g_LastPressBusy{false};
 
 // The recurring shape: run one probe, and treat "could not ask" the same as
 // "the answer is no".

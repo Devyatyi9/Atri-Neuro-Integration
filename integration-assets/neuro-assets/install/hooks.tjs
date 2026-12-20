@@ -297,7 +297,10 @@
         if (typeof global.__cm_origGetLangInfo != "Object") return "";
         var r = global.__cm_origGetLangInfo(arg0, arg1, arg2);
         try {
-          if (arg2 == kag.languageType) {
+          // Only the story counts: the backlog renders through the same call and
+          // would otherwise replace the line on screen with one of its rows.
+          var onScreen = global.SystemHook.currentState == "game";
+          if (onScreen && arg2 == kag.languageType) {
             if (arg1 == "text") {
               // "text" is the field the renderer asks for, so it still carries
               // the inline directives; the entry's "speechtext" is free of them

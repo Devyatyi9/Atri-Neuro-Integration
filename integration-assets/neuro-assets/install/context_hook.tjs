@@ -46,7 +46,9 @@
                     }
                 }
                 try {
-                    var data = global.Neuro.execFile('neuro-assets/context_monitor.tjs', 1);
+                    var data = typeof global.__cm_poll == "Object"
+                        ? global.__cm_poll()
+                        : global.Neuro.execFile('neuro-assets/context_monitor.tjs', 1);
                     if (data != '') global.Neuro.sendContextFromTJS(data);
                 } catch(e) {}
                 global.__neuroInsideTag = false;

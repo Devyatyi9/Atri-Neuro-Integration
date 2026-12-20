@@ -23,6 +23,7 @@ void CloseLogFile();
 // about to take everything down may be the one holding the lock, and blocking
 // there would lose the very line worth keeping.
 void FlushLogFileIfFree();
+void LogFatalIfFree(char const *message);
 
 void LogTagFile(char const *text);
 void CloseTagLogFile();

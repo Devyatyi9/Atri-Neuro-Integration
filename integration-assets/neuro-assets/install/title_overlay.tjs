@@ -75,7 +75,8 @@ class NeuroTitleOverlay {
 	}
 
 	function alive() {
-		return pic !== void && isvalid pic && host !== void && isvalid host;
+		return pic !== void && isvalid pic && src !== void && isvalid src &&
+		       pt !== void && isvalid pt && host !== void && isvalid host;
 	}
 
 	function freeLayers() {
@@ -88,6 +89,7 @@ class NeuroTitleOverlay {
 	// Layers are children of title_image, so they leave together with the title.
 	function build() {
 		freeLayers();
+		if (storage == "") return false;
 		host = findHost();
 		if (host === void) return false;
 		src = new Layer(kag, host);
@@ -107,7 +109,14 @@ class NeuroTitleOverlay {
 		var exW = kag.exWidth, exH = kag.exHeight;
 		kag.exWidth = W + M * 2;
 		kag.exHeight = H + M * 2;
-		pt = new ParticleController(kag);
+		try {
+			pt = new ParticleController(kag);
+		} catch (e) {
+			kag.exWidth = exW;
+			kag.exHeight = exH;
+			freeLayers();
+			throw e;
+		}
 		kag.exWidth = exW;
 		kag.exHeight = exH;
 		pt.parent = host;
@@ -187,6 +196,7 @@ class NeuroTitleOverlay {
 	// the wipe is moving. The fade and the particles may still finish after it.
 	function updateCursor() {
 		if (hit === void || !isvalid hit) return;
+		if (typeof kag != "Object" || !isvalid kag) return;
 		hit.cursor = busy() ? kag.cursorDefault : kag.cursorPointed;
 	}
 
@@ -197,7 +207,7 @@ class NeuroTitleOverlay {
 	}
 
 	function busy() {
-		return running && pw != target;
+		return running && (pw != target || pf != target);
 	}
 
 	// Automatic show after the delay, which also resets the player's choice;
@@ -206,16 +216,21 @@ class NeuroTitleOverlay {
 	// sit on the other page's title_image: only layers on the current one count.
 	function arm(name, instant = false) {
 		if (sf.allcflag != 1) return "first background";
+		if (name == "") return "no storage";
 		var same = storage == name;
 		storage = name;
-		setHit(true);
 		if (alive() && host === findHost() && same &&
 		    target == (wanted ? 1.0 : 0.0)) {
 			watching = false;
+			setHit(true);
 			return "already shown";
 		}
 		watching = false;
-		build();
+		if (!build()) {
+			setHit(false);
+			return "not on title";
+		}
+		setHit(true);
 		if (!instant) wanted = true;
 		target = wanted ? 1.0 : 0.0;
 		manual = false;
@@ -285,6 +300,7 @@ class NeuroTitleOverlay {
 	// Manual switch, from a click or Neuro's action: show if hidden, hide if
 	// shown. Refused while the wipe is still moving.
 	function toggle() {
+		if (storage == "") return "not armed";
 		if (busy()) return "busy";
 		if (!alive() && (findHost() === void || !build())) return "not on title";
 		target = (target > 0.5) ? 0.0 : 1.0;
@@ -318,6 +334,16 @@ class NeuroTitleOverlay {
 	}
 
 	function tick(tickCount) {
+		try {
+			tickStep();
+		} catch (e) {
+			stop();
+			freeLayers();
+			setHit(false);
+		}
+	}
+
+	function tickStep() {
 		var now = System.getTickCount();
 		// Menus over the title replace title_image. While the picture is meant to
 		// be up it waits through them and follows to the new title_image keeping
@@ -368,6 +394,7 @@ class NeuroTitleOverlay {
 			var q = (target > pf) ? pf + sf2 : pf - sf2;
 			if ((target > pf && q > target) || (target < pf && q < target)) q = target;
 			pf = q;
+			if (q == target && pw == target) updateCursor();
 		}
 
 		// Hiding mirrors the appear: the background comes in on the same forward
@@ -432,7 +459,7 @@ class NeuroTitleOverlay {
 
 		// Done once both clocks arrived and the last particles have died out.
 		// A picture parked on the back page behind a menu keeps the watch going.
-		if (!moving && !fading && ptClock - ptStart > (wms + fms) * sk + 2100) {
+		if (!moving && !fading && !shifting && pt.units.count == 0) {
 			pt.genratio = 0;
 			settled = true;
 			updateCursor();

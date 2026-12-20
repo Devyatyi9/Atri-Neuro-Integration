@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstdio>  // IWYU pragma: keep -- declares sprintf_s
+#include <mutex>
 #include <string>
 
 #include "ActionCommon.h"
@@ -271,14 +272,26 @@ std::string DescribeMusicList() {
 }
 
 // The last list announced, so the same one is not sent twice.
+std::mutex g_LastMusicListMutex;
 std::string g_LastMusicList;
+
+void ClearLastMusicList() {
+	std::lock_guard<std::mutex> lock(g_LastMusicListMutex);
+	g_LastMusicList.clear();
+}
 
 void SendMusicListContext() {
 	std::string const text = DescribeMusicList();
-	if (text.empty() || text == g_LastMusicList) {
+	if (text.empty()) {
 		return;
 	}
-	g_LastMusicList = text;
+	{
+		std::lock_guard<std::mutex> lock(g_LastMusicListMutex);
+		if (text == g_LastMusicList) {
+			return;
+		}
+		g_LastMusicList = text;
+	}
 	NeuroSendContext(text.c_str(), false);
 }
 
@@ -595,7 +608,7 @@ bool Handle(std::string const &id,
 
 void SendEnteringContext() {
 	// A fresh arrival, so nothing carried over decides what is worth saying.
-	g_LastMusicList.clear();
+	ClearLastMusicList();
 	g_LastMusicPosition = -1;
 	g_MusicMoved = false;
 	g_LastGalleryPage.store(-1, std::memory_order_release);
@@ -640,7 +653,7 @@ void ForgetMusicWindow() {
 	g_MusicMoved = false;
 	g_LastMusicPosition = -1;
 	g_ViewOpen = false;
-	g_LastMusicList.clear();
+	ClearLastMusicList();
 	g_CurrentGalleryPage = -1;
 	g_CurrentGalleryPageCount = 0;
 	g_CurrentGallerySquares = 0;

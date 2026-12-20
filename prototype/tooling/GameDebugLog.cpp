@@ -22,8 +22,12 @@ constexpr ULONGLONG kDebugLogFlushIntervalMs = 200;
 std::deque<std::wstring> g_DebugLogLines;
 std::size_t g_DebugLogCharacters = 0;
 FILE *g_DebugLogFile = nullptr;
+bool g_DebugLogFileClosed = false;
 
 void AppendGameDebugLogFile(std::wstring const &line) {
+	if (g_DebugLogFileClosed) {
+		return;
+	}
 	if (!g_DebugLogFile) {
 		std::wstring const path = ResolveLogPath(L"game_debug_log.txt");
 		ArchiveExistingLog(path.c_str());
@@ -65,7 +69,7 @@ void AppendGameDebugLog(std::wstring const &line) {
 
 	// The file first, under its own lock, so the ring stays readable while the
 	// disk is busy; the ring is updated after, under the ring's lock.
-	{
+	if (GetPluginConfig().Logs) {
 		std::lock_guard<std::mutex> fileLock(g_DebugLogFileMutex);
 		AppendGameDebugLogFile(line);
 	}
@@ -121,7 +125,8 @@ void ClearGameDebugLog() {
 }
 
 void CloseGameDebugLogFile() {
-	std::lock_guard<std::mutex> lock(g_DebugLogMutex);
+	std::lock_guard<std::mutex> lock(g_DebugLogFileMutex);
+	g_DebugLogFileClosed = true;
 	if (g_DebugLogFile) {
 		fclose(g_DebugLogFile);
 		g_DebugLogFile = nullptr;

@@ -239,14 +239,22 @@ void QueueActionsSnapshot(ActionSnapshot snapshot) {
 	g_OutboundMessages.push_back(std::move(message));
 }
 
+bool IsPermanentMessageError(neurosdk_error_e error) {
+	return error == NeuroSDK_InvalidMessage || error == NeuroSDK_InvalidJSON ||
+	       error == NeuroSDK_UnknownCommand ||
+	       error == NeuroSDK_CommandNotAvailable;
+}
+
+bool IsLinkFatalError(neurosdk_error_e error) {
+	return error == NeuroSDK_ConnectionError || error == NeuroSDK_SendFailed ||
+	       error == NeuroSDK_Uninitialized;
+}
+
 // The queue is taken whole before sending, so a send that fails partway leaves
 // the rest in a local copy -- and losing it there is losing it for good. It
 // goes back to the front of the queue instead, in its own order and ahead of
-// whatever arrived meanwhile: a failed send is usually a link about to drop,
-// and the next attempt is the same messages' only way out.
-//
-// What happens to them after that is decided on the disconnect, not here: the
-// context is kept across it, the results are not.
+// whatever arrived meanwhile: a failed send is usually a full buffer or a link
+// about to drop, and the next attempt is the same messages' only way out.
 void RequeueUnsent(std::vector<OutboundMessage> &pending, std::size_t from) {
 	if (from >= pending.size()) {
 		return;
@@ -259,6 +267,9 @@ void RequeueUnsent(std::vector<OutboundMessage> &pending, std::size_t from) {
 		    std::make_move_iterator(pending.begin() +
 		                            static_cast<std::ptrdiff_t>(from)),
 		    std::make_move_iterator(pending.end()));
+		while (g_OutboundMessages.size() > kMaxQueuedMessages) {
+			MakeRoomForOutboundMessage();
+		}
 	}
 	char line[112];
 	sprintf_s(line, "[Neuro] Put %zu unsent message(s) back in the queue\n",
@@ -288,7 +299,7 @@ void QueueSpeechEnd() {
 }
 
 // Runs on the poll thread, which owns the SDK context.
-void FlushOutboundContext() {
+neurosdk_error_e FlushOutboundContext() {
 	std::vector<OutboundContext> pending;
 	{
 		std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
@@ -316,6 +327,10 @@ void FlushOutboundContext() {
 		}
 		neurosdk_error_e const error = SendMessage(&message);
 		if (error != NeuroSDK_None) {
+			if (IsPermanentMessageError(error)) {
+				LogError("Dropping invalid context message", error);
+				continue;
+			}
 			LogError("Send context failed", error);
 			{
 				std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
@@ -324,6 +339,13 @@ void FlushOutboundContext() {
 				    std::make_move_iterator(pending.begin() +
 				                            static_cast<std::ptrdiff_t>(index)),
 				    std::make_move_iterator(pending.end()));
+				if (g_OutboundContext.size() > kMaxQueuedContext) {
+					g_OutboundContext.erase(
+					    g_OutboundContext.begin(),
+					    g_OutboundContext.begin() +
+					        static_cast<std::ptrdiff_t>(g_OutboundContext.size() -
+					                                    kMaxQueuedContext));
+				}
 			}
 			char line[112];
 			sprintf_s(line,
@@ -331,14 +353,15 @@ void FlushOutboundContext() {
 			          "the queue\n",
 			          pending.size() - index);
 			Log(line);
-			return;
+			return IsLinkFatalError(error) ? error : NeuroSDK_None;
 		}
 	}
+	return NeuroSDK_None;
 }
 
 // With `resultsOnly`, takes just the action results and leaves the rest queued,
 // so a result can go out ahead of the context queued in the same pass.
-void FlushOutboundMessages(bool resultsOnly = false) {
+neurosdk_error_e FlushOutboundMessages(bool resultsOnly = false) {
 	std::vector<OutboundMessage> pending;
 	{
 		std::lock_guard<std::mutex> lock(g_OutboundMessagesMutex);
@@ -358,7 +381,7 @@ void FlushOutboundMessages(bool resultsOnly = false) {
 	}
 
 	for (std::size_t index = 0; index < pending.size(); ++index) {
-		OutboundMessage const &entry = pending[index];
+		OutboundMessage &entry = pending[index];
 		if (entry.isActionsSnapshot) {
 			if (!entry.actionNames.empty()) {
 				std::vector<char *> names;
@@ -373,9 +396,14 @@ void FlushOutboundMessages(bool resultsOnly = false) {
 				    static_cast<int>(names.size());
 				neurosdk_error_e const error = SendMessage(&unregisterMessage);
 				if (error != NeuroSDK_None) {
-					LogError("Send queued unregister failed", error);
-					RequeueUnsent(pending, index);
-					return;
+					if (IsPermanentMessageError(error)) {
+						LogError("Dropping invalid unregister batch", error);
+						entry.actionNames.clear();
+					} else {
+						LogError("Send queued unregister failed", error);
+						RequeueUnsent(pending, index);
+						return IsLinkFatalError(error) ? error : NeuroSDK_None;
+					}
 				}
 			}
 
@@ -394,9 +422,15 @@ void FlushOutboundMessages(bool resultsOnly = false) {
 				    static_cast<int>(actions.size());
 				neurosdk_error_e const error = SendMessage(&registerMessage);
 				if (error != NeuroSDK_None) {
+					if (IsPermanentMessageError(error)) {
+						LogError("Dropping invalid register batch", error);
+						continue;
+					}
 					LogError("Send queued register failed", error);
+					// Unregister half already landed; clear it before requeueing.
+					entry.actionNames.clear();
 					RequeueUnsent(pending, index);
-					return;
+					return IsLinkFatalError(error) ? error : NeuroSDK_None;
 				}
 			}
 			continue;
@@ -442,14 +476,19 @@ void FlushOutboundMessages(bool resultsOnly = false) {
 
 		error = SendMessage(&message);
 		if (error != NeuroSDK_None) {
+			if (IsPermanentMessageError(error)) {
+				LogError("Dropping invalid outbound message", error);
+				continue;
+			}
 			LogError("Send queued message failed", error);
 			RequeueUnsent(pending, index);
-			return;
+			return IsLinkFatalError(error) ? error : NeuroSDK_None;
 		}
 		if (entry.kind == NeuroSDK_MessageKind_ActionResult) {
 			ActionTimingResultSent(entry.id);
 		}
 	}
+	return NeuroSDK_None;
 }
 
 void DispatchAction(std::string const &id,
@@ -553,6 +592,13 @@ void DestroyContext() {
 void ClearOutboundQueues() {
 	// Nothing would end a pause waiting on the session that is gone.
 	GetAutoPause().Reset();
+	g_DropLinkRequested.store(false, std::memory_order_release);
+	g_DropLinkOnNextResult.store(false, std::memory_order_release);
+	g_DropLinkOnNextContext.store(false, std::memory_order_release);
+	{
+		std::lock_guard<std::mutex> lock(g_CharacterMutex);
+		g_CharacterId.clear();
+	}
 	std::size_t results = 0;
 	std::size_t others = 0;
 	std::size_t kept = 0;
@@ -727,20 +773,22 @@ void NeuroPollThread() {
 			// Results first: the server holds context sent while one is pending,
 			// but the action is not finished at her end until it arrives.
 			if (error == NeuroSDK_None) {
-				FlushOutboundMessages(true);
+				error = FlushOutboundMessages(true);
 			}
 			if (error == NeuroSDK_None) {
-				FlushOutboundContext();
+				error = FlushOutboundContext();
 			}
 			if (error == NeuroSDK_None) {
-				FlushOutboundMessages();
+				error = FlushOutboundMessages();
 			}
 		}
 
-		DestroyContext();
-		ClearOutboundQueues();
+		// Cleared before draining queues so callers stop enqueuing session-bound
+		// messages onto the dying session.
 		g_NeuroConnected.store(false, std::memory_order_release);
 		g_NeuroReady.store(false, std::memory_order_release);
+		DestroyContext();
+		ClearOutboundQueues();
 		if (g_NeuroPollThreadRunning.load(std::memory_order_acquire)) {
 			LogError("Disconnected", error);
 			if (!SleepUntilRetry(backoffMs)) {
@@ -749,12 +797,16 @@ void NeuroPollThread() {
 			backoffMs = NextBackoff(backoffMs);
 		}
 	}
-	DestroyContext();
-	ClearOutboundQueues();
 	g_NeuroConnected.store(false, std::memory_order_release);
 	g_NeuroReady.store(false, std::memory_order_release);
+	DestroyContext();
+	ClearOutboundQueues();
 	Log("[Neuro] Poll thread stopped\n");
 }
+}  // namespace
+
+namespace {
+std::mutex g_PollThreadLifecycleMutex;
 }  // namespace
 
 void NeuroSetActionHandler(NeuroActionHandler handler) {
@@ -768,6 +820,7 @@ void NeuroSetSessionHandler(NeuroSessionHandler handler) {
 }
 
 bool NeuroConnect(char const *url, char const *gameName) {
+	std::lock_guard<std::mutex> lifecycleLock(g_PollThreadLifecycleMutex);
 	if (g_NeuroPollThreadRunning.exchange(true, std::memory_order_acq_rel)) {
 		return true;
 	}
@@ -827,13 +880,15 @@ void NeuroDropLink(unsigned int afterMs) {
 }
 
 void NeuroDisconnect() {
+	std::lock_guard<std::mutex> lifecycleLock(g_PollThreadLifecycleMutex);
 	g_NeuroPollThreadRunning.store(false, std::memory_order_release);
 	if (g_NeuroPollThread.joinable()) {
 		g_NeuroPollThread.join();
 	}
-	DestroyContext();
 	g_NeuroConnected.store(false, std::memory_order_release);
 	g_NeuroReady.store(false, std::memory_order_release);
+	DestroyContext();
+	ClearOutboundQueues();
 }
 
 std::string NeuroCharacterId() {
