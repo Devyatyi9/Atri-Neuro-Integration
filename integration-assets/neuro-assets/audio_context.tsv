@@ -64,7 +64,7 @@ ed		Dear Moments	gentle song, sung by Atri in a childlike, innocent voice over a
 se004		se004	a quick, bright smack
 se006		se006	a heavy swinging blow with a cracking crunch
 se007		se007	a short, hard blow
-se008		se008	a quick, comical rising two-note blip, like a cartoon slap
+se008		se008	a quick, comical cartoon bop with a hollow rising bounce
 se008b		se008b	a light, comical boink
 se009b		se009b	a sharp, rubbery smack, like a slap across the face
 se010		se010	a light, quick slap
@@ -158,11 +158,11 @@ se218f		se218f	two short electronic beeps
 se241		se241	fingers tapping quickly on calculator buttons
 se243		se243	a burst of hissing static noise
 se246		se246	crackling electric sparks, like an electric shock
-se254		se254	a comical cartoon sound: a bright, metallic ringing that wobbles round and round and slowly fades, like a small metal ball spinning in a bowl
+se254		se254	a bright, shimmering anime sparkle chime that twinkles and fades
 se256		se256	two deep, resonant beats on a big drum
 se256b		se256b	a triumphant trumpet fanfare with soft drums behind it
 se264		se264	a quick series of rising, comical slide-whistle blips, like a cartoon peek
-se266		se266	two quick comical blips, like a cartoon blink
+se266		se266	two quick, bouncy cartoon pops, like a comical blink
 se271b		se271b	a stomach growling
 se272		se272	a bird chirping
 se017		se017	a short soft thump
@@ -180,7 +180,7 @@ se629		se629	a short, bright smack, between a slap and a light knock
 se633		se633	a quick whoosh of something swung through the air
 se640		se640	a splash of water
 se666		se666	pages of a book or magazine flipped through several times
-se671		se671	something thumping down onto a bed or sofa
+se671		se671	a soft, muffled thump, like landing on something soft
 se015b		se015b	a body crashing down to the floor
 se017b		se017b	a short dull thud
 se086		se086	a rustle of clothes
@@ -240,7 +240,7 @@ se627c		se627c	the low drone of heavy machinery, like a large turbine drawing wa
 se243b		se243b	a burst of hissing static noise
 se279		se279	small waves lapping on a beach, seagulls and a faint wind
 se627	both	se627	a slow, quiet engine with water flowing around it
-se768		se768	a short, shrill whistle blip, then a longer one that slowly fades
+se768		se768	a referee whistle blowing: one short blast, then a long, shrill blast
 se769		se769	a single piano note, B, ringing out and slowly fading
 se770		se770	a burst of party poppers going off
 
