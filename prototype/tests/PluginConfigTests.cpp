@@ -266,4 +266,45 @@ void RunPluginConfigTests() {
 	            __FILE__, __LINE__, "config path");
 	ReportCheck(CommandLineConfigPath(L"game.exe").empty(), __FILE__, __LINE__,
 	            "no config path");
+
+	// Runtime options: auto_pause*, title_overlay, disabled_actions.
+	{
+		PluginConfig config = ParsePluginConfig(L"");
+		CHECK(RuntimeOptionValue(config, "auto_pause") == "boundary");
+		CHECK(ApplyRuntimeOption(config, "auto_pause", "line"));
+		CHECK(RuntimeOptionValue(config, "auto_pause") == "line");
+		CHECK(ApplyRuntimeOption(config, "auto_pause", "off"));
+		CHECK(config.AutoPause.mode == AutoPauseMode::Off);
+		CHECK(!ApplyRuntimeOption(config, "auto_pause", "invalid"));
+		CHECK(config.AutoPause.mode == AutoPauseMode::Off);
+
+		CHECK(ApplyRuntimeOption(config, "auto_pause_min_lines", "6"));
+		CHECK(RuntimeOptionValue(config, "auto_pause_min_lines") == "6");
+		CHECK(ApplyRuntimeOption(config, "auto_pause_max_lines", "15"));
+		CHECK(RuntimeOptionValue(config, "auto_pause_max_lines") == "15");
+		CHECK(ApplyRuntimeOption(config, "auto_pause_wait", "10"));
+		CHECK(config.AutoPause.waitMs == 10000);
+		CHECK(RuntimeOptionValue(config, "auto_pause_wait") == "10");
+		CHECK(ApplyRuntimeOption(config, "auto_pause_max_wait", "45"));
+		CHECK(config.AutoPause.maxWaitMs == 45000);
+		CHECK(RuntimeOptionValue(config, "auto_pause_max_wait") == "45");
+		CHECK(!ApplyRuntimeOption(config, "auto_pause_min_lines", "0"));
+		CHECK(!ApplyRuntimeOption(config, "auto_pause_wait", "-3"));
+		CHECK(!ApplyRuntimeOption(config, "auto_pause_max_wait", "10s"));
+
+		CHECK(RuntimeOptionValue(config, "title_overlay") == "on");
+		CHECK(ApplyRuntimeOption(config, "title_overlay", "off"));
+		CHECK(!config.TitleOverlay);
+		CHECK(RuntimeOptionValue(config, "title_overlay") == "off");
+		CHECK(ApplyRuntimeOption(config, "title_overlay", "on"));
+		CHECK(config.TitleOverlay);
+
+		CHECK(RuntimeOptionValue(config, "disabled_actions").empty());
+		CHECK(ApplyRuntimeOption(config, "disabled_actions",
+		                         " skip_movie, read_backlog "));
+		CHECK(RuntimeOptionValue(config, "disabled_actions") ==
+		      "skip_movie, read_backlog");
+		CHECK(ApplyRuntimeOption(config, "disabled_actions", ""));
+		CHECK(RuntimeOptionValue(config, "disabled_actions").empty());
+	}
 }

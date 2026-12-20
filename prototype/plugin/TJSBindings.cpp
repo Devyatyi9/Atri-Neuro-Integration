@@ -32,6 +32,7 @@
 #include "SongLyrics.h"
 #include "TJSBindings.h"
 #include "TJSExecutor.h"
+#include "TitleOverlay.h"
 #include "UtfConversion.h"
 #include "VoiceDescriptions.h"
 
@@ -219,18 +220,25 @@ static tjs_error TJS_INTF_METHOD NeuroOption(tTJSVariant *result,
 			if (g_SongLyricsLoaded.load(std::memory_order_acquire)) {
 				g_SongLyrics.Configure(GetPluginConfig().SongLyrics);
 			}
+			if (key == "auto_pause" &&
+			    GetPluginConfig().AutoPause.mode == AutoPauseMode::Off) {
+				GetAutoPause().Reset();
+			}
+			if (key == "title_overlay") {
+				TitleOverlay::ApplyConfig();
+			}
 			// An open notebook would be left with no action to close it.
 			if (!GetPluginConfig().Notebook) {
 				ScreenNotebook::Close();
 			}
-			if (key.compare(0, 11, "song_lyrics") != 0) {
+			if (key.compare(0, 11, "song_lyrics") != 0 &&
+			    key.compare(0, 10, "auto_pause") != 0) {
 				RebuildActionSet();
 			}
 		}
 	}
 	if (result) {
-		std::string const now =
-		    refused ? std::string() : RuntimeOptionValue(GetPluginConfig(), key);
+		std::string const now = refused ? std::string() : GetPluginOption(key);
 		*result = ttstr(now.c_str());
 	}
 	return TJS_S_OK;

@@ -104,11 +104,13 @@ PluginConfig const &GetPluginConfig();
 bool ApplyRuntimeOption(PluginConfig &config,
                         std::string const &key,
                         std::string const &value);
-// "on" or "off"; empty for a key that cannot be changed this way.
+// "on" or "off" (or the option's own text); empty for a key that cannot be
+// changed this way (or for an empty disabled_actions list).
 std::string RuntimeOptionValue(PluginConfig const &config,
                                std::string const &key);
 // The same two on the settings in force.
 bool SetPluginOption(std::string const &key, std::string const &value);
+std::string GetPluginOption(std::string const &key);
 
 // Applies the settings in `text` on top of the defaults. Separate from reading
 // the file so the parsing can be tested without one.

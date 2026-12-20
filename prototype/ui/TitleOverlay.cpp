@@ -1,5 +1,6 @@
 #include "TitleOverlay.h"
 
+#include <atomic>
 #include <string>
 
 #include "Logging.h"
@@ -9,7 +10,8 @@
 
 namespace {
 
-bool g_WasReady = false;
+std::atomic<bool> g_Installed{false};
+std::atomic<bool> g_WasReady{false};
 // The last state other than the title, which decides how the picture returns.
 std::string g_LastOther;
 std::string g_LastState;
@@ -25,7 +27,7 @@ bool g_ReturnHint = false;
 namespace TitleOverlay {
 
 void Install() {
-	if (!GetPluginConfig().TitleOverlay) {
+	if (!GetPluginConfig().TitleOverlay || g_Installed.exchange(true)) {
 		return;
 	}
 	// execStorage rather than Neuro.execFile: the script declares a class, which
@@ -34,6 +36,23 @@ void Install() {
 	    L"Scripts.execStorage(System.exePath + "
 	    L"'neuro-assets/install/title_overlay.tjs')",
 	    TJSExecMode::Expression);
+}
+
+void ApplyConfig() {
+	if (!GetPluginConfig().TitleOverlay) {
+		g_WasReady.store(false);
+		if (g_Installed.load()) {
+			ExecuteTJSAsync(
+			    L"typeof global.neuroTitleOverlay == 'Object' && "
+			    L"global.neuroTitleOverlay.leave()",
+			    TJSExecMode::Expression);
+		}
+		return;
+	}
+	if (!g_Installed.load()) {
+		Install();
+	}
+	g_WasReady.store(false);
 }
 
 void NoteScreen(std::string const &state, bool ready) {

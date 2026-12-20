@@ -396,7 +396,7 @@ int ReadPayload(ScreenSnapshot const &screen, bool &ready) {
 		payload |= kFlagCanOpenExtra;
 	if (screen.titleShowsTrueEnd)
 		payload |= kFlagShowsTrueEnd;
-	if (screen.titleOverlay)
+	if (screen.titleOverlay && GetPluginConfig().TitleOverlay)
 		payload |= kFlagOverlay;
 	return payload;
 }

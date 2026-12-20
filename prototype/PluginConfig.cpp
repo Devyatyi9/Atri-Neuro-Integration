@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -188,6 +189,39 @@ bool ReadLyricsGrouping(std::wstring const &value, LyricsGrouping &out) {
 	return false;
 }
 
+bool ReadAutoPauseMode(std::wstring const &value, AutoPauseMode &out) {
+	if (value == L"off") {
+		out = AutoPauseMode::Off;
+		return true;
+	}
+	if (value == L"line") {
+		out = AutoPauseMode::Line;
+		return true;
+	}
+	if (value == L"boundary") {
+		out = AutoPauseMode::Boundary;
+		return true;
+	}
+	return false;
+}
+
+bool ReadPositiveInt(std::wstring const &value, int &out) {
+	if (value.empty()) {
+		return false;
+	}
+	for (wchar_t const ch : value) {
+		if (ch < L'0' || ch > L'9') {
+			return false;
+		}
+	}
+	int const number = _wtoi(value.c_str());
+	if (number <= 0) {
+		return false;
+	}
+	out = number;
+	return true;
+}
+
 std::string Narrow(std::wstring const &text) {
 	if (text.empty()) {
 		return std::string();
@@ -369,19 +403,13 @@ void ApplySetting(PluginConfig &config,
 		return;
 	}
 	if (key == L"auto_pause") {
-		if (value == L"off") {
-			config.AutoPause.mode = AutoPauseMode::Off;
-		} else if (value == L"line") {
-			config.AutoPause.mode = AutoPauseMode::Line;
-		} else if (value == L"boundary") {
-			config.AutoPause.mode = AutoPauseMode::Boundary;
-		}
+		ReadAutoPauseMode(value, config.AutoPause.mode);
 		return;
 	}
 	if (key == L"auto_pause_min_lines" || key == L"auto_pause_max_lines" ||
 	    key == L"auto_pause_wait" || key == L"auto_pause_max_wait") {
-		int const number = _wtoi(value.c_str());
-		if (number <= 0) {
+		int number = 0;
+		if (!ReadPositiveInt(value, number)) {
 			return;
 		}
 		if (key == L"auto_pause_min_lines") {
@@ -626,6 +654,8 @@ std::wstring CommandLineConfigPath(std::wstring const &commandLine) {
 
 namespace {
 
+std::mutex g_RuntimeStringMutex;
+
 PluginConfig &MutableConfig() {
 	// Loaded on first use rather than at DLL attach: this runs before the
 	// logging it configures, so there would be nowhere to report a problem.
@@ -649,6 +679,7 @@ constexpr RuntimeSwitch kRuntimeSwitches[] = {
     {"audio_context_sounds", &PluginConfig::AudioContextSounds},
     {"notebook", &PluginConfig::Notebook},
     {"notebook_story_gate", &PluginConfig::NotebookStoryGate},
+    {"title_overlay", &PluginConfig::TitleOverlay},
     {"link_indicator", &PluginConfig::LinkIndicator},
     {"log_timestamps", &PluginConfig::LogTimestamps},
     {"log_action_timing", &PluginConfig::LogActionTiming},
@@ -672,7 +703,7 @@ PluginConfig const &GetPluginConfig() {
 bool ApplyRuntimeOption(PluginConfig &config,
                         std::string const &key,
                         std::string const &value) {
-	std::wstring const word(value.begin(), value.end());
+	std::wstring const word = Trim(std::wstring(value.begin(), value.end()));
 	if (key == "song_lyrics") {
 		return ReadSwitch(word, config.SongLyrics.enabled);
 	}
@@ -681,6 +712,30 @@ bool ApplyRuntimeOption(PluginConfig &config,
 	}
 	if (key == "song_lyrics_grouping") {
 		return ReadLyricsGrouping(word, config.SongLyrics.grouping);
+	}
+	if (key == "auto_pause") {
+		return ReadAutoPauseMode(word, config.AutoPause.mode);
+	}
+	if (key == "auto_pause_min_lines" || key == "auto_pause_max_lines" ||
+	    key == "auto_pause_wait" || key == "auto_pause_max_wait") {
+		int number = 0;
+		if (!ReadPositiveInt(word, number)) {
+			return false;
+		}
+		if (key == "auto_pause_min_lines") {
+			config.AutoPause.minLines = number;
+		} else if (key == "auto_pause_max_lines") {
+			config.AutoPause.maxLines = number;
+		} else if (key == "auto_pause_wait") {
+			config.AutoPause.waitMs = number * 1000ull;
+		} else {
+			config.AutoPause.maxWaitMs = number * 1000ull;
+		}
+		return true;
+	}
+	if (key == "disabled_actions") {
+		config.DisabledActions = Narrow(word);
+		return true;
 	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {
@@ -708,6 +763,31 @@ std::string RuntimeOptionValue(PluginConfig const &config,
 		return config.SongLyrics.grouping == LyricsGrouping::Stanzas ? "stanzas"
 		                                                             : "lines";
 	}
+	if (key == "auto_pause") {
+		switch (config.AutoPause.mode) {
+			case AutoPauseMode::Off:
+				return "off";
+			case AutoPauseMode::Line:
+				return "line";
+			case AutoPauseMode::Boundary:
+				return "boundary";
+		}
+	}
+	if (key == "auto_pause_min_lines") {
+		return std::to_string(config.AutoPause.minLines);
+	}
+	if (key == "auto_pause_max_lines") {
+		return std::to_string(config.AutoPause.maxLines);
+	}
+	if (key == "auto_pause_wait") {
+		return std::to_string(config.AutoPause.waitMs / 1000ull);
+	}
+	if (key == "auto_pause_max_wait") {
+		return std::to_string(config.AutoPause.maxWaitMs / 1000ull);
+	}
+	if (key == "disabled_actions") {
+		return config.DisabledActions;
+	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {
 		return {};
@@ -716,7 +796,19 @@ std::string RuntimeOptionValue(PluginConfig const &config,
 }
 
 bool SetPluginOption(std::string const &key, std::string const &value) {
+	if (key == "disabled_actions") {
+		std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
+		return ApplyRuntimeOption(MutableConfig(), key, value);
+	}
 	return ApplyRuntimeOption(MutableConfig(), key, value);
+}
+
+std::string GetPluginOption(std::string const &key) {
+	if (key == "disabled_actions") {
+		std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
+		return RuntimeOptionValue(MutableConfig(), key);
+	}
+	return RuntimeOptionValue(MutableConfig(), key);
 }
 
 std::wstring const &GetPluginConfigSource() {
@@ -740,7 +832,11 @@ bool PluginConfigActionDisabled(char const *name) {
 	if (name == nullptr || *name == 0) {
 		return false;
 	}
-	std::string const &list = GetPluginConfig().DisabledActions;
+	std::string list;
+	{
+		std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
+		list = GetPluginConfig().DisabledActions;
+	}
 	std::string const wanted(name);
 	std::size_t start = 0;
 	while (start <= list.size()) {
