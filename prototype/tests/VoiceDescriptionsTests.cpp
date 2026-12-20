@@ -67,7 +67,7 @@ void RunVoiceDescriptionsTests() {
 	    "bad\tb601\n");
 	// Flat from the first line heard: the description waits.
 	CHECK(flat.Speaker("ATR_b402_003", "Atri", "") == "Atri (emotionless voice)");
-	for (int i = 0; i < 5; ++i) {
+	for (int i = 0; i < 8; ++i) {
 		CHECK(flat.Speaker("atr_b402_004", "Atri", "") == "Atri");
 	}
 	CHECK(flat.Speaker("atr_b402_010", "Atri", "") == "Atri (still emotionless)");
@@ -92,11 +92,36 @@ void RunVoiceDescriptionsTests() {
 	CHECK(quiet.Speaker("atr_b403_031", "Atri", "") == "Atri");
 	CHECK(quiet.Speaker("atr_b403_030", "Atri", "") ==
 	      "Atri (emotionless voice)");
-	for (int i = 0; i < 5; ++i) {
+	for (int i = 0; i < 8; ++i) {
 		CHECK(quiet.Speaker("atr_b403_032", "Atri", "") == "Atri");
 	}
 	// The reminder due here waits for the next line.
 	CHECK(quiet.Speaker("atr_b403_036", "Atri", "") == "Atri");
 	CHECK(quiet.Speaker("atr_b403_037", "Atri", "") ==
 	      "Atri (still emotionless)");
+
+	// A different speaker name for the same voice prefix (flashback/dream)
+	// starts its own flat state and does not leak "voice back to normal".
+	VoiceDescriptions flashback;
+	flashback.LoadTable("atr\tAtri\ta bright voice\n");
+	flashback.LoadFlatLines(
+	    "atr\tb202\t35\t41\n"
+	    "atr\tb202\t40\t41\tquiet\n"
+	    "atr\tb207\t90\t114\n"
+	    "atr\tb301\t1\t25\n"
+	    "atr\tb301\t1\t1\tquiet\n");
+	CHECK(flashback.Speaker("atr_b202_034", "Atri", "") ==
+	      "Atri (a bright voice)");
+	CHECK(flashback.Speaker("atr_b202_035", "???", "") ==
+	      "??? (emotionless voice)");
+	CHECK(flashback.Speaker("atr_b202_041", "???", "") == "???");
+	CHECK(flashback.Speaker("atr_b202_042", "Atri", "") == "Atri");
+	// Flat Atri in b207 -> quiet Girl in b301 -> Girl starts fresh -> normal Atri
+	// in b302 has no stale "voice back to normal".
+	CHECK(flashback.Speaker("atr_b207_090", "Atri", "") ==
+	      "Atri (voice turns emotionless)");
+	CHECK(flashback.Speaker("atr_b301_001", "Girl", "") == "Girl");
+	CHECK(flashback.Speaker("atr_b301_002", "Girl", "") ==
+	      "Girl (emotionless voice)");
+	CHECK(flashback.Speaker("atr_b302_001", "Atri", "") == "Atri");
 }

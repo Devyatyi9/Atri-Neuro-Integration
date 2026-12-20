@@ -145,23 +145,29 @@ VoiceDescriptions::FlatRun const *VoiceDescriptions::FlatRunOf(
 
 // What to say of a voice on a flat line; empty between reminders.
 std::string VoiceDescriptions::FlatTag(std::string const &prefix,
+                                       std::string const &speaker,
                                        bool turning,
                                        bool quiet) {
-	auto const flat = m_Flat.find(prefix);
+	auto flat = m_Flat.find(prefix);
+	if (flat != m_Flat.end() && flat->second.speaker != speaker) {
+		m_Flat.erase(flat);
+		flat = m_Flat.end();
+	}
 	if (flat == m_Flat.end()) {
 		if (quiet) {
 			return {};
 		}
-		m_Flat[prefix] = 0;
+		m_Flat[prefix] = {speaker, 0};
 		// Entered partway, as from a save, the voice is not turning; nor has a
-		// voice never heard before anything to turn from.
-		return turning && m_Told.count(prefix) > 0 ? "voice turns emotionless"
-		                                           : "emotionless voice";
+		// speaker never heard in their usual voice anything to turn from.
+		return turning && m_HeardNormal.count(prefix + "\t" + speaker) > 0
+		           ? "voice turns emotionless"
+		           : "emotionless voice";
 	}
-	if (++flat->second < kReminderEvery || quiet) {
+	if (++flat->second.lines < kReminderEvery || quiet) {
 		return {};
 	}
-	flat->second = 0;
+	flat->second.lines = 0;
 	static char const *const kReminders[] = {"still emotionless",
 	                                         "still in a flat voice",
 	                                         "voice still without emotion"};
@@ -175,11 +181,16 @@ std::string VoiceDescriptions::Speaker(std::string const &file,
 	std::string tag;
 	if (FlatRun const *const run = FlatRunOf(file)) {
 		int const number = std::atoi(file.c_str() + file.rfind('_') + 1);
-		tag = FlatTag(prefix, number == run->first, run->quiet);
+		tag = FlatTag(prefix, speaker, number == run->first, run->quiet);
 	} else {
-		if (m_Flat.erase(prefix) > 0) {
-			tag = "voice back to normal";
+		auto const flat = m_Flat.find(prefix);
+		if (flat != m_Flat.end()) {
+			if (flat->second.speaker == speaker) {
+				tag = "voice back to normal";
+			}
+			m_Flat.erase(flat);
 		}
+		m_HeardNormal.insert(prefix + "\t" + speaker);
 		std::string const sceneKey = SceneKey(file);
 		auto row = sceneKey.empty() ? m_Rows.end() : m_Rows.find(sceneKey);
 		if (row == m_Rows.end()) {

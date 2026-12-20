@@ -53,18 +53,27 @@ class VoiceDescriptions {
 		bool quiet;
 	};
 
+	struct FlatState {
+		std::string speaker;
+		int lines = 0;
+	};
+
 	// Flat lines of a voice between two reminders that it is still flat.
-	static int const kReminderEvery = 6;
+	static int const kReminderEvery = 9;
 
 	// The run holding this file, or the row that keeps it quiet.
 	FlatRun const *FlatRunOf(std::string const &file) const;
-	std::string FlatTag(std::string const &prefix, bool turning, bool quiet);
+	std::string FlatTag(std::string const &prefix,
+	                    std::string const &speaker,
+	                    bool turning,
+	                    bool quiet);
 
 	std::map<std::string, std::string> m_Rows;
 	std::set<std::string> m_FirstLines;
 	std::set<std::string> m_Told;
+	std::set<std::string> m_HeardNormal;
 	std::vector<FlatRun> m_FlatRuns;
-	// Voices last reported as flat, with their lines since that was said.
-	std::map<std::string, int> m_Flat;
+	// Voices last reported as flat, keyed by prefix and isolated by speaker.
+	std::map<std::string, FlatState> m_Flat;
 	size_t m_Reminders = 0;
 };

@@ -1,20 +1,83 @@
 # Voice lines spoken without emotion, which Neuro is told of beside the name.
 # prefix<TAB>scene<TAB>first<TAB>last: the numbers in the voice file names.
 # A fifth column "quiet" keeps the tag off those lines of a run.
+atr	b202	35	41
+atr	b202	40	41	quiet
 atr	b207	80	85
 atr	b207	90	114
+atr	b207	95	95	quiet
+atr	b207	97	97	quiet
+atr	b207	103	103	quiet
+atr	b207	105	105	quiet
+atr	b207	113	113	quiet
+atr	b301	1	25
+atr	b301	1	1	quiet
+atr	b301	6	6	quiet
+atr	b301	8	8	quiet
+atr	b301	15	15	quiet
+atr	b301	23	25	quiet
 atr	b302	9	14
 atr	b302	31	42
-atr	b303	16	36
+atr	b302	32	32	quiet
+atr	b302	34	34	quiet
+atr	b302	36	36	quiet
+atr	b302	38	38	quiet
+atr	b303	17	36
+atr	b303	19	19	quiet
+atr	b303	32	32	quiet
+atr	b303	38	41
 atr	b303	45	66
-atr	b304	1	112
-atr	b304	118	129
+atr	b303	64	64	quiet
+atr	b304	1	129
+atr	b304	1	1	quiet
+atr	b304	12	12	quiet
+atr	b304	28	28	quiet
+atr	b304	32	32	quiet
+atr	b304	36	36	quiet
+atr	b304	51	51	quiet
+atr	b304	67	67	quiet
+atr	b304	86	86	quiet
+atr	b304	91	91	quiet
+atr	b304	97	97	quiet
+atr	b304	113	113	quiet
+atr	b304	115	115	quiet
+atr	b304	124	124	quiet
 atr	b401	3	29
+atr	b401	7	7	quiet
+atr	b401	9	9	quiet
+atr	b401	15	15	quiet
+atr	b401	27	27	quiet
 atr	b401	48	70
-atr	b401	73	103
-atr	b402	3	19
+atr	b401	49	49	quiet
+atr	b401	51	51	quiet
+atr	b401	56	57	quiet
+atr	b401	67	67	quiet
+atr	b401	73	105
+atr	b401	74	74	quiet
+atr	b401	77	78	quiet
+atr	b401	89	89	quiet
+atr	b401	95	95	quiet
+atr	b401	97	97	quiet
+atr	b401	104	105	quiet
+atr	b402	1	19
+atr	b402	1	2	quiet
+atr	b402	7	7	quiet
+atr	b402	10	10	quiet
+atr	b402	14	14	quiet
+atr	b402	16	16	quiet
 atr	b403	30	39
 atr	b403	31	31	quiet
-atr	b403	34	34	quiet
-atr	b403	52	77
+atr	b403	33	35	quiet
+atr	b403	39	39	quiet
+atr	b403	50	78
+atr	b403	51	51	quiet
+atr	b403	66	66	quiet
+atr	b403	72	72	quiet
+atr	b403	74	74	quiet
+atr	b403	78	78	quiet
+atr	b405	117	129
+atr	b405	118	119	quiet
+atr	b405	121	121	quiet
 atr	b601	3	23
+atr	b601	10	10	quiet
+atr	b601	12	12	quiet
