@@ -599,6 +599,11 @@ void AppendQuickMenuActions(ActionSet &set, int payload) {
 		set.add("open_quick_menu",
 		        "Slide out the quick menu bar so its buttons are visible.",
 		        kOpenQuickMenuSchema);
+		if (GetPluginConfig().Observer != ObserverMode::Off &&
+		    GetPluginConfig().AudioContext && GetPluginConfig().AudioContextMusic) {
+			set.add("check_music", "Recall what music is currently playing.",
+			        kCheckMusicSchema);
+		}
 		return;
 	}
 

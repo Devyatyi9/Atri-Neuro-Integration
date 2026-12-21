@@ -666,8 +666,9 @@ void AppendActions(ActionSet &set, bool quickMenuOut) {
 		return;
 	}
 	if (g_Open.load() == 0) {
-		// The notebook is taken out from the quick menu, like its buttons.
-		if (!quickMenuOut) {
+		// The notebook is taken out from the quick menu, except in observer
+		// mode where the quick menu itself is hidden.
+		if (!quickMenuOut && GetPluginConfig().Observer == ObserverMode::Off) {
 			return;
 		}
 		// No notebook to choose while there is only one: a number offered
