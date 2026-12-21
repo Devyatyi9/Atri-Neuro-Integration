@@ -882,9 +882,10 @@ bool IsObserverAllowedAction(ObserverMode mode, char const *name) {
 	}
 	// Read-only queries and notebook actions (gated by its own switch).
 	static char const *const kAllowed[] = {
-	    "read_current_line", "check_music",   "read_backlog",   "read_save_slot",
-	    "read_shortcuts",    "open_notebook", "read_page",      "write_note",
-	    "annotate_line",     "strike_text",   "close_notebook",
+	    "read_current_line", "read_recent_lines", "check_music",
+	    "read_backlog",      "read_save_slot",    "read_shortcuts",
+	    "open_notebook",     "read_page",         "write_note",
+	    "annotate_line",     "strike_text",       "close_notebook",
 	};
 	for (char const *entry : kAllowed) {
 		if (std::strcmp(name, entry) == 0) {

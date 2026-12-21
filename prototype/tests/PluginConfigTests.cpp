@@ -316,6 +316,7 @@ void RunPluginConfigTests() {
 		CHECK(PluginConfigActionDisabled(config, "select_choice"));
 		CHECK(PluginConfigActionDisabled(config, "answer_dialog"));
 		CHECK(!PluginConfigActionDisabled(config, "read_current_line"));
+		CHECK(!PluginConfigActionDisabled(config, "read_recent_lines"));
 		CHECK(!PluginConfigActionDisabled(config, "check_music"));
 		CHECK(!PluginConfigActionDisabled(config, "read_backlog"));
 		CHECK(!PluginConfigActionDisabled(config, "read_save_slot"));

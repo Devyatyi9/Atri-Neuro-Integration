@@ -416,6 +416,102 @@ void HandleCheckMusicAction(std::string const &id, std::string const &data) {
 	NeuroSendActionResult(id.c_str(), true, message.c_str());
 }
 
+constexpr char const *kReadRecentLinesSchema =
+    "{\"type\":\"object\",\"properties\":{"
+    "\"from\":{\"type\":\"integer\",\"minimum\":1},"
+    "\"count\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":20}},"
+    "\"additionalProperties\":false}";
+
+void HandleReadRecentLinesAction(std::string const &id,
+                                 std::string const &data) {
+	int from = 0;
+	int count = 5;
+	if (!IsEmptyJsonObject(data)) {
+		bool const hasFrom = data.find("\"from\"") != std::string::npos;
+		bool const hasCount = data.find("\"count\"") != std::string::npos;
+		if (hasFrom && (!ParseJsonInteger(data, "\"from\"", from) || from < 1)) {
+			NeuroSendActionResult(id.c_str(), false,
+			                      "from must be an integer starting at 1.");
+			return;
+		}
+		if (hasCount && (!ParseJsonInteger(data, "\"count\"", count) || count < 1 ||
+		                 count > 20)) {
+			NeuroSendActionResult(id.c_str(), false,
+			                      "count must be an integer from 1 to 20.");
+			return;
+		}
+		if (!hasFrom && !hasCount) {
+			NeuroSendActionResult(
+			    id.c_str(), false,
+			    "read_recent_lines accepts optional from (1+) and count (1-20).");
+			return;
+		}
+	}
+	if (!ProbeStateIs("game", "read_recent_lines state")) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "That only works during the story.");
+		return;
+	}
+	std::string raw;
+	if (!ProbeRecentHistory(from, count, raw) || raw.empty()) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "No recent lines are available yet.");
+		return;
+	}
+	std::size_t const headerEnd = raw.find('\n');
+	if (headerEnd == std::string::npos) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "No recent lines are available yet.");
+		return;
+	}
+	std::string const totalText = raw.substr(0, headerEnd);
+	std::string body;
+	std::string firstNum;
+	std::string lastNum;
+	std::size_t pos = headerEnd + 1;
+	while (pos < raw.size()) {
+		std::size_t const nl = raw.find('\n', pos);
+		std::string const row =
+		    raw.substr(pos, nl == std::string::npos ? std::string::npos : nl - pos);
+		pos = nl == std::string::npos ? raw.size() : nl + 1;
+		if (row.empty()) {
+			continue;
+		}
+		std::size_t const t1 = row.find('\t');
+		if (t1 == std::string::npos) {
+			continue;
+		}
+		std::size_t const t2 = row.find('\t', t1 + 1);
+		if (t2 == std::string::npos) {
+			continue;
+		}
+		std::string const num = row.substr(0, t1);
+		std::string const speaker = row.substr(t1 + 1, t2 - t1 - 1);
+		std::string const text = row.substr(t2 + 1);
+		if (firstNum.empty()) {
+			firstNum = num;
+		}
+		lastNum = num;
+		body += '\n';
+		body += num + ". ";
+		if (!speaker.empty()) {
+			body += speaker + ": " + text;
+		} else {
+			body += text;
+		}
+	}
+	if (body.empty()) {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    ("No lines at that position (history has " + totalText + " lines).")
+		        .c_str());
+		return;
+	}
+	std::string const formatted =
+	    "Lines " + firstNum + "-" + lastNum + " of " + totalText + ":" + body;
+	NeuroSendActionResult(id.c_str(), true, formatted.c_str());
+}
+
 }  // namespace
 
 namespace ScreenPlay {
@@ -536,6 +632,8 @@ bool Handle(std::string const &id,
 		                       "confirm or cancel the dialog.",
 		                       "Jumped ahead to the next choice point.",
 		                       "There is nothing to jump ahead to."});
+	} else if (name == "read_recent_lines") {
+		HandleReadRecentLinesAction(id, data);
 	} else {
 		return false;
 	}
@@ -553,6 +651,13 @@ void AppendActions(ActionSet &set, int payload) {
 	        "Read the line currently on screen. Pass language \"japanese\" for "
 	        "the original wording.",
 	        kReadLineSchema);
+	if (GetPluginConfig().Observer != ObserverMode::Off) {
+		set.add("read_recent_lines",
+		        "Read lines from the dialogue history without opening the "
+		        "backlog. Optional from (1-based line number) and count (1 to "
+		        "20, default 5; without from, reads the most recent lines).",
+		        kReadRecentLinesSchema);
+	}
 	if ((payload & kFlagMovieSkippable) == 0) {
 		g_SkipMovieAsked.store(false, std::memory_order_release);
 	}

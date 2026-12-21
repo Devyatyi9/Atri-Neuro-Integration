@@ -1401,6 +1401,43 @@ bool ProbeHistoryWindow(int from, int count, int langType, std::string &out) {
 	return QueryString(probe, out, "history window");
 }
 
+bool ProbeRecentHistory(int from, int count, std::string &out) {
+	wchar_t probe[2048];
+	if (_snwprintf_s(
+	        probe, _TRUNCATE,
+	        L"(function(){ if (typeof kag != 'Object' || typeof kag.kagPlugins "
+	        L"!= 'Object' || kag.kagPlugins.count <= 0) return '';"
+	        L"var flat = function(v) { var t = '' + v; var a = [];"
+	        L" a.split('\\t', t); t = a.join(' ');"
+	        L" a = []; a.split('\\n', t); t = a.join(' ');"
+	        L" a = []; a.split('\\r', t); return a.join(' '); };"
+	        L"var gli = typeof global.__cm_origGetLangInfo == 'Object' "
+	        L"? global.__cm_origGetLangInfo : kag.getLangInfo;"
+	        L"var clean = typeof global.__cm_cleanText == 'Object' "
+	        L"? global.__cm_cleanText : void;"
+	        L"try { var p = kag.kagPlugins[0].player;"
+	        L"if (typeof p != 'Object') return '';"
+	        L"var n = p.getHistoryCount(); if (n <= 0) return '';"
+	        L"var lt = kag.languageType;"
+	        L"var start = %d > 0 ? (%d - 1) : (n - %d);"
+	        L"if (start < 0) start = 0;"
+	        L"var end = start + %d; if (end > n) end = n;"
+	        L"var s = '' + n + '\\n';"
+	        L"for (var i = start; i < end; i++) {"
+	        L"var d = p.getHistoryData(i);"
+	        L"var nm = gli(d, 'disp', lt);"
+	        L"if (nm == '') nm = d.name;"
+	        L"var tx = gli(d, 'text', lt);"
+	        L"if (clean !== void) tx = clean(tx).replace(/\\\\n/g, ' ');"
+	        L"s += (i + 1) + '\\t' + flat(nm) + '\\t' + flat(tx) + '\\n'; }"
+	        L"return s; } catch (e) { return ''; } })()",
+	        from, from, count, count) < 0) {
+		Log("[Action] recent history probe did not fit\n");
+		return false;
+	}
+	return QueryString(probe, out, "recent history");
+}
+
 bool ProbeBacklogBlockCount(int &count) {
 	std::string raw;
 	// getBlockCount answers for the view, not for the store behind it: the

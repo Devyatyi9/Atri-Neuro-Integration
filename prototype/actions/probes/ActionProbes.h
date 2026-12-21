@@ -358,6 +358,12 @@ bool ProbeBacklogBlockCount(int &count);
 // language.
 bool ProbeCurrentLine(int langType, std::string &out);
 
+// Up to `count` lines from the game's history store without opening the backlog
+// screen. `from <= 0` reads the most recent `count` lines; `from >= 1` starts
+// at that 1-based line number. Returns
+// "<total>\n<num>\t<speaker>\t<line>\n...".
+bool ProbeRecentHistory(int from, int count, std::string &out);
+
 // The options of the choice on screen, tab-separated.
 bool ProbeChoiceOptions(std::string &out);
 
