@@ -78,11 +78,12 @@ wchar_t const *const kDefaultConfigText =
     L"first_run = auto\n"
     L"\n"
     L"; Actions Neuro is never offered, by name, separated by commas.\n"
-    L";   disabled_actions = skip_movie\n"
+    L";   disabled_actions = skip_movie, select_choice\n"
     L"disabled_actions =\n"
     L"\n"
-    L"; Co-play observer mode: hide actions that control the game's UI,\n"
-    L"; keeping context, read-only queries, and the notebook.\n"
+    L"; Co-play observer mode: off (full control), dialogue (advance_text and\n"
+    L"; select_choice plus read-only queries and the notebook), or on/watch\n"
+    L"; (read-only queries and the notebook only).\n"
     L"observer = off\n"
     L"\n"
     L"; The red dot that blinks in a corner of the game while the link to "
@@ -205,6 +206,23 @@ bool ReadAutoPauseMode(std::wstring const &value, AutoPauseMode &out) {
 	}
 	if (value == L"boundary") {
 		out = AutoPauseMode::Boundary;
+		return true;
+	}
+	return false;
+}
+
+bool ReadObserverMode(std::wstring const &value, ObserverMode &out) {
+	if (value == L"off" || value == L"false" || value == L"no" || value == L"0") {
+		out = ObserverMode::Off;
+		return true;
+	}
+	if (value == L"dialogue" || value == L"story" || value == L"advance") {
+		out = ObserverMode::Dialogue;
+		return true;
+	}
+	if (value == L"on" || value == L"watch" || value == L"true" ||
+	    value == L"yes" || value == L"1") {
+		out = ObserverMode::Watch;
 		return true;
 	}
 	return false;
@@ -461,7 +479,7 @@ void ApplySetting(PluginConfig &config,
 		return;
 	}
 	if (key == L"observer") {
-		ReadSwitch(value, config.Observer);
+		ReadObserverMode(value, config.Observer);
 		return;
 	}
 	if (key == L"first_run") {
@@ -596,7 +614,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.LogActionTiming = false;
 	config.Logs = true;
 	config.FirstRun = FirstRunMode::Auto;
-	config.Observer = false;
+	config.Observer = ObserverMode::Off;
 	config.LinkIndicator = true;
 	config.Notebook = true;
 	config.NotebookStoryGate = true;
@@ -689,7 +707,6 @@ constexpr RuntimeSwitch kRuntimeSwitches[] = {
     {"audio_context_sounds", &PluginConfig::AudioContextSounds},
     {"notebook", &PluginConfig::Notebook},
     {"notebook_story_gate", &PluginConfig::NotebookStoryGate},
-    {"observer", &PluginConfig::Observer},
     {"title_overlay", &PluginConfig::TitleOverlay},
     {"link_indicator", &PluginConfig::LinkIndicator},
     {"log_timestamps", &PluginConfig::LogTimestamps},
@@ -748,6 +765,9 @@ bool ApplyRuntimeOption(PluginConfig &config,
 		config.DisabledActions = Narrow(word);
 		return true;
 	}
+	if (key == "observer") {
+		return ReadObserverMode(word, config.Observer);
+	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {
 		return false;
@@ -799,6 +819,16 @@ std::string RuntimeOptionValue(PluginConfig const &config,
 	if (key == "disabled_actions") {
 		return config.DisabledActions;
 	}
+	if (key == "observer") {
+		switch (config.Observer) {
+			case ObserverMode::Off:
+				return "off";
+			case ObserverMode::Dialogue:
+				return "dialogue";
+			case ObserverMode::Watch:
+				return "on";
+		}
+	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {
 		return {};
@@ -841,7 +871,15 @@ std::string EnsureWsScheme(std::string const &address) {
 
 namespace {
 
-bool IsObserverAllowedAction(char const *name) {
+bool IsObserverAllowedAction(ObserverMode mode, char const *name) {
+	if (mode == ObserverMode::Off) {
+		return true;
+	}
+	if (mode == ObserverMode::Dialogue &&
+	    (std::strcmp(name, "advance_text") == 0 ||
+	     std::strcmp(name, "select_choice") == 0)) {
+		return true;
+	}
 	// Read-only queries and notebook actions (gated by its own switch).
 	static char const *const kAllowed[] = {
 	    "read_current_line", "check_music",   "read_backlog",   "read_save_slot",
@@ -883,7 +921,7 @@ bool PluginConfigActionDisabled(PluginConfig const &config, char const *name) {
 	if (name == nullptr || *name == 0) {
 		return false;
 	}
-	if (config.Observer && !IsObserverAllowedAction(name)) {
+	if (!IsObserverAllowedAction(config.Observer, name)) {
 		return true;
 	}
 	return ActionInList(config.DisabledActions, name);
@@ -894,7 +932,7 @@ bool PluginConfigActionDisabled(char const *name) {
 		return false;
 	}
 	PluginConfig const &config = GetPluginConfig();
-	if (config.Observer && !IsObserverAllowedAction(name)) {
+	if (!IsObserverAllowedAction(config.Observer, name)) {
 		return true;
 	}
 	std::string list;

@@ -30,6 +30,16 @@ enum class FirstRunMode {
 	Skip,
 };
 
+enum class ObserverMode {
+	// Full control over the game.
+	Off,
+	// Co-play: advance dialogue and pick story choices, plus read-only queries
+	// and the notebook; menus, saves, and settings stay with the player.
+	Dialogue,
+	// Watch only: read-only queries and the notebook, no game UI control.
+	Watch,
+};
+
 struct PluginConfig {
 	int TcpPort;
 	// Where the logs are written. Empty means the process's current directory,
@@ -58,9 +68,9 @@ struct PluginConfig {
 	// Actions never registered with Neuro, by name. Ordinary text as written in
 	// the file, separated by commas.
 	std::string DisabledActions;
-	// Co-play mode: hide actions that drive the game's UI, keeping context,
-	// read-only queries, and the notebook (which has its own switch).
-	bool Observer;
+	// Co-play observer mode: off, dialogue (advance_text + select_choice), or
+	// watch/on (read-only queries and the notebook only).
+	ObserverMode Observer;
 	// The red dot that blinks in the corner while the link is down.
 	bool LinkIndicator;
 	// Neuro's notebook: pages she can write and read back.

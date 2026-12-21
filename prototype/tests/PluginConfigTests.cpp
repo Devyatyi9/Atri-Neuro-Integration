@@ -307,10 +307,10 @@ void RunPluginConfigTests() {
 		CHECK(ApplyRuntimeOption(config, "disabled_actions", ""));
 		CHECK(RuntimeOptionValue(config, "disabled_actions").empty());
 
-		CHECK(!config.Observer);
+		CHECK(config.Observer == ObserverMode::Off);
 		CHECK(RuntimeOptionValue(config, "observer") == "off");
 		CHECK(ApplyRuntimeOption(config, "observer", "on"));
-		CHECK(config.Observer);
+		CHECK(config.Observer == ObserverMode::Watch);
 		CHECK(RuntimeOptionValue(config, "observer") == "on");
 		CHECK(PluginConfigActionDisabled(config, "advance_text"));
 		CHECK(PluginConfigActionDisabled(config, "select_choice"));
@@ -322,9 +322,23 @@ void RunPluginConfigTests() {
 		CHECK(!PluginConfigActionDisabled(config, "read_shortcuts"));
 		CHECK(!PluginConfigActionDisabled(config, "open_notebook"));
 		CHECK(!PluginConfigActionDisabled(config, "write_note"));
+
+		CHECK(ApplyRuntimeOption(config, "observer", "dialogue"));
+		CHECK(config.Observer == ObserverMode::Dialogue);
+		CHECK(RuntimeOptionValue(config, "observer") == "dialogue");
+		CHECK(!PluginConfigActionDisabled(config, "advance_text"));
+		CHECK(!PluginConfigActionDisabled(config, "select_choice"));
+		CHECK(PluginConfigActionDisabled(config, "open_settings"));
+		CHECK(PluginConfigActionDisabled(config, "answer_dialog"));
 		// disabled_actions still applies on top of observer mode.
-		config.DisabledActions = "check_music";
-		CHECK(PluginConfigActionDisabled(config, "check_music"));
+		config.DisabledActions = "skip_movie, select_choice";
+		CHECK(PluginConfigActionDisabled(config, "select_choice"));
+		CHECK(!PluginConfigActionDisabled(config, "advance_text"));
+
+		CHECK(ApplyRuntimeOption(config, "observer", "watch"));
+		CHECK(config.Observer == ObserverMode::Watch);
+		CHECK(!ApplyRuntimeOption(config, "observer", "invalid"));
+		CHECK(config.Observer == ObserverMode::Watch);
 		CHECK(ApplyRuntimeOption(config, "observer", "off"));
 		CHECK(!PluginConfigActionDisabled(config, "advance_text"));
 	}

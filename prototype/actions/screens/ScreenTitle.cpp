@@ -368,15 +368,20 @@ void SendEnteringContext(int payload) {
 	if ((payload & kFlagShowsExtra) != 0 && (payload & kFlagCanOpenExtra) == 0) {
 		message += " Extra is greyed out: it is not unlocked yet.";
 	}
-	if (GetPluginConfig().Observer &&
+	ObserverMode const observer = GetPluginConfig().Observer;
+	if (observer != ObserverMode::Off &&
 	    !g_ObserverAnnounced.exchange(true, std::memory_order_acq_rel)) {
 		message +=
-		    " Observer mode is on in the plugin config: you are watching along "
-		    "while the player controls the game.";
+		    observer == ObserverMode::Dialogue
+		        ? " Observer mode (dialogue) is on in the plugin config: you "
+		          "can advance dialogue and make story choices while the player "
+		          "handles menus and settings."
+		        : " Observer mode is on in the plugin config: you are watching "
+		          "along while the player controls the game.";
 	}
 	// Only on the way back from the game, when the picture is shown again: the
 	// player can switch it too, which is worth her knowing to mention.
-	if (!GetPluginConfig().Observer && TitleOverlay::TakeReturnHint() &&
+	if (observer == ObserverMode::Off && TitleOverlay::TakeReturnHint() &&
 	    (payload & kFlagOverlay) != 0) {
 		message +=
 		    " switch_portrait is available here now. The player can also switch "

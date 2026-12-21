@@ -18,11 +18,13 @@
 ws_url =
 
 ; Actions Neuro is never offered, by name, separated by commas.
-;   disabled_actions = skip_movie
+;   disabled_actions = skip_movie, select_choice
 disabled_actions =
 
-; Co-play observer mode: hide actions that control the game's UI, keeping
-; context, read-only queries, and the notebook.
+; Co-play observer mode:
+;   off      -- full control over the game (the default)
+;   dialogue -- advance_text and select_choice, plus read-only queries and the notebook
+;   on/watch -- read-only queries and the notebook only
 observer = off
 
 ; Let Neuro save over an occupied slot. The game's own confirmation still applies.
