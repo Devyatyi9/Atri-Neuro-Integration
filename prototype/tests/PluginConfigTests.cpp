@@ -306,5 +306,26 @@ void RunPluginConfigTests() {
 		      "skip_movie, read_backlog");
 		CHECK(ApplyRuntimeOption(config, "disabled_actions", ""));
 		CHECK(RuntimeOptionValue(config, "disabled_actions").empty());
+
+		CHECK(!config.Observer);
+		CHECK(RuntimeOptionValue(config, "observer") == "off");
+		CHECK(ApplyRuntimeOption(config, "observer", "on"));
+		CHECK(config.Observer);
+		CHECK(RuntimeOptionValue(config, "observer") == "on");
+		CHECK(PluginConfigActionDisabled(config, "advance_text"));
+		CHECK(PluginConfigActionDisabled(config, "select_choice"));
+		CHECK(PluginConfigActionDisabled(config, "answer_dialog"));
+		CHECK(!PluginConfigActionDisabled(config, "read_current_line"));
+		CHECK(!PluginConfigActionDisabled(config, "check_music"));
+		CHECK(!PluginConfigActionDisabled(config, "read_backlog"));
+		CHECK(!PluginConfigActionDisabled(config, "read_save_slot"));
+		CHECK(!PluginConfigActionDisabled(config, "read_shortcuts"));
+		CHECK(!PluginConfigActionDisabled(config, "open_notebook"));
+		CHECK(!PluginConfigActionDisabled(config, "write_note"));
+		// disabled_actions still applies on top of observer mode.
+		config.DisabledActions = "check_music";
+		CHECK(PluginConfigActionDisabled(config, "check_music"));
+		CHECK(ApplyRuntimeOption(config, "observer", "off"));
+		CHECK(!PluginConfigActionDisabled(config, "advance_text"));
 	}
 }

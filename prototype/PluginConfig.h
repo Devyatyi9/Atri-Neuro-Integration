@@ -58,6 +58,9 @@ struct PluginConfig {
 	// Actions never registered with Neuro, by name. Ordinary text as written in
 	// the file, separated by commas.
 	std::string DisabledActions;
+	// Co-play mode: hide actions that drive the game's UI, keeping context,
+	// read-only queries, and the notebook (which has its own switch).
+	bool Observer;
 	// The red dot that blinks in the corner while the link is down.
 	bool LinkIndicator;
 	// Neuro's notebook: pages she can write and read back.
@@ -144,8 +147,9 @@ bool PluginConfigWasCreated();
 // written, including wss:// and whatever a later version wants.
 std::string EnsureWsScheme(std::string const &address);
 
-// Whether `name` is in DisabledActions. Compared whole, so "skip" does not
-// match "skip_movie".
+// Whether `name` is blocked by Observer or listed in DisabledActions.
+// Compared whole, so "skip" does not match "skip_movie".
+bool PluginConfigActionDisabled(PluginConfig const &config, char const *name);
 bool PluginConfigActionDisabled(char const *name);
 
 // The full path to a log file, honouring LogDirectory. Creates the directory if

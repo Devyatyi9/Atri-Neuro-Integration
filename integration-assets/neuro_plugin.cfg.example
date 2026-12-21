@@ -54,6 +54,10 @@ first_run = auto
 ;   disabled_actions = skip_movie
 disabled_actions =
 
+; Co-play observer mode: hide actions that control the game's UI, keeping
+; context, read-only queries, and the notebook.
+observer = off
+
 ; The red dot that blinks in a corner of the game while the link to Neuro is down.
 link_indicator = on
 

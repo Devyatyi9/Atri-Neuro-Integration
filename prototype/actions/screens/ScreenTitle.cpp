@@ -36,6 +36,7 @@ constexpr int kFlagOverlay = 1 << 5;
 std::atomic<bool> g_ContinueInFlight(false);
 std::atomic<ULONGLONG> g_ContinueStartedAt(0);
 constexpr ULONGLONG kContinueTimeoutMs = 5000;
+std::atomic<bool> g_ObserverAnnounced(false);
 
 // Result messages are what Neuro reads back, so each handler says which step
 // refused rather than only that the action failed.
@@ -367,9 +368,16 @@ void SendEnteringContext(int payload) {
 	if ((payload & kFlagShowsExtra) != 0 && (payload & kFlagCanOpenExtra) == 0) {
 		message += " Extra is greyed out: it is not unlocked yet.";
 	}
+	if (GetPluginConfig().Observer &&
+	    !g_ObserverAnnounced.exchange(true, std::memory_order_acq_rel)) {
+		message +=
+		    " Observer mode is on in the plugin config: you are watching along "
+		    "while the player controls the game.";
+	}
 	// Only on the way back from the game, when the picture is shown again: the
 	// player can switch it too, which is worth her knowing to mention.
-	if (TitleOverlay::TakeReturnHint() && (payload & kFlagOverlay) != 0) {
+	if (!GetPluginConfig().Observer && TitleOverlay::TakeReturnHint() &&
+	    (payload & kFlagOverlay) != 0) {
 		message +=
 		    " switch_portrait is available here now. The player can also switch "
 		    "the picture by clicking it.";

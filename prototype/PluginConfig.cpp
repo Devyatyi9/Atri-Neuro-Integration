@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -79,6 +80,10 @@ wchar_t const *const kDefaultConfigText =
     L"; Actions Neuro is never offered, by name, separated by commas.\n"
     L";   disabled_actions = skip_movie\n"
     L"disabled_actions =\n"
+    L"\n"
+    L"; Co-play observer mode: hide actions that control the game's UI,\n"
+    L"; keeping context, read-only queries, and the notebook.\n"
+    L"observer = off\n"
     L"\n"
     L"; The red dot that blinks in a corner of the game while the link to "
     L"Neuro\n"
@@ -455,6 +460,10 @@ void ApplySetting(PluginConfig &config,
 		config.DisabledActions = Narrow(value);
 		return;
 	}
+	if (key == L"observer") {
+		ReadSwitch(value, config.Observer);
+		return;
+	}
 	if (key == L"first_run") {
 		// An unreadable value leaves the default, the same as an unusable port:
 		// applying settings nobody asked for is worse than ignoring a typo.
@@ -587,6 +596,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.LogActionTiming = false;
 	config.Logs = true;
 	config.FirstRun = FirstRunMode::Auto;
+	config.Observer = false;
 	config.LinkIndicator = true;
 	config.Notebook = true;
 	config.NotebookStoryGate = true;
@@ -679,6 +689,7 @@ constexpr RuntimeSwitch kRuntimeSwitches[] = {
     {"audio_context_sounds", &PluginConfig::AudioContextSounds},
     {"notebook", &PluginConfig::Notebook},
     {"notebook_story_gate", &PluginConfig::NotebookStoryGate},
+    {"observer", &PluginConfig::Observer},
     {"title_overlay", &PluginConfig::TitleOverlay},
     {"link_indicator", &PluginConfig::LinkIndicator},
     {"log_timestamps", &PluginConfig::LogTimestamps},
@@ -828,15 +839,24 @@ std::string EnsureWsScheme(std::string const &address) {
 	return "ws://" + address;
 }
 
-bool PluginConfigActionDisabled(char const *name) {
-	if (name == nullptr || *name == 0) {
-		return false;
+namespace {
+
+bool IsObserverAllowedAction(char const *name) {
+	// Read-only queries and notebook actions (gated by its own switch).
+	static char const *const kAllowed[] = {
+	    "read_current_line", "check_music",   "read_backlog",   "read_save_slot",
+	    "read_shortcuts",    "open_notebook", "read_page",      "write_note",
+	    "annotate_line",     "strike_text",   "close_notebook",
+	};
+	for (char const *entry : kAllowed) {
+		if (std::strcmp(name, entry) == 0) {
+			return true;
+		}
 	}
-	std::string list;
-	{
-		std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
-		list = GetPluginConfig().DisabledActions;
-	}
+	return false;
+}
+
+bool ActionInList(std::string const &list, char const *name) {
 	std::string const wanted(name);
 	std::size_t start = 0;
 	while (start <= list.size()) {
@@ -855,6 +875,34 @@ bool PluginConfigActionDisabled(char const *name) {
 		start = comma + 1;
 	}
 	return false;
+}
+
+}  // namespace
+
+bool PluginConfigActionDisabled(PluginConfig const &config, char const *name) {
+	if (name == nullptr || *name == 0) {
+		return false;
+	}
+	if (config.Observer && !IsObserverAllowedAction(name)) {
+		return true;
+	}
+	return ActionInList(config.DisabledActions, name);
+}
+
+bool PluginConfigActionDisabled(char const *name) {
+	if (name == nullptr || *name == 0) {
+		return false;
+	}
+	PluginConfig const &config = GetPluginConfig();
+	if (config.Observer && !IsObserverAllowedAction(name)) {
+		return true;
+	}
+	std::string list;
+	{
+		std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
+		list = config.DisabledActions;
+	}
+	return ActionInList(list, name);
 }
 
 std::string GetInstanceBanner() {
