@@ -30,3 +30,6 @@ log_timestamps = off
 ; Log the game's Direct3D device creations, resets and refused locks. Takes
 ; effect at the next start.
 d3d_watch = on
+
+; Tell Neuro, once per place, that a game script raised an exception.
+error_notices = off
