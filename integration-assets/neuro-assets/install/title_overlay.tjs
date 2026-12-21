@@ -35,6 +35,9 @@ class NeuroTitleOverlay {
 	var hit;                // click area over the picture, on the message layer
 	var hitStorage = "";
 	var hitOn = false;
+	var soundBuf;
+	var soundPending = false;
+	var soundPath = System.exePath + "neuro-assets/sounds/title_transition.opus";
 
 	function NeuroTitleOverlay() {
 		Storages.addAutoPath(System.exePath + "neuro-assets/images/");
@@ -43,8 +46,37 @@ class NeuroTitleOverlay {
 
 	function finalize() {
 		stop();
+		stopSound();
+		if (soundBuf !== void && isvalid soundBuf) invalidate soundBuf;
+		soundBuf = void;
 		freeLayers();
 		if (hit !== void && isvalid hit) invalidate hit;
+	}
+
+	function playSound() {
+		try {
+			if (!Storages.isExistentStorage(soundPath)) return;
+			if (soundBuf === void || !isvalid soundBuf) {
+				soundBuf = new WaveSoundBuffer(null);
+			}
+			soundBuf.stop();
+			soundBuf.open(soundPath);
+			var vol = 100000;
+			if (typeof kag == "Object" && kag.se !== void && kag.se.count > 0) {
+				vol = kag.se[0].volume2;
+			}
+			soundBuf.volume = vol;
+			soundBuf.play();
+		} catch (e) {
+		}
+	}
+
+	function stopSound() {
+		soundPending = false;
+		try {
+			if (soundBuf !== void && isvalid soundBuf) soundBuf.stop();
+		} catch (e) {
+		}
 	}
 
 	function curve(name, t) {
@@ -240,9 +272,11 @@ class NeuroTitleOverlay {
 		if (instant) {
 			pw = pf = target;
 			redraw = true;
+			soundPending = false;
 			startAt = System.getTickCount();
 		} else {
 			pw = pf = 0.0;
+			soundPending = true;
 			startAt = System.getTickCount() + DELAY;
 		}
 		start();
@@ -280,6 +314,7 @@ class NeuroTitleOverlay {
 		setHit(false);
 		watching = false;
 		stop();
+		stopSound();
 		freeLayers();
 		target = 0.0;
 	}
@@ -289,6 +324,7 @@ class NeuroTitleOverlay {
 	function hideNow() {
 		setHit(false);
 		stop();
+		stopSound();
 		if (pic !== void && isvalid pic) pic.visible = false;
 		if (pt !== void && isvalid pt) pt.visible = false;
 	}
@@ -309,6 +345,7 @@ class NeuroTitleOverlay {
 		manual = true;
 		settled = false;
 		redraw = true;
+		soundPending = true;
 		startAt = System.getTickCount();
 		start();
 		return target > 0.5 ? "shown" : "hidden";
@@ -367,6 +404,10 @@ class NeuroTitleOverlay {
 			return;
 		}
 		if (now < startAt) return;
+		if (soundPending) {
+			soundPending = false;
+			playSound();
+		}
 		if (!pt.visible) {
 			pt.genratio = 0;
 			pt.flipUpdate(ptClock, ptClock, 0);
