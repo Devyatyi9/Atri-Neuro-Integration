@@ -1,0 +1,32 @@
+; Development and debug settings for the prototype build only.
+; Add any of these keys to your neuro.ini (or <exe name>.neuro.ini for a
+; second copy of the game) alongside the user settings from
+; integration-assets/neuro.ini.example.
+;
+; Any key can also be passed on the command line as -neuro-<key>=<value>.
+; Runtime-switchable options can be changed live via Neuro.option(key, value).
+
+; The plugin's own TCP port, for the tooling that talks to it. Machine-wide,
+; so two instances must not share it -- the socket uses SO_REUSEADDR, so a
+; second bind succeeds and connections go to whichever socket the stack picks.
+tcp_port = 18700
+
+; Whether the plugin writes its log files (plugin_log.txt, neuro_tag_log.txt,
+; game_debug_log.txt) at all. In-memory rings stay readable via TCP either way.
+logs = on
+
+; Where the logs (and the Logs\ rotation folder) go. Empty means the game's
+; own folder. Created if missing. Give each instance its own directory:
+;   log_dir = D:\Games\ATRI-TestVersion\instance-copy
+log_dir =
+
+; One line per action in plugin_log.txt saying where its time went. For
+; latency measurement rather than normal play.
+log_action_timing = off
+
+; Stamp every line of neuro_tag_log.txt with the local wall clock and offset.
+log_timestamps = off
+
+; Log the game's Direct3D device creations, resets and refused locks. Takes
+; effect at the next start.
+d3d_watch = on

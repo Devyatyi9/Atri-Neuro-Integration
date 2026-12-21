@@ -1,5 +1,5 @@
-; Neuro integration plugin settings. Copy into the game's folder (e.g. as
-; neuro.ini or <exe name>.neuro.ini) to use.
+; Neuro integration plugin settings. Copy into the game's folder as neuro.ini
+; (or <exe name>.neuro.ini for a single copy) to use.
 ;
 ; Which file is read, first match wins:
 ;   1. -neuro-config=<path> on the game's command line
@@ -11,38 +11,11 @@
 ;
 ; Any key below can also be overridden for a single launch on the command line
 ; as -neuro-<key>=<value> (both '_' and '-' are accepted in key names).
-;
-; The exe-named form (<exe name>.neuro.ini) lets a second copy of the game run
-; beside the main one with its own tcp_port and log_dir and no launcher.
-;
-; Read once at startup; runtime-switchable options can also be changed in a
-; live session via Neuro.option(key, value).
 
 ; Where Neuro is. Used ahead of the NEURO_WS_URL environment variable; left
 ; empty, the environment variable decides (defaulting to ws://localhost:8000).
 ;   ws_url = ws://localhost:8000     (ws:// may be left out)
 ws_url =
-
-; The plugin's own TCP port, for the tooling that talks to it. Machine-wide,
-; so two instances must not share it -- the socket uses SO_REUSEADDR, so a
-; second bind succeeds and connections go to whichever socket the stack picks.
-tcp_port = 18700
-
-; Whether the plugin writes its log files (plugin_log.txt, neuro_tag_log.txt,
-; game_debug_log.txt) at all. In-memory rings stay readable via TCP either way.
-logs = on
-
-; Where the logs (and the Logs\ rotation folder) go. Empty means the game's
-; own folder. Created if missing. Give each instance its own directory:
-;   log_dir = D:\Games\ATRI-TestVersion\instance-copy
-log_dir =
-
-; One line per action in plugin_log.txt saying where its time went. For
-; latency measurement rather than normal play.
-log_action_timing = off
-
-; Stamp every line of neuro_tag_log.txt with the local wall clock and offset.
-log_timestamps = off
 
 ; The one-time settings the plugin applies on a first run:
 ;   auto  -- once, on a profile that has not had them (the default)
@@ -68,13 +41,8 @@ notebook = on
 ; through the whole game.
 notebook_story_gate = on
 
-; Picture over the second title background, once all CGs
-; are collected.
+; Picture over the second title background, once all CGs are collected.
 title_overlay = on
-
-; Log the game's Direct3D device creations, resets and refused locks. Takes
-; effect at the next start.
-d3d_watch = on
 
 ; Tell Neuro, once per place, that a game script raised an exception.
 error_notices = off
