@@ -493,9 +493,12 @@ void HandleReadRecentLinesAction(std::string const &id,
 		}
 		lastNum = num;
 		body += '\n';
-		body += num + ". ";
+		body += num;
+		body += ". ";
 		if (!speaker.empty()) {
-			body += speaker + ": " + text;
+			body += speaker;
+			body += ": ";
+			body += text;
 		} else {
 			body += text;
 		}
