@@ -17,6 +17,7 @@
 #include "NotebookStore.h"
 #include "ParseNumber.h"
 #include "PluginConfig.h"
+#include "ThreadGuard.h"
 #include "UtfConversion.h"
 
 namespace {
@@ -624,11 +625,11 @@ bool Handle(std::string const &id,
 	}
 	// Checked outside g_Mutex so an ExecuteTJSSync wait on the main thread can
 	// never contend with Close() or disk workers.
-	if (name == "open_notebook" &&
-	    ProbeStateIsMenuScreen("open_notebook state")) {
+	if (name != "close_notebook" && (ProbeDialogVisible("notebook dialog") ||
+	                                 !ProbeStateIs("game", "notebook state"))) {
 		NeuroSendActionResult(id.c_str(), false,
-		                      "Leave this screen first: the notebook opens from "
-		                      "the story.");
+		                      "Leave this screen first: the notebook is only "
+		                      "available during the story.");
 		return true;
 	}
 	std::lock_guard<std::mutex> lock(g_Mutex);
@@ -840,36 +841,54 @@ void SetUnlocked(int books) {
 	g_UnlockPending.store(0);
 }
 
+std::mutex g_SetAsideMutex;
+std::thread g_SetAsideThread;
+std::atomic<bool> g_SetAsideStop(false);
+
 void SetAsideNotebooks() {
-	// The folder is renamed, never deleted: what is in it may be what she
-	// wrote on stream. Off the main thread, because it waits on the disk.
-	std::thread([] {
-		std::lock_guard<std::mutex> lock(g_Mutex);
-		std::wstring const root = NotebookRoot();
-		if (GetFileAttributesW(root.c_str()) == INVALID_FILE_ATTRIBUTES) {
-			return;
-		}
-		g_Open.store(0);
-		SYSTEMTIME now = {};
-		GetLocalTime(&now);
-		wchar_t stamp[32] = {};
-		swprintf(stamp, 32, L"-%04u%02u%02u-%02u%02u%02u", now.wYear, now.wMonth,
-		         now.wDay, now.wHour, now.wMinute, now.wSecond);
-		// A scanner or an open Explorer window can hold the folder for a moment.
-		bool moved = false;
-		for (int attempt = 0; attempt < 10 && !moved; ++attempt) {
-			moved = MoveFileW(root.c_str(), (root + stamp).c_str()) != 0;
-			if (!moved) {
-				Sleep(300);
+	std::lock_guard<std::mutex> threadLock(g_SetAsideMutex);
+	if (g_SetAsideThread.joinable()) {
+		g_SetAsideThread.join();
+	}
+	g_SetAsideStop.store(false, std::memory_order_release);
+	g_SetAsideThread = std::thread([] {
+		RunThreadGuarded("notebook set-aside", [] {
+			std::lock_guard<std::mutex> lock(g_Mutex);
+			std::wstring const root = NotebookRoot();
+			if (GetFileAttributesW(root.c_str()) == INVALID_FILE_ATTRIBUTES) {
+				return;
 			}
-		}
-		DWORD const error = moved ? 0 : GetLastError();
-		Log(moved ? "[Notebook] new profile: earlier notebooks set aside\n"
-		          : ("[Notebook] new profile: could not set the notebooks "
-		             "aside, error " +
-		             std::to_string(error) + "\n")
-		                .c_str());
-	}).detach();
+			g_Open.store(0);
+			SYSTEMTIME now = {};
+			GetLocalTime(&now);
+			wchar_t stamp[32] = {};
+			swprintf(stamp, 32, L"-%04u%02u%02u-%02u%02u%02u", now.wYear, now.wMonth,
+			         now.wDay, now.wHour, now.wMinute, now.wSecond);
+			bool moved = false;
+			for (int attempt = 0; attempt < 10 && !moved &&
+			                      !g_SetAsideStop.load(std::memory_order_acquire);
+			     ++attempt) {
+				moved = MoveFileW(root.c_str(), (root + stamp).c_str()) != 0;
+				if (!moved && !g_SetAsideStop.load(std::memory_order_acquire)) {
+					Sleep(300);
+				}
+			}
+			DWORD const error = moved ? 0 : GetLastError();
+			Log(moved ? "[Notebook] new profile: earlier notebooks set aside\n"
+			          : ("[Notebook] new profile: could not set the notebooks "
+			             "aside, error " +
+			             std::to_string(error) + "\n")
+			                .c_str());
+		});
+	});
+}
+
+void Shutdown() {
+	g_SetAsideStop.store(true, std::memory_order_release);
+	std::lock_guard<std::mutex> threadLock(g_SetAsideMutex);
+	if (g_SetAsideThread.joinable()) {
+		g_SetAsideThread.join();
+	}
 }
 
 void FollowStory() {

@@ -197,6 +197,21 @@ std::string Narrow(std::wstring const &text) {
 	return narrow;
 }
 
+std::wstring Widen(std::string const &text) {
+	if (text.empty()) {
+		return std::wstring();
+	}
+	int const size = MultiByteToWideChar(
+	    CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), nullptr, 0);
+	if (size <= 0) {
+		return std::wstring();
+	}
+	std::wstring wide(static_cast<std::size_t>(size), L'\0');
+	MultiByteToWideChar(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
+	                    &wide[0], size);
+	return wide;
+}
+
 std::wstring Trim(std::wstring const &text) {
 	std::size_t const first = text.find_first_not_of(L" \t\r\n");
 	if (first == std::wstring::npos) {
@@ -626,7 +641,7 @@ PluginConfig const &GetPluginConfig() {
 bool ApplyRuntimeOption(PluginConfig &config,
                         std::string const &key,
                         std::string const &value) {
-	std::wstring const word = Trim(std::wstring(value.begin(), value.end()));
+	std::wstring const word = Trim(Widen(value));
 	if (key == "song_lyrics") {
 		return ReadSwitch(word, config.SongLyrics.enabled);
 	}
@@ -732,18 +747,12 @@ std::string RuntimeOptionValue(PluginConfig const &config,
 }
 
 bool SetPluginOption(std::string const &key, std::string const &value) {
-	if (key == "disabled_actions") {
-		std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
-		return ApplyRuntimeOption(MutableConfig(), key, value);
-	}
+	std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
 	return ApplyRuntimeOption(MutableConfig(), key, value);
 }
 
 std::string GetPluginOption(std::string const &key) {
-	if (key == "disabled_actions") {
-		std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
-		return RuntimeOptionValue(MutableConfig(), key);
-	}
+	std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
 	return RuntimeOptionValue(MutableConfig(), key);
 }
 
@@ -778,14 +787,16 @@ bool PluginConfigActionDisabled(char const *name) {
 	if (name == nullptr || *name == 0) {
 		return false;
 	}
-	PluginConfig const &config = GetPluginConfig();
-	if (!IsObserverAllowedAction(config.Observer, name)) {
-		return true;
-	}
+	ObserverMode observer = ObserverMode::Off;
 	std::string list;
 	{
 		std::lock_guard<std::mutex> lock(g_RuntimeStringMutex);
+		PluginConfig const &config = GetPluginConfig();
+		observer = config.Observer;
 		list = config.DisabledActions;
+	}
+	if (!IsObserverAllowedAction(observer, name)) {
+		return true;
 	}
 	return ActionInList(list, name);
 }

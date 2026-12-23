@@ -54,6 +54,7 @@ void SetUnlocked(int books);
 // A new profile starts with empty notebooks: the folder is renamed with the
 // date, on a thread of its own.
 void SetAsideNotebooks();
+void Shutdown();
 
 void Close();
 

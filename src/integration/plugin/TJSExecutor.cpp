@@ -21,6 +21,7 @@
 static std::atomic<bool> g_TJSReady(false);
 static iTJSDispatch2 *g_ScriptDispatch = nullptr;
 static std::atomic<bool> g_AcceptTJSCalls(false);
+static std::atomic<bool (*)()> g_MainThreadInitCallback(nullptr);
 static std::atomic<bool> g_TJSContinuousEventHookRegistered(false);
 static std::atomic<unsigned long long> g_TJSContinuousCallbackCount(0);
 static std::atomic<tjs_uint64> g_TJSLastContinuousTick(0);
@@ -137,6 +138,15 @@ class TJSContinuousEventHook final : public tTVPContinuousEventCallbackIntf {
 		struct DrainGuard {
 			~DrainGuard() { g_DrainingTJSQueue = false; }
 		} drainGuard;
+
+		bool (*const initCallback)() =
+		    g_MainThreadInitCallback.load(std::memory_order_acquire);
+		if (initCallback != nullptr) {
+			if (!initCallback()) {
+				return;
+			}
+			g_MainThreadInitCallback.store(nullptr, std::memory_order_release);
+		}
 
 		// Process sync calls first: they block callers.
 		constexpr int kMaxSyncPerCallback = 8;
@@ -465,6 +475,10 @@ bool InitializeTJSExecutor() {
 	// TJS executor initialization is now handled entirely by the continuous event
 	// hook; this function remains as a no-op for API compatibility.
 	return true;
+}
+
+void SetMainThreadInitCallback(bool (*callback)()) {
+	g_MainThreadInitCallback.store(callback, std::memory_order_release);
 }
 
 bool InitializeTJSContinuousEventHook() {

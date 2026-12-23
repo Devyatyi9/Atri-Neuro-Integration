@@ -681,6 +681,11 @@ NotebookStore::WriteOutcome NotebookStore::Annotate(int book,
 			c = L' ';
 		}
 	}
+	// Avoid "| " inside a margin note, which ParseLine uses as the delimiter.
+	for (size_t pos = note.find(L"| "); pos != std::wstring::npos;
+	     pos = note.find(L"| ", pos + 1)) {
+		note.replace(pos, 2, L"/ ");
+	}
 	note = Trimmed(note);
 	if (note.empty()) {
 		outcome.status = Status::EmptyText;

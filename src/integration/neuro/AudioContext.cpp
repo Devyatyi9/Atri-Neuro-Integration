@@ -170,7 +170,7 @@ std::string AudioContext::Describe(std::string const &monitorOutput) {
 				}
 			}
 		} else if (StartsWith(line, "[skip] ", 7)) {
-			m_Skipping = std::strtol(line.c_str() + 7, nullptr, 10) != 0;
+			m_Skipping = std::strtol(line.c_str() + 7, nullptr, 10) >= 3;
 		} else if (StartsWith(line, "[event] se\t", 11)) {
 			shots.push_back(Trimmed(line.substr(11)));
 		}

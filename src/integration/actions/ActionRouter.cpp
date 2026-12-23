@@ -166,6 +166,11 @@ void HandleNeuroAction(std::string const &id,
 		Log("[Action] Ignoring duplicate action ID\n");
 		return;
 	}
+	if (PluginConfigActionDisabled(name.c_str())) {
+		NeuroSendActionResult(id.c_str(), false,
+		                      "That action is disabled in the plugin config.");
+		return;
+	}
 	// Noted, not refused. A name that was never offered still reaches its
 	// handler, which answers for it the way it answers for anything else --
 	// that is deliberate, and it is how the quick menu's buttons stay reachable
@@ -626,14 +631,14 @@ void RefreshActionState() {
 		ScreenBacklog::PollScroll();
 	}
 
-	// A modal dialog owns the screen: answering it is the only thing that can
-	// succeed, and leaving the other actions registered would invite calls that
-	// are certain to fail. Checked before the state branches for that reason.
+	if (screen.dialogVisible) {
+		SyncCapabilities(kCapabilityStateDialog);
+		ForceModalOnce("dialog", []() { ScreenMenu::ForceDialogAnswer(); });
+		return;
+	}
+
 	ScreenSlots::Mode mode = ScreenSlots::Mode::Load;
 	bool slotMode = ScreenSlots::ModeForScenario(screen.storage, mode);
-	// The per-slot edit menu runs its own scenario, so while it is up the
-	// storage names custom.ks and the screen underneath stops being
-	// recognisable. The mode it was entered with is what still applies.
 	static ScreenSlots::Mode lastSlotMode = ScreenSlots::Mode::Load;
 	static bool lastSlotModeKnown = false;
 	if (slotMode) {
@@ -643,16 +648,10 @@ void RefreshActionState() {
 		mode = lastSlotMode;
 		slotMode = true;
 	} else if (screen.panelShowing && lastSlotModeKnown) {
-		// The panel is up but has not finished building. Rebuilding the set from
-		// this reading describes neither the screen nor the menu -- it briefly
-		// announced a settings screen -- so the previous set is held instead.
+		// Hold the previous set while the edit menu panel finishes building.
 		return;
-	}
-
-	if (screen.dialogVisible) {
-		SyncCapabilities(kCapabilityStateDialog);
-		ForceModalOnce("dialog", []() { ScreenMenu::ForceDialogAnswer(); });
-		return;
+	} else {
+		lastSlotModeKnown = false;
 	}
 
 	// Every distinct state value is logged once, so a screen no branch here
@@ -742,9 +741,10 @@ void RefreshActionState() {
 		static bool videoTold = false;
 		if (!screen.moviePlaying) {
 			videoTold = false;
-		} else if (!videoTold) {
+		} else if (!videoTold &&
+		           NeuroSendContext("A video is playing. close_cg ends it.",
+		                            false)) {
 			videoTold = true;
-			NeuroSendContext("A video is playing. close_cg ends it.", false);
 		}
 		if (ScreenGallery::ReadPayload(payload)) {
 			SyncCapabilities(kCapabilityStateGallery, payload);

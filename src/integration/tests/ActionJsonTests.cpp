@@ -103,13 +103,25 @@ void RunActionJsonTests() {
 	// A lone half of a surrogate pair is not a character.
 	ExpectStringRefused("{\"text\": \"\\ud83d\"}", "\"text\"");
 	ExpectStringRefused("{\"text\": \"\\ude00\"}", "\"text\"");
+	ExpectStringRefused("{\"text\": \"a\\u0000b\"}", "\"text\"");
 	ExpectStringRefused(R"({"other": "x"})", "\"text\"");
+	// String values matching another key name must not be parsed as keys.
+	{
+		int page = 0;
+		CHECK(
+		    !ParseJsonInteger(R"({"text": "page", "line": 2})", "\"page\"", page));
+		CHECK(
+		    ParseJsonInteger(R"({"text": "page", "line": 2})", "\"line\"", page) &&
+		    page == 2);
+	}
 
 	// An action whose schema has no properties arrives with no data at all,
 	// which reaches the plugin as an empty string.
 	CHECK(IsEmptyJsonObject(""));
 	CHECK(IsEmptyJsonObject("   "));
 	CHECK(IsEmptyJsonObject("{}"));
+	CHECK(IsEmptyJsonObject("{ }"));
+	CHECK(IsEmptyJsonObject("  { \n }  "));
 	CHECK(IsEmptyJsonObject("  {}  "));
 	CHECK(!IsEmptyJsonObject(R"({"slot": 1})"));
 	CHECK(!IsEmptyJsonObject("[]"));

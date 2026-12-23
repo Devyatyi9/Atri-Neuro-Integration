@@ -18,6 +18,8 @@ void NeuroSetSessionHandler(NeuroSessionHandler handler);
 
 bool NeuroConnect(char const *url, char const *gameName);
 void NeuroAutoConnect();
+// Non-blocking disconnect request, safe to call from the game's main thread.
+void NeuroRequestDisconnect();
 void NeuroDisconnect();
 
 bool NeuroIsConnected();

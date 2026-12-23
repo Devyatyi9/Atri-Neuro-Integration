@@ -77,9 +77,11 @@ void RunAudioContextTests() {
 	                     "[event] se\tse300\n[event] se\tse012\n") ==
 	      "You hear a door slamming.");
 
-	// Nothing is said while skipping; what still sounds is said when it ends.
+	// Plain click-skip (1 or 2) does not suppress sounds; real skip (>= 3) does.
+	CHECK(audio.Describe("[skip] 1\n[event] se\tse400\n") ==
+	      "You hear a door slamming.");
 	CHECK(audio
-	          .Describe("[skip] 1\n[bgm] BGM01\n[loopse] se171\n"
+	          .Describe("[skip] 3\n[bgm] BGM01\n[loopse] se171\n"
 	                    "[event] se\tse012\n")
 	          .empty());
 	CHECK(audio.Describe("[loopse] \n[bgm] BGM02\n").empty());

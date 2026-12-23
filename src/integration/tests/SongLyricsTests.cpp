@@ -94,6 +94,8 @@ void RunSongLyricsTests() {
 	CHECK(monitored.Advance(1000, true) ==
 	      "Lyrics:\n" + note + "en1\n" + note + "en2");
 	monitored.ObserveMonitor("[skip] 1\n");
+	CHECK(monitored.NeedsPosition());
+	monitored.ObserveMonitor("[skip] 3\n");
 	CHECK(!monitored.NeedsPosition());
 	monitored.ObserveMonitor("[skip] 0\n[bgm_playing] 0\n");
 	CHECK(!monitored.NeedsPosition());

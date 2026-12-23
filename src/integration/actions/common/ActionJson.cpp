@@ -8,17 +8,102 @@
 
 namespace {
 
-// Position of the value that follows `key`, or npos.
+// Finds a top-level object member named `key` (quoted, e.g. "\"page\"") while
+// skipping string values and nested containers so values matching key names
+// cannot be mistaken for keys.
 size_t FindValueStart(std::string const &json, char const *key) {
-	size_t const keyPos = json.find(key);
-	if (keyPos == std::string::npos) {
+	size_t const keyLen = std::strlen(key);
+	size_t pos = json.find_first_not_of(" \t\r\n");
+	if (pos == std::string::npos || json[pos] != '{') {
 		return std::string::npos;
 	}
-	size_t const colon = json.find(':', keyPos + strlen(key));
-	if (colon == std::string::npos) {
+	++pos;
+	auto skipWs = [&json](size_t p) {
+		size_t const next = json.find_first_not_of(" \t\r\n", p);
+		return next == std::string::npos ? json.size() : next;
+	};
+	auto skipString = [&json](size_t p) -> size_t {
+		if (p >= json.size() || json[p] != '"') {
+			return std::string::npos;
+		}
+		++p;
+		while (p < json.size()) {
+			if (json[p] == '\\') {
+				p += 2;
+				continue;
+			}
+			if (json[p] == '"') {
+				return p + 1;
+			}
+			++p;
+		}
 		return std::string::npos;
+	};
+	auto skipValue = [&](size_t p) -> size_t {
+		p = skipWs(p);
+		if (p >= json.size()) {
+			return std::string::npos;
+		}
+		if (json[p] == '"') {
+			return skipString(p);
+		}
+		if (json[p] == '{' || json[p] == '[') {
+			int depth = 0;
+			while (p < json.size()) {
+				if (json[p] == '"') {
+					p = skipString(p);
+					if (p == std::string::npos) {
+						return std::string::npos;
+					}
+					continue;
+				}
+				if (json[p] == '{' || json[p] == '[') {
+					++depth;
+				} else if (json[p] == '}' || json[p] == ']') {
+					--depth;
+					if (depth == 0) {
+						return p + 1;
+					}
+				}
+				++p;
+			}
+			return std::string::npos;
+		}
+		while (p < json.size() && std::strchr(",}] \t\r\n", json[p]) == nullptr) {
+			++p;
+		}
+		return p;
+	};
+
+	while (pos < json.size()) {
+		pos = skipWs(pos);
+		if (pos >= json.size() || json[pos] == '}') {
+			return std::string::npos;
+		}
+		if (json[pos] == ',') {
+			++pos;
+			continue;
+		}
+		size_t const keyEnd = skipString(pos);
+		if (keyEnd == std::string::npos) {
+			return std::string::npos;
+		}
+		bool const matched =
+		    (keyEnd - pos == keyLen) && (json.compare(pos, keyLen, key) == 0);
+		pos = skipWs(keyEnd);
+		if (pos >= json.size() || json[pos] != ':') {
+			return std::string::npos;
+		}
+		pos = skipWs(pos + 1);
+		if (matched) {
+			return pos < json.size() ? pos : std::string::npos;
+		}
+		pos = skipValue(pos);
+		if (pos == std::string::npos) {
+			return std::string::npos;
+		}
 	}
-	return json.find_first_not_of(" \t\r\n", colon + 1);
+	return std::string::npos;
 }
 
 }  // namespace
@@ -31,8 +116,11 @@ bool IsEmptyJsonObject(std::string const &data) {
 	if (data[first] != '{') {
 		return false;
 	}
-	size_t const last = data.find_last_not_of(" \t\r\n");
-	return last != std::string::npos && last == first + 1 && data[last] == '}';
+	size_t const next = data.find_first_not_of(" \t\r\n", first + 1);
+	if (next == std::string::npos || data[next] != '}') {
+		return false;
+	}
+	return data.find_first_not_of(" \t\r\n", next + 1) == std::string::npos;
 }
 
 // A JSON number token is only accepted here when it is a whole integer that
@@ -186,6 +274,9 @@ bool ParseJsonString(std::string const &json,
 					cursor += 6;
 					unit = 0x10000 + ((unit - 0xd800) << 10) + (low - 0xdc00);
 				} else if (unit >= 0xdc00 && unit <= 0xdfff) {
+					return false;
+				}
+				if (unit == 0) {
 					return false;
 				}
 				AppendUtf8(unit, text);

@@ -203,23 +203,32 @@ void QueueActionsSnapshot(ActionSnapshot snapshot) {
 	message.actionNames = std::move(snapshot.previousNames);
 	message.actions = std::move(snapshot.actions);
 	std::lock_guard<std::mutex> lock(g_OutboundMessagesMutex);
-	for (size_t index = 0; index < g_OutboundMessages.size(); ++index) {
-		if (!g_OutboundMessages[index].isActionsSnapshot) {
-			continue;
+	// Preserve previousNames from the earliest pending snapshot so the server
+	// unregisters the set it last saw, and drop any superseded snapshots and
+	// forces targeting the replaced set.
+	bool foundFirst = false;
+	for (OutboundMessage const &entry : g_OutboundMessages) {
+		if (entry.isActionsSnapshot) {
+			message.actionNames = entry.actionNames;
+			foundFirst = true;
+			break;
 		}
-		// Keep the names from the first pending snapshot: they represent the
-		// server-visible set, while the replacement carries only the newest state.
-		message.actionNames = g_OutboundMessages[index].actionNames;
-		g_OutboundMessages[index] = std::move(message);
+	}
+	if (foundFirst) {
 		g_OutboundMessages.erase(
-		    std::remove_if(
-		        g_OutboundMessages.begin() + static_cast<std::ptrdiff_t>(index) + 1,
-		        g_OutboundMessages.end(),
-		        [](OutboundMessage const &entry) {
-			        return entry.isActionsSnapshot;
-		        }),
+		    std::remove_if(g_OutboundMessages.begin(), g_OutboundMessages.end(),
+		                   [](OutboundMessage const &entry) {
+			                   return entry.isActionsSnapshot ||
+			                          entry.kind == NeuroSDK_MessageKind_ActionsForce;
+		                   }),
 		    g_OutboundMessages.end());
-		return;
+	} else {
+		g_OutboundMessages.erase(
+		    std::remove_if(g_OutboundMessages.begin(), g_OutboundMessages.end(),
+		                   [](OutboundMessage const &entry) {
+			                   return entry.kind == NeuroSDK_MessageKind_ActionsForce;
+		                   }),
+		    g_OutboundMessages.end());
 	}
 	MakeRoomForOutboundMessage();
 	g_OutboundMessages.push_back(std::move(message));
@@ -593,7 +602,9 @@ void ClearOutboundQueues() {
 					continue;
 				}
 				entry.kind = NeuroSDK_MessageKind_Context;
-				entry.message = entry.speaker + ": " + entry.message;
+				if (!entry.speaker.empty()) {
+					entry.message = entry.speaker + ": " + entry.message;
+				}
 				entry.silent = true;
 			} else if (entry.kind == NeuroSDK_MessageKind_SpeechEnded) {
 				continue;
@@ -686,24 +697,24 @@ bool CreateSession() {
 		sessionHandler();
 	}
 
-	// Queue the current action snapshot to be sent by the poll thread.
+	// Queue the initial action snapshot and mark connected under the same lock
+	// so concurrent NeuroSetRegisteredActions calls cannot miss the transition.
 	{
 		std::lock_guard<std::mutex> lock(g_ActionsMutex);
 		QueueActionsSnapshot({g_RegisteredActions, {}});
+		g_NeuroConnected.store(true, std::memory_order_release);
+		g_NeuroReady.store(true, std::memory_order_release);
 	}
-
-	g_NeuroConnected.store(true, std::memory_order_release);
-	// Ready as soon as the startup message and the current set are out. The
-	// acknowledgement is optional -- the specification says Neuro "may" send it
-	// in response to startup -- so waiting for it before talking leaves the game
-	// mute against a server that never sends one: actions arrive and no result,
-	// context or force ever goes back.
-	g_NeuroReady.store(true, std::memory_order_release);
 	Log("[Neuro] Connected\n");
 	return true;
 }
 
 void NeuroPollThread() {
+	struct RunningGuard {
+		~RunningGuard() {
+			g_NeuroPollThreadRunning.store(false, std::memory_order_release);
+		}
+	} runningGuard;
 	unsigned int backoffMs = kReconnectInitialMs;
 	Log("[Neuro] Poll thread started\n");
 	while (g_NeuroPollThreadRunning.load(std::memory_order_acquire)) {
@@ -827,6 +838,10 @@ void NeuroAutoConnect() {
 	}
 	Log(("[Neuro] Autoconnecting to " + url + "\n").c_str());
 	NeuroConnect(url.c_str(), nullptr);
+}
+
+void NeuroRequestDisconnect() {
+	g_NeuroPollThreadRunning.store(false, std::memory_order_release);
 }
 
 void NeuroDisconnect() {
@@ -954,17 +969,10 @@ bool NeuroSetRegisteredActions(NeuroRegisteredAction const *actions,
 			     actions[index].description ? actions[index].description : "",
 			     actions[index].jsonSchema ? actions[index].jsonSchema : "{}"});
 		}
+		if (NeuroIsConnected()) {
+			QueueActionsSnapshot({g_RegisteredActions, droppedNames});
+		}
 	}
-	if (!NeuroIsConnected()) {
-		return true;
-	}
-
-	std::vector<RegisteredAction> snapshot;
-	{
-		std::lock_guard<std::mutex> lock(g_ActionsMutex);
-		snapshot = g_RegisteredActions;
-	}
-	QueueActionsSnapshot({snapshot, droppedNames});
 	return true;
 }
 
@@ -995,16 +1003,10 @@ bool NeuroRegisterAction(char const *name,
 		}
 		g_RegisteredActions.push_back(
 		    {name, description, jsonSchema ? jsonSchema : "{}"});
+		if (NeuroIsConnected()) {
+			QueueActionsSnapshot({g_RegisteredActions, previousNames});
+		}
 	}
-	if (!NeuroIsConnected()) {
-		return true;
-	}
-	std::vector<RegisteredAction> snapshot;
-	{
-		std::lock_guard<std::mutex> lock(g_ActionsMutex);
-		snapshot = g_RegisteredActions;
-	}
-	QueueActionsSnapshot({snapshot, previousNames});
 	return true;
 }
 
@@ -1024,16 +1026,10 @@ bool NeuroUnregisterAction(char const *name) {
 			                             return action.name == name;
 		                             }),
 		              actions.end());
+		if (NeuroIsConnected()) {
+			QueueActionsSnapshot({g_RegisteredActions, previousNames});
+		}
 	}
-	if (!NeuroIsConnected()) {
-		return true;
-	}
-	std::vector<RegisteredAction> snapshot;
-	{
-		std::lock_guard<std::mutex> lock(g_ActionsMutex);
-		snapshot = g_RegisteredActions;
-	}
-	QueueActionsSnapshot({snapshot, previousNames});
 	return true;
 }
 

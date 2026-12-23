@@ -544,11 +544,11 @@ global.neuroTitleOverlay = new NeuroTitleOverlay();
 // Hooks outlive a reload of this script, so they are added once and look the
 // current instance up when they fire.
 if (typeof global.neuroTitleOverlayHooked == "undefined") {
-	global.neuroTitleOverlayHooked = true;
 	var hideOverlay = function() {
 		if (typeof global.neuroTitleOverlay == "Object" && isvalid global.neuroTitleOverlay)
 			global.neuroTitleOverlay.hideNow();
 	};
 	kag.addHook("onCloseHook", hideOverlay);
 	kag.addHook("onShutdown", hideOverlay);
+	global.neuroTitleOverlayHooked = true;
 }

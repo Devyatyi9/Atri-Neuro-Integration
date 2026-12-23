@@ -109,9 +109,21 @@ void HandleSetSongLyricsAction(std::string const &id, std::string const &data) {
 		return;
 	}
 	int enabledValue = 0;
+	bool const sawEnabled = data.find("\"enabled\"") != std::string::npos;
 	bool const hasEnabled = ParseJsonBoolean(data, "\"enabled\"", enabledValue);
+	if (sawEnabled && !hasEnabled) {
+		NeuroSendActionResult(id.c_str(), false, "enabled must be true or false.");
+		return;
+	}
 	std::string language;
+	bool const sawLanguage = data.find("\"language\"") != std::string::npos;
 	bool const hasLanguage = ParseJsonString(data, "\"language\"", language);
+	if (sawLanguage && !hasLanguage) {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    "language must be one of \"en\", \"jp\", or \"both\".");
+		return;
+	}
 	if (!hasEnabled && !hasLanguage) {
 		NeuroSendActionResult(
 		    id.c_str(), false,

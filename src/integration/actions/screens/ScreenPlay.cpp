@@ -14,6 +14,7 @@
 #include "ActionSchemas.h"
 #include "ActionSet.h"
 #include "AutoPause.h"
+#include "ContextPayload.h"
 #include "NeuroClient.h"
 #include "PluginConfig.h"
 #include "ScreenNotebook.h"
@@ -382,7 +383,11 @@ void HandleReadCurrentLineAction(std::string const &id,
 	size_t const tab = line.find('\t');
 	std::string message = "Current line: ";
 	if (tab != std::string::npos && tab > 0) {
-		message += line.substr(0, tab) + ": ";
+		std::string const speaker = line.substr(0, tab);
+		if (HasVisibleCharacters(speaker)) {
+			message += speaker;
+			message += ": ";
+		}
 	}
 	message += tab == std::string::npos ? line : line.substr(tab + 1);
 	NeuroSendActionResult(id.c_str(), true, message.c_str());
@@ -495,7 +500,7 @@ void HandleReadRecentLinesAction(std::string const &id,
 		body += '\n';
 		body += num;
 		body += ". ";
-		if (!speaker.empty()) {
+		if (HasVisibleCharacters(speaker)) {
 			body += speaker;
 			body += ": ";
 			body += text;

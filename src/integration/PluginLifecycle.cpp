@@ -10,6 +10,7 @@
 #include "AssetMedia.h"
 #include "Logging.h"
 #include "NeuroClient.h"
+#include "ScreenNotebook.h"
 #include "SelfLink.h"
 #include "TJSBindings.h"
 #include "TJSExecutor.h"
@@ -29,11 +30,14 @@ iTVPFunctionExporter *g_Exporter = nullptr;
 
 std::atomic<bool> g_InitThreadRunning(false);
 std::atomic<bool> g_InitThreadStopRequested(false);
+std::atomic<bool> g_AssetTablesReady(false);
 std::thread g_InitThread;
 std::atomic<bool> g_WorkerShutdownStarted(false);
 std::atomic<bool> g_ShutdownStarted(false);
 
+std::terminate_handler g_PreviousTerminate = nullptr;
 LPTOP_LEVEL_EXCEPTION_FILTER g_PreviousExceptionFilter = nullptr;
+bool g_FatalHandlersInstalled = false;
 
 void OnTerminate() {
 	std::string detail = "no exception in flight";
@@ -66,71 +70,79 @@ LONG WINAPI OnUnhandledException(EXCEPTION_POINTERS *info) {
 }
 
 void InstallFatalHandlers() {
-	static bool installed = false;
-	if (installed) {
+	if (g_FatalHandlersInstalled) {
 		return;
 	}
-	installed = true;
-	std::set_terminate(OnTerminate);
+	g_FatalHandlersInstalled = true;
+	g_PreviousTerminate = std::set_terminate(OnTerminate);
 	g_PreviousExceptionFilter = SetUnhandledExceptionFilter(OnUnhandledException);
 }
 
-void DeferredTJSInitThread() {
-	Log("Deferred TJS init thread started...\n");
-	// Load data tables off the main thread before hooks start reading them.
-	LoadAssetTables();
-
-	constexpr int kMaxAttempts = 100;
-	constexpr int kIntervalMs = 100;
-	for (int i = 0; i < kMaxAttempts; ++i) {
-		Sleep(kIntervalMs);
-		if (g_InitThreadStopRequested.load()) {
-			break;
-		}
-		TryInitTJS();
-		if (IsTJSReady()) {
-			break;
-		}
+void UninstallFatalHandlers() {
+	if (!g_FatalHandlersInstalled) {
+		return;
 	}
-
-	if (!g_InitThreadStopRequested.load() && IsTJSReady()) {
-		Log("Deferred TJS init: SUCCESS\n");
-		InitializeTJSExecutor();
-		RegisterTJSBindings();
-		InitializeActionRouter();
-
-		ExecuteTJSAsync(
-		    L"Neuro.execFile('neuro-assets/install/context_hook.tjs', 1)",
-		    TJSExecMode::Expression);
-		ExecuteTJSAsync(
-		    L"Neuro.execFile('neuro-assets/install/choice_highlight.tjs', 1)",
-		    TJSExecMode::Expression);
-		ExecuteTJSAsync(L"Neuro.execFile('neuro-assets/install/collectors.tjs', 1)",
-		                TJSExecMode::Expression);
-
-		TitleOverlay::Install();
-		NeuroAutoConnect();
-	} else {
-		Log("Deferred TJS init: TIMEOUT (TJS not ready after 10s)\n");
-	}
-
-	g_InitThreadRunning.store(false);
+	g_FatalHandlersInstalled = false;
+	std::set_terminate(g_PreviousTerminate);
+	SetUnhandledExceptionFilter(g_PreviousExceptionFilter);
+	g_PreviousTerminate = nullptr;
+	g_PreviousExceptionFilter = nullptr;
 }
 
-void StartDeferredTJSInit() {
-	if (g_InitThreadRunning.exchange(true)) {
+// Loads TSV tables off the main thread; all TJS2 mutations run later on the
+// main thread inside MainThreadInitStep.
+void DeferredAssetLoadThread() {
+	Log("Deferred asset load thread started...\n");
+	LoadAssetTables();
+	g_AssetTablesReady.store(true, std::memory_order_release);
+	g_InitThreadRunning.store(false, std::memory_order_release);
+}
+
+bool MainThreadInitStep() {
+	if (g_InitThreadStopRequested.load(std::memory_order_acquire)) {
+		return true;
+	}
+	if (!g_AssetTablesReady.load(std::memory_order_acquire)) {
+		return false;
+	}
+	TryInitTJS();
+	if (!IsTJSReady()) {
+		return false;
+	}
+
+	Log("Main-thread TJS init: SUCCESS\n");
+	InitializeTJSExecutor();
+	RegisterTJSBindings();
+	InitializeActionRouter();
+
+	ExecuteTJSAsync(L"Neuro.execFile('neuro-assets/install/context_hook.tjs', 1)",
+	                TJSExecMode::Expression);
+	ExecuteTJSAsync(
+	    L"Neuro.execFile('neuro-assets/install/choice_highlight.tjs', 1)",
+	    TJSExecMode::Expression);
+	ExecuteTJSAsync(L"Neuro.execFile('neuro-assets/install/collectors.tjs', 1)",
+	                TJSExecMode::Expression);
+
+	TitleOverlay::Install();
+	NeuroAutoConnect();
+	return true;
+}
+
+void StartDeferredAssetLoad() {
+	if (g_InitThreadRunning.exchange(true, std::memory_order_acq_rel)) {
 		return;
 	}
 	if (g_InitThread.joinable()) {
 		g_InitThread.join();
 	}
-	g_InitThreadStopRequested.store(false);
+	g_InitThreadStopRequested.store(false, std::memory_order_release);
+	g_AssetTablesReady.store(false, std::memory_order_release);
 	g_InitThread = std::thread(
-	    [] { RunThreadGuarded("deferred init", DeferredTJSInitThread); });
+	    [] { RunThreadGuarded("asset load", DeferredAssetLoadThread); });
 }
 
-void StopDeferredTJSInit() {
-	g_InitThreadStopRequested.store(true);
+void StopDeferredAssetLoad() {
+	g_InitThreadStopRequested.store(true, std::memory_order_release);
 	if (g_InitThread.joinable()) {
 		g_InitThread.join();
 	}
@@ -168,32 +180,37 @@ extern "C" __declspec(dllexport) HRESULT __stdcall V2Link(
 	}
 	g_Exporter = exporter;
 	g_Linked = true;
+	g_WorkerShutdownStarted.store(false, std::memory_order_release);
+	g_ShutdownStarted.store(false, std::memory_order_release);
 	ReleaseSRWLockExclusive(&g_LifecycleLock);
 
 	Log("\n\n=== V2Link called ===\n");
 	InstallFatalHandlers();
+	StartDeferredAssetLoad();
+	SetMainThreadInitCallback(MainThreadInitStep);
 	if (!InitializeTJSContinuousEventHook()) {
 		Log("ERROR: TJS continuous event hook registration failed\n");
 	}
-	StartDeferredTJSInit();
 	return S_OK;
 }
 
 void ShutdownPluginWorkers() {
+	SetMainThreadInitCallback(nullptr);
 	BeginTJSExecutorShutdown();
-	if (g_WorkerShutdownStarted.exchange(true)) {
+	if (g_WorkerShutdownStarted.exchange(true, std::memory_order_acq_rel)) {
 		return;
 	}
 
 	Log("Plugin worker shutdown started\n");
 	ShutdownActionRouter();
 	StopAcceptingTJSCalls();
-	StopDeferredTJSInit();
+	StopDeferredAssetLoad();
+	ScreenNotebook::Shutdown();
 	NeuroDisconnect();
 }
 
 void ShutdownPluginLifecycle() {
-	if (g_ShutdownStarted.exchange(true)) {
+	if (g_ShutdownStarted.exchange(true, std::memory_order_acq_rel)) {
 		return;
 	}
 
@@ -203,6 +220,7 @@ void ShutdownPluginLifecycle() {
 	UnregisterTJSBindings();
 	ShutdownTJSExecutor();
 	UnmountAssetMedia();
+	UninstallFatalHandlers();
 
 	AcquireSRWLockExclusive(&g_LifecycleLock);
 	if (g_Linked) {

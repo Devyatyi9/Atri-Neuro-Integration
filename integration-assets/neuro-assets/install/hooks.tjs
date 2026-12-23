@@ -157,7 +157,7 @@
 		// A line kept in the voice collection long ago has left the history. The
 		// record it was kept in still holds the words, in the language it was kept
 		// in, and says which scene to read them from in the language shown now.
-		if (said == "" && state == "voice") {
+		if (said == "" && (state == "voice" || state == "load" || state == "save")) {
 			try {
 				var store = global.__cm_saveStore;
 				for (var slot = 0; slot < 1000 && said == ""; slot++) {

@@ -141,7 +141,7 @@ void SongLyrics::ObserveMonitor(std::string const &monitorOutput) {
 		} else if (StartsWith(line, "[movie_file]", 12)) {
 			m_Movie = WithoutLanguage(Lowered(Trimmed(line.substr(12))));
 		} else if (StartsWith(line, "[skip] ", 7)) {
-			m_Skipping = std::strtol(line.c_str() + 7, nullptr, 10) != 0;
+			m_Skipping = std::strtol(line.c_str() + 7, nullptr, 10) >= 3;
 		}
 	}
 	std::string const active = ResolveTrack(ActiveTrack());

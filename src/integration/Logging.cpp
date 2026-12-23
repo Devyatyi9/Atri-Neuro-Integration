@@ -40,14 +40,24 @@ std::wstring FormatArchiveStamp(wchar_t const *path) {
 	return buffer;
 }
 
+std::wstring ExeLogPath(wchar_t const *name) {
+	wchar_t exe[MAX_PATH] = {};
+	DWORD const length = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+	std::wstring path(exe, length);
+	std::size_t const slash = path.find_last_of(L"\\/");
+	return (slash == std::wstring::npos ? std::wstring()
+	                                    : path.substr(0, slash + 1)) +
+	       name;
+}
+
 void WriteLogUnlocked(char const *message) {
 	if (g_LogClosed) {
 		return;
 	}
 	if (!g_LogFile) {
-		wchar_t const *const path = L"plugin_log.txt";
-		ArchiveExistingLog(path);
-		g_LogFile = _wfopen(path, L"a");
+		std::wstring const path = ExeLogPath(L"plugin_log.txt");
+		ArchiveExistingLog(path.c_str());
+		g_LogFile = _wfopen(path.c_str(), L"a");
 		if (g_LogFile) {
 			std::string const banner = GetInstanceBanner();
 			fwrite(banner.data(), 1, banner.size(), g_LogFile);
@@ -145,9 +155,9 @@ void LogTagFile(char const *text) {
 		return;
 	}
 	if (!g_TagLogFile) {
-		wchar_t const *const path = L"neuro_tag_log.txt";
-		ArchiveExistingLog(path);
-		g_TagLogFile = _wfopen(path, L"a");
+		std::wstring const path = ExeLogPath(L"neuro_tag_log.txt");
+		ArchiveExistingLog(path.c_str());
+		g_TagLogFile = _wfopen(path.c_str(), L"a");
 		if (g_TagLogFile) {
 			std::string const banner = GetInstanceBanner();
 			fwrite(banner.data(), 1, banner.size(), g_TagLogFile);

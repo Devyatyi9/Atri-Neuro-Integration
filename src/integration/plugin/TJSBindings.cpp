@@ -35,7 +35,8 @@
 
 namespace {
 
-// Loaded once on the init thread, then read only on the game's main thread.
+// Loaded once on the asset thread; read afterwards without further table
+// mutations (DescribeMusic is const and may be called from the poll thread).
 AudioContext g_AudioContext;
 std::atomic<bool> g_AudioTableLoaded(false);
 SongLyrics g_SongLyrics;
@@ -46,13 +47,27 @@ std::atomic<bool> g_ResetFlatVoiceRequested(false);
 bool g_FirstRunChecked = false;
 bool g_ExitHookInstalled = false;
 
-std::string ReadAssetText(wchar_t const *name) {
+std::wstring ExeDirectory() {
 	wchar_t exe[MAX_PATH] = {};
 	DWORD const length = GetModuleFileNameW(nullptr, exe, MAX_PATH);
 	std::wstring path(exe, length);
-	path.resize(path.find_last_of(L'\\') + 1);
-	path += L"neuro-assets\\";
-	path += name;
+	std::size_t const slash = path.find_last_of(L"\\/");
+	return slash == std::wstring::npos ? std::wstring()
+	                                   : path.substr(0, slash + 1);
+}
+
+std::wstring ResolveFromExe(std::wstring const &path) {
+	if (path.size() >= 2 && path[1] == L':') {
+		return path;
+	}
+	if (!path.empty() && (path[0] == L'\\' || path[0] == L'/')) {
+		return path;
+	}
+	return ExeDirectory() + path;
+}
+
+std::string ReadAssetText(wchar_t const *name) {
+	std::wstring const path = ExeDirectory() + L"neuro-assets\\" + name;
 
 	std::string text;
 	HANDLE const file =
@@ -204,7 +219,10 @@ tjs_error TJS_INTF_METHOD NeuroOption(tTJSVariant *result,
 	}
 	if (result) {
 		std::string const now = refused ? std::string() : GetPluginOption(key);
-		*result = ttstr(now.c_str());
+		std::wstring wideNow;
+		*result = Utf8ToUtf16(now.c_str(), now.size(), wideNow)
+		              ? ttstr(wideNow.c_str())
+		              : ttstr(TJS_W(""));
 	}
 	return TJS_S_OK;
 }
@@ -253,7 +271,9 @@ tjs_error TJS_INTF_METHOD NeuroDisconnectClient(tTJSVariant *result,
                                                 tjs_int numparams,
                                                 tTJSVariant **param,
                                                 iTJSDispatch2 *objthis) {
-	NeuroDisconnect();
+	// Non-blocking: joining the poll thread here would deadlock any in-flight
+	// ExecuteTJSSync waiting on this thread.
+	NeuroRequestDisconnect();
 	if (result) {
 		*result = (tTVInteger)1;
 	}
@@ -492,7 +512,8 @@ tjs_error TJS_INTF_METHOD NeuroExecFile(tTJSVariant *result,
 		return TJS_S_OK;
 	}
 	ttstr filename = *param[0];
-	FILE *f = _wfopen(filename.c_str(), L"rb");
+	std::wstring const resolved = ResolveFromExe(filename.c_str());
+	FILE *f = _wfopen(resolved.c_str(), L"rb");
 	if (!f) {
 		if (result) {
 			*result = ttstr(L"error: cannot open '") + filename + L"'";
@@ -520,8 +541,17 @@ tjs_error TJS_INTF_METHOD NeuroExecFile(tTJSVariant *result,
 	buf[got] = 0;
 	fclose(f);
 
+	char const *utf8Data = buf.data();
+	size_t utf8Len = got;
+	if (utf8Len >= 3 && static_cast<unsigned char>(utf8Data[0]) == 0xEF &&
+	    static_cast<unsigned char>(utf8Data[1]) == 0xBB &&
+	    static_cast<unsigned char>(utf8Data[2]) == 0xBF) {
+		utf8Data += 3;
+		utf8Len -= 3;
+	}
+
 	std::wstring wideCode;
-	if (!Utf8ToUtf16(buf.data(), got, wideCode) ||
+	if (!Utf8ToUtf16(utf8Data, utf8Len, wideCode) ||
 	    wideCode.find(L'\0') != std::wstring::npos) {
 		if (result) {
 			*result = TJS_W("error: file is not valid UTF-8");
@@ -733,7 +763,8 @@ void RetryInstallExitHookIfReady() {
 	bool const installExecuted = ExecuteTJSSync(
 	    L"(function(){ "
 	    L"MyYesNoDialogLayer.onItemClick = function(itemName) { "
-	    L"var result = itemName == 'yes' || itemName.indexOf('はい') >= 0; "
+	    L"var result = itemName == 'yes' || itemName.indexOf('\\u306f\\u3044') "
+	    L">= 0; "
 	    L"if (result && MyYesNoDialog.currentTextPart == 'AskExit') { "
 	    L"global.Neuro.beginExitShutdown(); "
 	    L"} "

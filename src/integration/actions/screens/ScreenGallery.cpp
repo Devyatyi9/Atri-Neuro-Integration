@@ -290,9 +290,11 @@ void SendMusicListContext() {
 		if (text == g_LastMusicList) {
 			return;
 		}
+	}
+	if (NeuroSendContext(text.c_str(), false)) {
+		std::lock_guard<std::mutex> lock(g_LastMusicListMutex);
 		g_LastMusicList = text;
 	}
-	NeuroSendContext(text.c_str(), false);
 }
 
 // Where the list was standing last time it was looked at, and when it moved.
@@ -332,14 +334,15 @@ void SendGalleryPageContext(bool switched) {
 		return;
 	}
 	int const page = g_CurrentGalleryPage;
-	g_LastGalleryPage.store(page, std::memory_order_release);
 	std::string const text =
 	    std::string(switched ? "The scene grid switched to page "
 	                         : "The scene grid is on page ") +
 	    std::to_string(page + 1) + " of " +
 	    std::to_string(g_CurrentGalleryPageCount) + " (" +
 	    std::to_string(g_CurrentGallerySquares) + " scenes).";
-	NeuroSendContext(text.c_str(), false);
+	if (NeuroSendContext(text.c_str(), false)) {
+		g_LastGalleryPage.store(page, std::memory_order_release);
+	}
 }
 
 void HandleMusicScrollBarAction(std::string const &id,
@@ -396,12 +399,14 @@ void HandleMusicScrollBarAction(std::string const &id,
 void HandleScrollCgAction(std::string const &id, std::string const &data) {
 	int horizontal = 0;
 	int vertical = 0;
+	bool const sawH = data.find("\"horizontal\"") != std::string::npos;
+	bool const sawV = data.find("\"vertical\"") != std::string::npos;
 	bool const hasH = ParseJsonInteger(data, "\"horizontal\"", horizontal);
 	bool const hasV = ParseJsonInteger(data, "\"vertical\"", vertical);
-	if (!hasH && !hasV) {
+	if ((sawH && !hasH) || (sawV && !hasV) || (!hasH && !hasV)) {
 		NeuroSendActionResult(
 		    id.c_str(), false,
-		    "scroll_cg needs \"horizontal\" or \"vertical\", in steps.");
+		    "scroll_cg needs integer \"horizontal\" and/or \"vertical\" steps.");
 		return;
 	}
 	if (horizontal == 0 && vertical == 0) {
@@ -595,10 +600,10 @@ bool Handle(std::string const &id,
 			HandleScreenButtonAction(id, data, kScrollNames[index], "cgmode",
 			                         kScrollButtons[index], kScrollDone[index],
 			                         kScrollRefused[index]);
-			// The step buttons slide the list under the same buttons, so the rows
-			// those numbers stand for are no longer the ones last announced.
-			Sleep(kMusicScrollSettleMs);
-			SendMusicListContext();
+			if (g_LastActionResultSucceeded.load(std::memory_order_acquire)) {
+				Sleep(kMusicScrollSettleMs);
+				SendMusicListContext();
+			}
 			return true;
 		}
 		return false;

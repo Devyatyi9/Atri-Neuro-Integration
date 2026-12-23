@@ -6,6 +6,9 @@
 
 bool InitializeTJSExecutor();
 bool InitializeTJSContinuousEventHook();
+// Runs `callback` on the game's main thread from the continuous hook before
+// normal upkeep starts, until it returns true.
+void SetMainThreadInitCallback(bool (*callback)());
 void BeginTJSExecutorShutdown();
 void ShutdownTJSExecutor();
 void StopAcceptingTJSCalls();

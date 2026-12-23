@@ -369,8 +369,10 @@ void SendEnteringContext(int payload) {
 		message += " Extra is greyed out: it is not unlocked yet.";
 	}
 	ObserverMode const observer = GetPluginConfig().Observer;
-	if (observer != ObserverMode::Off &&
-	    !g_ObserverAnnounced.exchange(true, std::memory_order_acq_rel)) {
+	bool const attachObserverNotice =
+	    observer != ObserverMode::Off &&
+	    !g_ObserverAnnounced.load(std::memory_order_acquire);
+	if (attachObserverNotice) {
 		message +=
 		    observer == ObserverMode::Dialogue
 		        ? " Observer mode (dialogue) is on in the plugin config: you "
@@ -387,13 +389,9 @@ void SendEnteringContext(int payload) {
 		    " switch_portrait is available here now. The player can also switch "
 		    "the picture by clicking it.";
 	}
-	// Where Continue would pick up is deliberately not said. Hovering the button
-	// draws a preview, and that preview carries a picture of the scene with
-	// "Continue" and "SAVE DATA" over it -- the chapter and the date are in the
-	// save record, not on the screen. Reading them out would be reminding her of
-	// the game rather than describing it, which is the line this whole surface
-	// keeps.
-	SendScreenAnnouncement(message);
+	if (SendScreenAnnouncement(message) && attachObserverNotice) {
+		g_ObserverAnnounced.store(true, std::memory_order_release);
+	}
 }
 
 int ReadPayload(ScreenSnapshot const &screen, bool &ready) {

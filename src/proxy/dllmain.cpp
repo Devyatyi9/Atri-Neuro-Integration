@@ -1,5 +1,7 @@
 #include <Windows.h>
 
+#include <atomic>
+#include <cstdint>
 #include <cwchar>
 #include <string>
 
@@ -11,7 +13,7 @@
 namespace {
 HMODULE gProxyModule = nullptr;
 HWND gGameWindow = nullptr;
-WNDPROC gOriginalWndProc = nullptr;
+std::atomic<WNDPROC> gOriginalWndProc{nullptr};
 
 constexpr DWORD kExporterRva = 0x003B4538;
 constexpr DWORD kVtableRva = 0x00374A50;
@@ -25,6 +27,19 @@ void ReportLastError(wchar_t const *operation) {
 	OutputDebugStringW(message);
 }
 
+bool IsReadableAddress(void const *address, SIZE_T size) {
+	MEMORY_BASIC_INFORMATION info{};
+	if (VirtualQuery(address, &info, sizeof(info)) != sizeof(info) ||
+	    info.State != MEM_COMMIT ||
+	    (info.Protect & (PAGE_NOACCESS | PAGE_GUARD)) != 0) {
+		return false;
+	}
+	auto const start = reinterpret_cast<uintptr_t>(address);
+	auto const regionEnd =
+	    reinterpret_cast<uintptr_t>(info.BaseAddress) + info.RegionSize;
+	return start <= regionEnd && size <= regionEnd - start;
+}
+
 iTVPFunctionExporter *WaitForExporter(DWORD timeoutMs) {
 	auto *const imageBase = reinterpret_cast<BYTE *>(GetModuleHandleW(nullptr));
 	if (!imageBase) {
@@ -36,7 +51,7 @@ iTVPFunctionExporter *WaitForExporter(DWORD timeoutMs) {
 	void *const expectedVtable = imageBase + kVtableRva;
 	DWORD const startedAt = GetTickCount();
 	while (GetTickCount() - startedAt < timeoutMs) {
-		if (!IsBadReadPtr(exporter, sizeof(void *)) &&
+		if (IsReadableAddress(exporter, sizeof(void *)) &&
 		    *reinterpret_cast<void **>(exporter) == expectedVtable) {
 			return exporter;
 		}
@@ -64,11 +79,18 @@ BOOL CALLBACK FindGameWindow(HWND window, LPARAM) {
 }
 
 void LoadOptionalPatchLoader() {
-	constexpr wchar_t kPatchLoaderName[] = L"++version.dll";
-	if (GetFileAttributesW(kPatchLoaderName) == INVALID_FILE_ATTRIBUTES) {
+	wchar_t modulePath[MAX_PATH] = {};
+	DWORD const len =
+	    GetModuleFileNameW(gProxyModule, modulePath, ARRAYSIZE(modulePath));
+	std::wstring path(modulePath, len);
+	std::size_t const slash = path.find_last_of(L"\\/");
+	path = (slash == std::wstring::npos ? std::wstring()
+	                                    : path.substr(0, slash + 1)) +
+	       L"++version.dll";
+	if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) {
 		return;
 	}
-	if (LoadLibraryW(kPatchLoaderName)) {
+	if (LoadLibraryW(path.c_str())) {
 		OutputDebugStringW(L"[Version.dll] Loaded ++version.dll.\n");
 	} else {
 		ReportLastError(L"LoadLibraryW(++version.dll)");
@@ -79,9 +101,19 @@ LRESULT CALLBACK BootstrapWndProc(HWND window,
                                   UINT message,
                                   WPARAM wParam,
                                   LPARAM lParam) {
+	WNDPROC const original = gOriginalWndProc.load(std::memory_order_acquire);
 	if (message != kBootstrapMessage) {
-		return CallWindowProcW(gOriginalWndProc, window, message, wParam, lParam);
+		return original ? CallWindowProcW(original, window, message, wParam, lParam)
+		                : DefWindowProcW(window, message, wParam, lParam);
 	}
+
+	// Unsubclass before Plugins.link so re-entrant message pumps do not re-enter.
+	if (original) {
+		SetWindowLongPtrW(window, GWLP_WNDPROC,
+		                  reinterpret_cast<LONG_PTR>(original));
+	}
+	gGameWindow = nullptr;
+	gOriginalWndProc.store(nullptr, std::memory_order_release);
 
 	try {
 		tTJSVariant ignored;
@@ -92,10 +124,6 @@ LRESULT CALLBACK BootstrapWndProc(HWND window,
 	} catch (...) {
 		OutputDebugStringW(L"[Version.dll] Plugins.link failed.\n");
 	}
-	SetWindowLongPtrW(window, GWLP_WNDPROC,
-	                  reinterpret_cast<LONG_PTR>(gOriginalWndProc));
-	gGameWindow = nullptr;
-	gOriginalWndProc = nullptr;
 	TVPUninitImportStub();
 	return 0;
 }
@@ -125,19 +153,20 @@ void Payload() {
 
 	// SetWindowLongPtrW stores a WNDPROC as LONG_PTR by Win32 API contract.
 	// NOLINTNEXTLINE(performance-no-int-to-ptr)
-	gOriginalWndProc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
+	WNDPROC const prev = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
 	    gGameWindow, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(BootstrapWndProc)));
-	if (!gOriginalWndProc) {
+	if (!prev) {
 		ReportLastError(L"SetWindowLongPtrW");
 		TVPUninitImportStub();
 		return;
 	}
+	gOriginalWndProc.store(prev, std::memory_order_release);
 	if (!PostMessageW(gGameWindow, kBootstrapMessage, 0, 0)) {
 		ReportLastError(L"PostMessageW");
 		SetWindowLongPtrW(gGameWindow, GWLP_WNDPROC,
-		                  reinterpret_cast<LONG_PTR>(gOriginalWndProc));
+		                  reinterpret_cast<LONG_PTR>(prev));
 		gGameWindow = nullptr;
-		gOriginalWndProc = nullptr;
+		gOriginalWndProc.store(nullptr, std::memory_order_release);
 		TVPUninitImportStub();
 	}
 }
