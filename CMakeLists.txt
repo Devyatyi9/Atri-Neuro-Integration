@@ -72,34 +72,158 @@ atri_add_version_resource(
 if(NOT ATRI_BUILD_PROTOTYPE OR ATRI_CONFIGURE_ALL_TARGETS)
     add_library(atri_neuro_integration SHARED
         src/integration/dllmain.cpp
+        src/integration/Logging.cpp
+        src/integration/Logging.h
+        src/integration/PluginConfig.cpp
+        src/integration/PluginConfig.h
         src/integration/PluginLifecycle.cpp
         src/integration/PluginLifecycle.h
         src/integration/SelfLink.cpp
         src/integration/SelfLink.h
+        src/integration/ThreadGuard.h
+        src/integration/UtfConversion.cpp
+        src/integration/UtfConversion.h
         src/integration/neuro.def
+        src/integration/actions/ActionRouter.cpp
+        src/integration/actions/ActionRouter.h
+        src/integration/actions/common/ActionCommon.cpp
+        src/integration/actions/common/ActionCommon.h
+        src/integration/actions/common/ActionJson.cpp
+        src/integration/actions/common/ActionJson.h
+        src/integration/actions/common/ActionSchemas.h
+        src/integration/actions/common/ActionSet.h
+        src/integration/actions/common/ParseNumber.cpp
+        src/integration/actions/common/ParseNumber.h
+        src/integration/actions/common/SlotPayload.cpp
+        src/integration/actions/common/SlotPayload.h
+        src/integration/actions/notebook/NotebookGate.cpp
+        src/integration/actions/notebook/NotebookGate.h
+        src/integration/actions/notebook/NotebookStore.cpp
+        src/integration/actions/notebook/NotebookStore.h
+        src/integration/actions/notebook/ScreenNotebook.cpp
+        src/integration/actions/notebook/ScreenNotebook.h
+        src/integration/actions/probes/ActionProbes.cpp
+        src/integration/actions/probes/ActionProbes.h
+        src/integration/actions/probes/TJSQuery.cpp
+        src/integration/actions/probes/TJSQuery.h
+        src/integration/actions/screens/ScreenBacklog.cpp
+        src/integration/actions/screens/ScreenBacklog.h
+        src/integration/actions/screens/ScreenGallery.cpp
+        src/integration/actions/screens/ScreenGallery.h
+        src/integration/actions/screens/ScreenMenu.cpp
+        src/integration/actions/screens/ScreenMenu.h
+        src/integration/actions/screens/ScreenPlay.cpp
+        src/integration/actions/screens/ScreenPlay.h
+        src/integration/actions/screens/ScreenSlots.cpp
+        src/integration/actions/screens/ScreenSlots.h
+        src/integration/actions/screens/ScreenTitle.cpp
+        src/integration/actions/screens/ScreenTitle.h
+        src/integration/neuro/AudioContext.cpp
+        src/integration/neuro/AudioContext.h
+        src/integration/neuro/AutoPause.cpp
+        src/integration/neuro/AutoPause.h
+        src/integration/neuro/ContextPayload.cpp
+        src/integration/neuro/ContextPayload.h
+        src/integration/neuro/HeardLines.h
+        src/integration/neuro/NeuroClient.cpp
+        src/integration/neuro/NeuroClient.h
+        src/integration/neuro/SongLyrics.cpp
+        src/integration/neuro/SongLyrics.h
+        src/integration/neuro/VoiceDescriptions.cpp
+        src/integration/neuro/VoiceDescriptions.h
+        src/integration/plugin/AssetMedia.cpp
+        src/integration/plugin/AssetMedia.h
+        src/integration/plugin/TJSBindings.cpp
+        src/integration/plugin/TJSBindings.h
+        src/integration/plugin/TJSExecutor.cpp
+        src/integration/plugin/TJSExecutor.h
+        src/integration/ui/ConnectionIndicator.cpp
+        src/integration/ui/ConnectionIndicator.h
+        src/integration/ui/TitleOverlay.cpp
+        src/integration/ui/TitleOverlay.h
         lib/krkr-sdk/tp_stub.cpp
+        lib/ncbind/ncbind_auto.cpp
     )
     set_target_properties(atri_neuro_integration PROPERTIES
         OUTPUT_NAME Neuro-Integration
     )
     target_compile_definitions(atri_neuro_integration PRIVATE
+        WIN32
         WIN32_LEAN_AND_MEAN
         UNICODE
         _UNICODE
+        _CRT_SECURE_NO_WARNINGS
     )
     target_include_directories(atri_neuro_integration PRIVATE
+        src/integration
+        src/integration/actions
+        src/integration/actions/common
+        src/integration/actions/notebook
+        src/integration/actions/probes
+        src/integration/actions/screens
+        src/integration/neuro
+        src/integration/plugin
+        src/integration/ui
         lib/krkr-sdk
+        lib/ncbind
+    )
+    target_link_libraries(atri_neuro_integration PRIVATE
+        neurosdk
+        shlwapi
     )
     target_link_options(atri_neuro_integration PRIVATE
         "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/src/integration/neuro.def"
+        /NODEFAULTLIB:LIBCMT
     )
     atri_add_version_resource(
         atri_neuro_integration
         "Neuro-Integration.dll"
         "ATRI Neuro Integration"
         "ATRI Neuro Integration"
-        "0.1.0.0"
+        "1.0.0.0"
     )
+
+    enable_testing()
+    add_executable(atri_integration_tests
+        src/integration/actions/common/ActionJson.cpp
+        src/integration/actions/common/ParseNumber.cpp
+        src/integration/actions/common/SlotPayload.cpp
+        src/integration/actions/notebook/NotebookGate.cpp
+        src/integration/actions/notebook/NotebookStore.cpp
+        src/integration/PluginConfig.cpp
+        src/integration/UtfConversion.cpp
+        src/integration/neuro/AudioContext.cpp
+        src/integration/neuro/AutoPause.cpp
+        src/integration/neuro/AutoPause.h
+        src/integration/neuro/ContextPayload.cpp
+        src/integration/neuro/SongLyrics.cpp
+        src/integration/neuro/SongLyrics.h
+        src/integration/neuro/VoiceDescriptions.cpp
+        src/integration/tests/ActionJsonTests.cpp
+        src/integration/tests/AudioContextTests.cpp
+        src/integration/tests/AutoPauseTests.cpp
+        src/integration/tests/ContextPayloadTests.cpp
+        src/integration/tests/NotebookGateTests.cpp
+        src/integration/tests/NotebookStoreTests.cpp
+        src/integration/tests/ParseNumberTests.cpp
+        src/integration/tests/PluginConfigTests.cpp
+        src/integration/tests/SlotPayloadTests.cpp
+        src/integration/tests/SongLyricsTests.cpp
+        src/integration/tests/TestMain.cpp
+        src/integration/tests/TestMain.h
+        src/integration/tests/VoiceDescriptionsTests.cpp
+    )
+    set_target_properties(atri_integration_tests PROPERTIES
+        OUTPUT_NAME integration-tests
+    )
+    target_include_directories(atri_integration_tests PRIVATE
+        src/integration
+        src/integration/actions/common
+        src/integration/actions/notebook
+        src/integration/neuro
+        src/integration/tests
+    )
+    add_test(NAME integration-units COMMAND atri_integration_tests)
 endif()
 
 if(ATRI_BUILD_PROTOTYPE)
@@ -279,73 +403,51 @@ if(ATRI_BUILD_PROTOTYPE)
         prototype/tests
     )
     add_test(NAME prototype-units COMMAND atri_prototype_tests)
+endif()
 
-    # TJS assets are data, not code: a mistake in one reaches the game and
-    # nothing else. The copy in Tools/ comes first because it is the one this
-    # repository is known to work with; PATH is the fallback for a checker
-    # built elsewhere. Absent both, these tests are skipped rather than
-    # failing the configure -- the checker is not in version control.
-    find_program(ATRI_TJSCHECK
-        NAMES tjscheck
-        PATHS "${CMAKE_CURRENT_SOURCE_DIR}/Tools"
+enable_testing()
+find_program(ATRI_TJSCHECK
+    NAMES tjscheck
+    PATHS "${CMAKE_CURRENT_SOURCE_DIR}/Tools"
+)
+if(ATRI_TJSCHECK)
+    file(GLOB_RECURSE ATRI_TJS_SCRIPTS CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/integration-assets/*.tjs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Tools/tjs/*.tjs"
     )
-    if(ATRI_TJSCHECK)
-        file(GLOB_RECURSE ATRI_TJS_SCRIPTS CONFIGURE_DEPENDS
-            "${CMAKE_CURRENT_SOURCE_DIR}/integration-assets/*.tjs"
-            "${CMAKE_CURRENT_SOURCE_DIR}/Tools/tjs/*.tjs"
-        )
-        # One test per file so a failure names the file rather than the set.
-        foreach(script IN LISTS ATRI_TJS_SCRIPTS)
-            file(RELATIVE_PATH name "${CMAKE_CURRENT_SOURCE_DIR}" "${script}")
-            add_test(NAME "tjs-syntax: ${name}"
-                     COMMAND "${ATRI_TJSCHECK}" "${script}")
-        endforeach()
-    else()
-        message(STATUS "tjscheck not found in Tools/, TJS syntax tests skipped")
-    endif()
+    foreach(script IN LISTS ATRI_TJS_SCRIPTS)
+        file(RELATIVE_PATH name "${CMAKE_CURRENT_SOURCE_DIR}" "${script}")
+        add_test(NAME "tjs-syntax: ${name}"
+                 COMMAND "${ATRI_TJSCHECK}" "${script}")
+    endforeach()
+else()
+    message(STATUS "tjscheck not found in Tools/, TJS syntax tests skipped")
+endif()
 
-    # Syntax is the cheapest of three questions and the least interesting. The
-    # sandbox answers the other two -- whether a script behaves, and whether it
-    # uses a shape that has already cost this project a process -- and both are
-    # asked by the harness, which runs each script against the stubs with its
-    # checks file and reads the advisor's findings out of the same run.
-    #
-    # Not one test per script here, unlike the syntax pass: a script under test
-    # is compiled together with the stubs and its setup scripts, so the failure
-    # belongs to the run rather than to a file. The harness names which run it
-    # was, and the whole thing takes about a second.
-    #
-    # Same rule as above about not being in version control: absent the sandbox,
-    # this is skipped rather than failing the configure.
-    find_program(ATRI_TJSBOX
-        NAMES tjsbox
-        PATHS "${CMAKE_CURRENT_SOURCE_DIR}/Tools"
-    )
-    find_program(ATRI_POWERSHELL NAMES pwsh powershell)
-    if(ATRI_TJSBOX AND ATRI_POWERSHELL)
-        add_test(NAME "tjs-behaviour"
-                 COMMAND "${ATRI_POWERSHELL}" -NoProfile -File
-                         "${CMAKE_CURRENT_SOURCE_DIR}/Tools/tjs/tests/Test-ToolsTjs.ps1"
-                         -Sandbox "${ATRI_TJSBOX}")
-    elseif(NOT ATRI_TJSBOX)
-        message(STATUS "tjsbox not found in Tools/, TJS behaviour tests skipped")
-    else()
-        message(STATUS "PowerShell not found, TJS behaviour tests skipped")
-    endif()
+find_program(ATRI_TJSBOX
+    NAMES tjsbox
+    PATHS "${CMAKE_CURRENT_SOURCE_DIR}/Tools"
+)
+find_program(ATRI_POWERSHELL NAMES pwsh powershell)
+if(ATRI_TJSBOX AND ATRI_POWERSHELL)
+    add_test(NAME "tjs-behaviour"
+             COMMAND "${ATRI_POWERSHELL}" -NoProfile -File
+                     "${CMAKE_CURRENT_SOURCE_DIR}/Tools/tjs/tests/Test-ToolsTjs.ps1"
+                     -Sandbox "${ATRI_TJSBOX}")
+elseif(NOT ATRI_TJSBOX)
+    message(STATUS "tjsbox not found in Tools/, TJS behaviour tests skipped")
+else()
+    message(STATUS "PowerShell not found, TJS behaviour tests skipped")
+endif()
 
-    # Formatting is a rule the build had no opinion about, so a change could
-    # compile and pass every test while leaving the tree unformatted. The next
-    # person to run the formatter then gets someone else's reflowed lines mixed
-    # into their own change.
-    find_program(ATRI_CLANG_FORMAT NAMES clang-format)
-    if(ATRI_CLANG_FORMAT AND ATRI_POWERSHELL)
-        add_test(NAME "format-check"
-                 COMMAND "${ATRI_POWERSHELL}" -NoProfile -File
-                         "${CMAKE_CURRENT_SOURCE_DIR}/Tools/quality/format.ps1"
-                         -Check)
-    elseif(NOT ATRI_CLANG_FORMAT)
-        message(STATUS "clang-format not found, formatting check skipped")
-    else()
-        message(STATUS "PowerShell not found, formatting check skipped")
-    endif()
+find_program(ATRI_CLANG_FORMAT NAMES clang-format)
+if(ATRI_CLANG_FORMAT AND ATRI_POWERSHELL)
+    add_test(NAME "format-check"
+             COMMAND "${ATRI_POWERSHELL}" -NoProfile -File
+                     "${CMAKE_CURRENT_SOURCE_DIR}/Tools/quality/format.ps1"
+                     -Check)
+elseif(NOT ATRI_CLANG_FORMAT)
+    message(STATUS "clang-format not found, formatting check skipped")
+else()
+    message(STATUS "PowerShell not found, formatting check skipped")
 endif()
