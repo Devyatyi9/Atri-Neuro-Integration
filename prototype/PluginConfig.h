@@ -104,8 +104,8 @@ struct PluginConfig {
 	// -- looping background sounds and sound effects.
 	bool AudioContextMusic;
 	bool AudioContextSounds;
-	// Timed lyrics for opening and ending songs, from neuro-assets\op.tsv and
-	// ed.tsv.
+	// Timed lyrics for opening and ending songs, from neuro-assets\tsv\op.tsv
+	// and ed.tsv.
 	SongLyricsSettings SongLyrics;
 };
 

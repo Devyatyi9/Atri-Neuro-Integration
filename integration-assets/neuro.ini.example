@@ -64,16 +64,16 @@ notebook_story_gate = on
 speech_messages = on
 
 ; Say how a voice sounds beside the speaker's name the first time it is heard
-; (and track emotionless-voice segments), from neuro-assets\voice_*.tsv.
+; (and track emotionless-voice segments), from neuro-assets\tsv\voice_*.tsv.
 voice_descriptions = on
 
 ; Tell Neuro what she would hear: music, looping background sounds and sound
-; effects, worded by neuro-assets\audio_context.tsv.
+; effects, worded by neuro-assets\tsv\audio_context.tsv.
 audio_context = on
 audio_context_music = on
 audio_context_sounds = on
 
-; Timed song lyrics for opening and ending songs (neuro-assets\op.tsv, ed*.tsv).
+; Timed song lyrics for opening and ending songs (neuro-assets\tsv\op.tsv, ed*.tsv).
 ; language: en, jp, both. grouping: stanzas, lines.
 song_lyrics = on
 song_lyrics_language = en

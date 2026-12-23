@@ -10,7 +10,7 @@ existing one): only effects that some scene plays on a looping layer are listed.
     python Tools/audio/build_audio_context_template.py
 
 Reads the usage and track tables under docs-local/research/audio and writes
-integration-assets/neuro-assets/audio_context.tsv.
+integration-assets/neuro-assets/tsv/audio_context.tsv.
 """
 import csv
 import os
@@ -18,7 +18,7 @@ import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 AUDIO = os.path.join(ROOT, "docs-local", "research", "audio")
-TABLE = os.path.join(ROOT, "integration-assets", "neuro-assets", "audio_context.tsv")
+TABLE = os.path.join(ROOT, "integration-assets", "neuro-assets", "tsv", "audio_context.tsv")
 
 HEADER = """# What Neuro is told she hears. One row per sound file, fields separated by tabs:
 #
