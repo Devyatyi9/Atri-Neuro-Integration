@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/banner.png" alt="ATRI Neuro Integration" width="100%">
+  <img src="resources/banner.png" alt="ATRI Neuro Integration" width="720">
 </p>
 
 # ATRI -My Dear Moments- Neuro-sama Integration
