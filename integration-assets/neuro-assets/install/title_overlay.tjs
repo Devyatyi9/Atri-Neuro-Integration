@@ -37,7 +37,8 @@ class NeuroTitleOverlay {
 	var hitOn = false;
 	var soundBuf;
 	var soundPending = false;
-	var soundPath = System.exePath + "neuro-assets/sounds/title_transition.opus";
+	var soundAutoPath = System.exePath + "neuro-assets/sounds/title_transition_auto.opus";
+	var soundManualPath = System.exePath + "neuro-assets/sounds/title_transition_manual.opus";
 
 	function NeuroTitleOverlay() {
 		Storages.addAutoPath(System.exePath + "neuro-assets/images/");
@@ -55,12 +56,14 @@ class NeuroTitleOverlay {
 
 	function playSound() {
 		try {
-			if (!Storages.isExistentStorage(soundPath)) return;
+			var path = manual ? soundManualPath : soundAutoPath;
+			if (!Storages.isExistentStorage(path)) path = soundAutoPath;
+			if (!Storages.isExistentStorage(path)) return;
 			if (soundBuf === void || !isvalid soundBuf) {
 				soundBuf = new WaveSoundBuffer(null);
 			}
 			soundBuf.stop();
-			soundBuf.open(soundPath);
+			soundBuf.open(path);
 			var vol = 100000;
 			if (typeof kag == "Object" && kag.se !== void && kag.se.count > 0) {
 				vol = kag.se[0].volume2;
@@ -201,7 +204,11 @@ class NeuroTitleOverlay {
 			hit.opacity = 0;
 			hitStorage = "";
 			hit.onMouseDown = function(x, y, button, shift) {
-				if (button == mbLeft) global.neuroTitleOverlay.click();
+				if (button == mbLeft) {
+					// if ((shift & ssShift) != 0) global.neuroTitleOverlay.replayAuto();
+					// else
+					global.neuroTitleOverlay.click();
+				}
 			};
 			hit.visible = hitOn;
 			updateCursor();
@@ -349,6 +356,28 @@ class NeuroTitleOverlay {
 		startAt = System.getTickCount();
 		start();
 		return target > 0.5 ? "shown" : "hidden";
+	}
+
+	// Replays the slower automatic reveal (with its own sound) on demand for
+	// live comparison against manual clicks.
+	function replayAuto(delayMs = 0) {
+		if (storage == "") return "not armed";
+		if (busy()) return "busy";
+		if (!alive() && (findHost() === void || !build())) return "not on title";
+		stopSound();
+		pic.visible = false;
+		pw = pf = 0.0;
+		target = 1.0;
+		wanted = true;
+		manual = false;
+		shown = -1;
+		settled = false;
+		shifting = true;
+		redraw = true;
+		soundPending = true;
+		startAt = System.getTickCount() + delayMs;
+		start();
+		return "auto";
 	}
 
 	function start() {
