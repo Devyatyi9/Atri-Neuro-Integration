@@ -22,7 +22,7 @@ The plugin feeds dialogue, narration, voice/audio context, and timed OP/ED lyric
 ## Configuration
 
 - Connects to `ws://localhost:8000` by default (or the `NEURO_WS_URL` environment variable)
-- On first launch, creates `neuro.ini` next to the game executable (if missing) - see [integration-assets/neuro.ini.example](integration-assets/neuro.ini.example) for all options (`ws_url`, `observer`, `auto_pause`, `notebook`, `audio_context`, `song_lyrics`)
+- On launch, creates `neuro.ini` next to the game executable (if missing) - see [integration-assets/neuro.ini.example](integration-assets/neuro.ini.example) for all options (`ws_url`, `observer`, `auto_pause`, `notebook`, `audio_context`, `song_lyrics`)
 - Any option can also be passed on the command line as `-neuro-<key>=<value>`
 
 ## Building from source
