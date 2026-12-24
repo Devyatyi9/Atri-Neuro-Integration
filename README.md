@@ -1,8 +1,6 @@
-<!--
 <p align="center">
-  <img src="assets/banner.png" alt="ATRI Neuro Integration" width="480">
+  <img src="resources/banner.png" alt="ATRI Neuro Integration" width="100%">
 </p>
--->
 
 # ATRI -My Dear Moments- Neuro-sama Integration
 
@@ -35,5 +33,6 @@ The plugin feeds dialogue, narration, voice/audio context, and timed OP/ED lyric
 
 [MIT](LICENSE)
 
-#
+# 
+
 <p align="center">This mod is not affiliated with ATRI -My Dear Moments-, Aniplex, Frontwing, Makura, or VedalAI.</p>
