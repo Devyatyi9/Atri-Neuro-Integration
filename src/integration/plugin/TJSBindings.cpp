@@ -97,7 +97,7 @@ void ReadAudioContextTable() {
 	if (!GetPluginConfig().AudioContext) {
 		return;
 	}
-	g_AudioContext.LoadTable(ReadAssetText(L"audio_context.tsv"));
+	g_AudioContext.LoadTable(ReadAssetText(L"tsv\\audio_context.tsv"));
 	g_AudioContext.SetKinds(GetPluginConfig().AudioContextMusic,
 	                        GetPluginConfig().AudioContextSounds);
 	g_AudioTableLoaded.store(true, std::memory_order_release);
@@ -107,12 +107,12 @@ void ReadAudioContextTable() {
 }
 
 void ReadSongLyricsTables() {
-	g_SongLyrics.LoadTrack("op", ReadAssetText(L"op.tsv"));
-	g_SongLyrics.LoadTrack("ed", ReadAssetText(L"ed.tsv"));
-	g_SongLyrics.LoadTrack("ed_short1", ReadAssetText(L"ed_short1.tsv"));
+	g_SongLyrics.LoadTrack("op", ReadAssetText(L"tsv\\op.tsv"));
+	g_SongLyrics.LoadTrack("ed", ReadAssetText(L"tsv\\ed.tsv"));
+	g_SongLyrics.LoadTrack("ed_short1", ReadAssetText(L"tsv\\ed_short1.tsv"));
 	g_SongLyrics.LoadTrack("ed_short_voonly",
-	                       ReadAssetText(L"ed_short_voonly.tsv"));
-	g_SongLyrics.LoadTrack("ed_voonly", ReadAssetText(L"ed_voonly.tsv"));
+	                       ReadAssetText(L"tsv\\ed_short_voonly.tsv"));
+	g_SongLyrics.LoadTrack("ed_voonly", ReadAssetText(L"tsv\\ed_voonly.tsv"));
 	g_SongLyrics.AddAlias("op_short", "op");
 	g_SongLyrics.AddAlias("ed_short2", "ed");
 	g_SongLyrics.Configure(GetPluginConfig().SongLyrics);
@@ -125,9 +125,11 @@ void ReadVoiceDescriptionTable() {
 	if (!GetPluginConfig().VoiceDescriptions) {
 		return;
 	}
-	g_VoiceDescriptions.LoadTable(ReadAssetText(L"voice_descriptions.tsv"));
-	g_VoiceDescriptions.LoadFirstLines(ReadAssetText(L"voice_first_lines.tsv"));
-	g_VoiceDescriptions.LoadFlatLines(ReadAssetText(L"voice_flat_lines.tsv"));
+	g_VoiceDescriptions.LoadTable(ReadAssetText(L"tsv\\voice_descriptions.tsv"));
+	g_VoiceDescriptions.LoadFirstLines(
+	    ReadAssetText(L"tsv\\voice_first_lines.tsv"));
+	g_VoiceDescriptions.LoadFlatLines(
+	    ReadAssetText(L"tsv\\voice_flat_lines.tsv"));
 	g_VoiceTableLoaded.store(true, std::memory_order_release);
 	Log(("[Voice] table: " + std::to_string(g_VoiceDescriptions.RowCount()) +
 	     " row(s)\n")
