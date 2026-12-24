@@ -16,7 +16,7 @@ The plugin feeds dialogue, narration, voice/audio context, and timed OP/ED lyric
 
 - Download the latest release archive and extract it into the game folder (next to `ATRI-MyDearMoments-.exe`)
 - Start a Neuro API server (Neuro, [Tony](https://github.com/VedalAI/neuro-sdk), [Gary](https://github.com/Govorunb/gary), or Randy)
-- Launch **ATRI -My Dear Moments-** (Windows / Steam)
+- Launch **ATRI -My Dear Moments-** (Windows / [Steam](https://store.steampowered.com/app/1230140/))
 - To uninstall, remove `version.dll`, `Neuro-Integration.dll`, `neuro-assets/`, and `neuro.ini` from the game folder
 
 ## Configuration
