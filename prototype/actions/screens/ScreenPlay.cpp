@@ -707,6 +707,15 @@ void AppendQuickMenuActions(ActionSet &set, int payload) {
 		set.add("open_quick_menu",
 		        "Slide out the quick menu bar so its buttons are visible.",
 		        kOpenQuickMenuSchema);
+		if ((payload & kFlagAuto) != 0) {
+			set.add("stop_auto_mode",
+			        "Turn off auto mode so the text stops advancing on its own.",
+			        kStopAutoModeSchema);
+		}
+		if ((payload & kFlagSkip) != 0) {
+			set.add("stop_skip_mode", "Stop skipping and read normally again.",
+			        kStopSkipModeSchema);
+		}
 		if (GetPluginConfig().Observer != ObserverMode::Off &&
 		    GetPluginConfig().AudioContext && GetPluginConfig().AudioContextMusic) {
 			set.add("check_music", "Recall what music is currently playing.",
@@ -825,9 +834,8 @@ int ReadPayload(ScreenSnapshot const &screen) {
 	// press. Opening it is offered either way, and answers for itself.
 	if (screen.quickMenuOut && screen.quickMenuVisible) {
 		payload |= kFlagPanelOut;
-		// The modes live on the bar, so they only change the action set while it
-		// is out. Folding them in unconditionally would re-register an identical
-		// set every time auto or skip flipped behind a retracted bar.
+	}
+	if (!screen.moviePlaying) {
 		if (screen.autoMode)
 			payload |= kFlagAuto;
 		if (screen.skipMode)

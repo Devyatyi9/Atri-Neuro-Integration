@@ -941,8 +941,8 @@ bool NeuroSetRegisteredActions(NeuroRegisteredAction const *actions,
 		// Sending the whole set is what carries the order: it is built to mirror
 		// the screen, and a client that renders the register payload can only
 		// show that order if every entry is in it. Registering a name that is
-		// already registered is legitimate and replaces its definition, so the
-		// This also preserves the order represented by the new register payload.
+		// already registered is legitimate and replaces its definition, and a full
+		// replacement preserves the order represented by the new register payload.
 		identical = g_RegisteredActions.size() == static_cast<size_t>(actionCount);
 		for (int index = 0; identical && index < actionCount; ++index) {
 			RegisteredAction const &existing = g_RegisteredActions[index];
