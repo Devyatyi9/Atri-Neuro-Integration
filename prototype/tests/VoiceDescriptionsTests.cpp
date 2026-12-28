@@ -133,4 +133,24 @@ void RunVoiceDescriptionsTests() {
 	CHECK(flashback.Speaker("atr_b101_001", "Atri", "") == "Atri");
 	CHECK(flashback.Speaker("atr_b207_090", "Atri", "") ==
 	      "Atri (voice turns emotionless)");
+
+	// Replayed lines (voice collection, backlog, quick replay) report non-quiet
+	// flat lines without changing the story's flat/heard/told state.
+	VoiceDescriptions replay;
+	replay.LoadTable("atr\tAtri\ta bright voice\n");
+	replay.LoadFlatLines(
+	    "atr\tb402\t3\t18\n"
+	    "atr\tb402\t5\t5\tquiet\n");
+	CHECK(replay.ReplayedSpeaker("atr_b402_003", "Atri") ==
+	      "Atri (emotionless voice)");
+	CHECK(replay.ReplayedSpeaker("atr_b402_004", "Atri") ==
+	      "Atri (emotionless voice)");
+	CHECK(replay.ReplayedSpeaker("atr_b402_005", "Atri") == "Atri");
+	CHECK(replay.ReplayedSpeaker("atr_b101_001", "Atri") == "Atri");
+	CHECK(replay.ReplayedSpeaker("atr_b402_003", "") == "");
+	// Story state is untouched: first story line still describes the voice and
+	// does not emit a spurious "voice back to normal".
+	CHECK(replay.Speaker("atr_b101_001", "Atri", "") == "Atri (a bright voice)");
+	CHECK(replay.Speaker("atr_b402_003", "Atri", "") ==
+	      "Atri (voice turns emotionless)");
 }

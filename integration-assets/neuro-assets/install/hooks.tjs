@@ -185,7 +185,7 @@
 				}
 			} catch (e) {}
 		}
-		global.Neuro.voiceReplayed(global.__cm_voiceMs(), name, said);
+		global.Neuro.voiceReplayed(global.__cm_voiceMs(), name, said, file);
 	} incontextof global;
 
 	// Whether the line after the one on screen is voiced: 1, 0, or -1 when the

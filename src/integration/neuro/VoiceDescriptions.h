@@ -42,6 +42,11 @@ class VoiceDescriptions {
 	                    std::string const &speaker,
 	                    std::string const &lineKey);
 
+	// Stateless tag for replayed lines (voice collection, backlog, quick replay):
+	// marks non-quiet flat lines without touching story tracking state.
+	std::string ReplayedSpeaker(std::string const &file,
+	                            std::string const &speaker) const;
+
 	// Clears any active emotionless-voice run (e.g. on save load or returning to
 	// the title) without forgetting which voices Neuro has already heard.
 	void ResetFlat() { m_Flat.clear(); }

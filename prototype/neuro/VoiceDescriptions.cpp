@@ -208,3 +208,17 @@ std::string VoiceDescriptions::Speaker(std::string const &file,
 	}
 	return tag.empty() ? speaker : speaker + " (" + tag + ")";
 }
+
+std::string VoiceDescriptions::ReplayedSpeaker(
+    std::string const &file,
+    std::string const &speaker) const {
+	if (speaker.empty()) {
+		return speaker;
+	}
+	int number = 0;
+	FlatRun const *const run = FlatRunOf(file, number);
+	if (run != nullptr && !run->quiet) {
+		return speaker + " (emotionless voice)";
+	}
+	return speaker;
+}

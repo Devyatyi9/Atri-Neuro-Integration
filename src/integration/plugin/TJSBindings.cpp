@@ -148,6 +148,14 @@ std::string DescribedSpeaker(std::string const &file,
 	return g_VoiceDescriptions.Speaker(file, speaker, lineKey);
 }
 
+std::string DescribedReplayedSpeaker(std::string const &file,
+                                     std::string const &speaker) {
+	if (!g_VoiceTableLoaded.load(std::memory_order_acquire)) {
+		return speaker;
+	}
+	return g_VoiceDescriptions.ReplayedSpeaker(file, speaker);
+}
+
 bool ReadVoiceLine(tTJSVariant **param,
                    int &length,
                    std::string &name,
@@ -457,9 +465,14 @@ tjs_error TJS_INTF_METHOD NeuroVoiceReplayed(tTJSVariant *result,
 	if (!ReadVoiceLine(param, length, name, text)) {
 		return TJS_S_OK;
 	}
+	std::string file;
+	if (numparams > 3 && param[3] && param[3]->Type() != tvtVoid) {
+		ttstr const wideFile = *param[3];
+		Utf16ToUtf8(wideFile.c_str(), wideFile.GetLen(), file);
+	}
 	SpokenLine const line = DescribeSpokenLine(text.empty() ? "" : name, text);
-	NeuroSendSpeechStarted(line.speaker.c_str(), line.text.c_str(), length,
-	                       false);
+	NeuroSendSpeechStarted(DescribedReplayedSpeaker(file, line.speaker).c_str(),
+	                       line.text.c_str(), length, false);
 	return TJS_S_OK;
 }
 
