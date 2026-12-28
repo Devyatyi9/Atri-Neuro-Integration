@@ -118,7 +118,8 @@ bool PressSlot(int position, char const *tag) {
 bool ParseSlot(std::string const &id,
                std::string const &data,
                char const *action,
-               int &position) {
+               int &position,
+               int *index = nullptr) {
 	int number = -1;
 	if (!ParseJsonInteger(data, "\"slot\"", number)) {
 		NeuroSendActionResult(
@@ -159,22 +160,9 @@ bool ParseSlot(std::string const &id,
 		return false;
 	}
 	position = number - first;
-	return true;
-}
-
-// The index in the list behind the screen of the slot at `position`. The window
-// base is the only thing that ties the two together, and it moves with the
-// page.
-bool SlotIndex(std::string const &id, int position, int &index) {
-	int base = -1;
-	int page = -1;
-	if (!ProbeSaveWindow(base, page)) {
-		NeuroSendActionResult(
-		    id.c_str(), false,
-		    "Cannot tell which slots the screen is showing right now.");
-		return false;
+	if (index != nullptr) {
+		*index = base + position;
 	}
-	index = base + position;
 	return true;
 }
 
@@ -243,12 +231,8 @@ void HandleLoadSaveAction(std::string const &id, std::string const &data) {
 	}
 
 	int position = -1;
-	if (!ParseSlot(id, data, "load_save", position)) {
-		return;
-	}
-
 	int index = -1;
-	if (!SlotIndex(id, position, index)) {
+	if (!ParseSlot(id, data, "load_save", position, &index)) {
 		return;
 	}
 	if (!ProbeBookmarkExists(index, "load_save exists")) {
@@ -269,19 +253,26 @@ void HandleLoadSaveAction(std::string const &id, std::string const &data) {
 	// Without the question the load screen stays up for a moment while the save
 	// loads, so the screen is given time to change before the press is called a
 	// failure.
-	Sleep(kDialogSettleMs);
-	if (ProbeDialogVisible("load_save asked")) {
+	bool asked = false;
+	bool loaded = false;
+	WaitForScreen(
+	    [&]() {
+		    if (ProbeDialogVisible("load_save asked")) {
+			    asked = true;
+			    return true;
+		    }
+		    if (ProbeLoadAccepted("load_save accepted")) {
+			    loaded = true;
+			    return true;
+		    }
+		    return false;
+	    },
+	    kDialogSettleMs * kLoadSettleAttempts);
+	if (asked) {
 		NeuroSendActionResult(
 		    id.c_str(), true,
 		    "Selected the save. Confirm or cancel the dialog to load it.");
 		return;
-	}
-	bool loaded = false;
-	for (int attempt = 0; attempt < kLoadSettleAttempts && !loaded; ++attempt) {
-		loaded = ProbeLoadAccepted("load_save accepted");
-		if (!loaded) {
-			Sleep(kDialogSettleMs);
-		}
 	}
 	if (!loaded) {
 		NeuroSendActionResult(id.c_str(), false,
@@ -300,12 +291,8 @@ void HandleSaveGameAction(std::string const &id, std::string const &data) {
 	}
 
 	int position = -1;
-	if (!ParseSlot(id, data, "save_game", position)) {
-		return;
-	}
-
 	int index = -1;
-	if (!SlotIndex(id, position, index)) {
+	if (!ParseSlot(id, data, "save_game", position, &index)) {
 		return;
 	}
 	// Writing over a slot destroys a save someone deliberately made, so it
@@ -327,14 +314,22 @@ void HandleSaveGameAction(std::string const &id, std::string const &data) {
 
 	// An empty slot writes immediately, so the slot turning occupied is the
 	// proof it worked. Overwriting asks first unless the game is set not to.
-	Sleep(kDialogSettleMs);
-	if (occupied && ProbeDialogVisible("save_game asked")) {
-		NeuroSendActionResult(id.c_str(), true,
-		                      "That slot holds a save. Confirm or cancel the "
-		                      "dialog to overwrite it.");
-		return;
+	bool written = false;
+	if (occupied) {
+		if (WaitForScreen([&]() { return ProbeDialogVisible("save_game asked"); },
+		                  kDialogSettleMs)) {
+			NeuroSendActionResult(id.c_str(), true,
+			                      "That slot holds a save. Confirm or cancel the "
+			                      "dialog to overwrite it.");
+			return;
+		}
+		written = ProbeBookmarkExists(index, "save_game written");
+	} else {
+		written = WaitForScreen(
+		    [&]() { return ProbeBookmarkExists(index, "save_game written"); },
+		    kDialogSettleMs);
 	}
-	if (!ProbeBookmarkExists(index, "save_game written")) {
+	if (!written) {
 		NeuroSendActionResult(id.c_str(), false, "The save did not go through.");
 		return;
 	}
@@ -383,12 +378,8 @@ void HandlePlayVoiceAction(std::string const &id, std::string const &data) {
 	}
 
 	int position = -1;
-	if (!ParseSlot(id, data, "play_voice", position)) {
-		return;
-	}
-
 	int index = -1;
-	if (!SlotIndex(id, position, index)) {
+	if (!ParseSlot(id, data, "play_voice", position, &index)) {
 		return;
 	}
 	if (!ProbeVoiceExists(index, "play_voice exists")) {
@@ -396,6 +387,8 @@ void HandlePlayVoiceAction(std::string const &id, std::string const &data) {
 		                      "There is no recorded line in that slot.");
 		return;
 	}
+	std::string record;
+	bool const hasRecord = ProbeVoiceLine(index, record) && !record.empty();
 	if (!PressSlot(position, "play_voice slot")) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      "That line is not selectable right now.");
@@ -407,9 +400,8 @@ void HandlePlayVoiceAction(std::string const &id, std::string const &data) {
 	// The sound does not reach her. With speech messages the line is reported as
 	// it plays, in the language the game shows; without them the answer is the
 	// only place for the words, as the record holds them.
-	std::string record;
 	std::string message = "Replaying that line.";
-	if (ProbeVoiceLine(index, record) && !record.empty()) {
+	if (hasRecord) {
 		std::string fields[4];
 		size_t start = 0;
 		for (int field = 0; field < 4; ++field) {
@@ -439,11 +431,8 @@ void HandlePlayVoiceAction(std::string const &id, std::string const &data) {
 void HandleChooseDestinationAction(std::string const &id,
                                    std::string const &data) {
 	int position = 0;
-	if (!ParseSlot(id, data, "choose_destination", position)) {
-		return;
-	}
 	int index = -1;
-	if (!SlotIndex(id, position, index)) {
+	if (!ParseSlot(id, data, "choose_destination", position, &index)) {
 		return;
 	}
 	if (!GetPluginConfig().AllowSaveOverwrite &&

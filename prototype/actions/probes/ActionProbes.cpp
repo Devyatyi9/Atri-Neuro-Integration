@@ -181,6 +181,7 @@ wchar_t const *const kScreenButtonHover =
 wchar_t const *const kScreenButtonPress =
     L"var button = kag.current.names['%hs'];"
     L" if (typeof button != 'Object' || !isvalid button) return;"
+    L" if (button.visible) button.onMouseLeave();"
     L" button.controlOwner.onButtonClick(button.linkNum);";
 
 wchar_t const *const kQuickMenuButtonReady =
@@ -225,6 +226,7 @@ wchar_t const *const kEditButtonHover =
 wchar_t const *const kEditButtonPress =
     L"var button = kag.current.buttons['edit%d'];"
     L" if (typeof button != 'Object' || !isvalid button) return;"
+    L" if (button.visible) button.onMouseLeave();"
     L" button.onButtonClick();";
 
 // The menu's entries live on the panel layer instead, but are pressed the same
@@ -250,6 +252,7 @@ wchar_t const *const kEditMenuItemPress =
     L"|| !kag.panelLayer) return;"
     L" var item = kag.panelLayer.names['%hs'];"
     L" if (typeof item != 'Object' || !isvalid item) return;"
+    L" if (item.visible) item.onMouseLeave();"
     L" item.controlOwner.onButtonClick(item.linkNum);";
 
 // The dialog's own buttons. Same shape as everywhere else, but reached through
@@ -265,6 +268,7 @@ wchar_t const *const kDialogLinkHover =
 wchar_t const *const kQuickMenuButtonPress =
     L"var button = kag.QuickMenu.names['%hs'];"
     L" if (typeof button != 'Object' || !isvalid button) return;"
+    L" button.onMouseLeave();"
     L" button.controlOwner.onButtonClick(button.linkNum);";
 
 }  // namespace
@@ -465,12 +469,8 @@ bool DispatchScreenButton(char const *button, char const *tag) {
 		// preview is the one that still waits for something to be rendered.
 		Sleep(kHoverSoundMs);
 	}
-	// And the cursor leaves again, just before the press that is queued behind
-	// it. A press that changes the screen takes the button with it, but one that
-	// leaves the screen standing -- Back cancelling a copy, a tab that stays --
-	// left the button lit for good, because nothing here has a cursor that moves
-	// away on its own.
-	AskFormatted(kScreenButtonHover, tag, button, "onMouseLeave");
+	// Leave and click in the same deferred call so the button does not stay lit
+	// when the press keeps the screen standing.
 	return AskDeferred(L"", Format(kScreenButtonPress, button), tag);
 }
 
@@ -733,7 +733,6 @@ bool DispatchQuickMenuButton(char const *button, char const *tag) {
 	if (AskFormatted(kQuickMenuButtonHover, tag, button, "onMouseEnter")) {
 		Sleep(kHoverSoundMs);
 	}
-	AskFormatted(kQuickMenuButtonHover, tag, button, "onMouseLeave");
 	return AskDeferred(L"", Format(kQuickMenuButtonPress, button), tag);
 }
 
@@ -848,7 +847,6 @@ bool DispatchEditButton(int position, char const *tag) {
 	if (AskFormatted(kEditButtonHover, tag, position, "onMouseEnter")) {
 		Sleep(kHoverSoundMs);
 	}
-	AskFormatted(kEditButtonHover, tag, position, "onMouseLeave");
 	return AskDeferred(L"", Format(kEditButtonPress, position), tag);
 }
 
@@ -885,7 +883,6 @@ bool DispatchEditMenuItem(char const *item, char const *tag) {
 	if (AskFormatted(kEditMenuItemHover, tag, item, "onMouseEnter")) {
 		Sleep(kHoverSoundMs);
 	}
-	AskFormatted(kEditMenuItemHover, tag, item, "onMouseLeave");
 	return AskDeferred(Format(kEditMenuItemGuard, item),
 	                   Format(kEditMenuItemPress, item), tag);
 }

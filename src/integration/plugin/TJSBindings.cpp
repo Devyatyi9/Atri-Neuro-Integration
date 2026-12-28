@@ -172,7 +172,7 @@ tjs_error TJS_INTF_METHOD NeuroGetVersion(tTJSVariant *result,
                                           tTJSVariant **param,
                                           iTJSDispatch2 *objthis) {
 	if (result) {
-		*result = (tTVInteger)100;
+		*result = (tTVInteger)101;
 	}
 	return TJS_S_OK;
 }
