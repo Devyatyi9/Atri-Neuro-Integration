@@ -115,8 +115,9 @@ void HandleBacklogLineAction(std::string const &id,
 	// The question before a jump is a setting: with it off the jump has already
 	// happened, and saying a dialog is waiting would send her to answer nothing.
 	if (which == 0) {
-		Sleep(kDialogSettleMs);
-		if (!ProbeDialogVisible((tag + " asked").c_str())) {
+		if (!WaitForScreen(
+		        [&]() { return ProbeDialogVisible((tag + " asked").c_str()); },
+		        kDialogSettleMs)) {
 			ScreenNotebook::NoteJump();
 			NeuroSendActionResult(id.c_str(), true, "Went back there.");
 			return;
