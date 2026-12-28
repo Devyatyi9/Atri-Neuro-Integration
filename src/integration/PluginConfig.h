@@ -22,6 +22,15 @@ enum class ObserverMode {
 	Watch,
 };
 
+enum class SpeechMessagesMode {
+	// Send voiced lines as speech/started and speech/ended.
+	On,
+	// Send voiced lines as silent context (silent: true).
+	Silent,
+	// Send voiced lines as regular context (silent: false).
+	Context,
+};
+
 struct PluginConfig {
 	// WebSocket endpoint for Neuro; empty falls back to NEURO_WS_URL.
 	std::string WsUrl;
@@ -36,8 +45,8 @@ struct PluginConfig {
 	bool TitleOverlay;
 	bool AllowSaveOverwrite;
 	bool AllowSaveDelete;
-	// Send voiced lines as speech rather than plain context.
-	bool SpeechMessages;
+	// Send voiced lines as speech, silent context, or regular context.
+	SpeechMessagesMode SpeechMessages;
 	bool VoiceDescriptions;
 	AutoPauseRules AutoPause;
 	bool AudioContext;

@@ -164,6 +164,24 @@ bool ReadObserverMode(std::wstring const &value, ObserverMode &out) {
 	return false;
 }
 
+bool ReadSpeechMessagesMode(std::wstring const &value,
+                            SpeechMessagesMode &out) {
+	if (value == L"on" || value == L"true" || value == L"yes" || value == L"1") {
+		out = SpeechMessagesMode::On;
+		return true;
+	}
+	if (value == L"off" || value == L"silent" || value == L"false" ||
+	    value == L"no" || value == L"0") {
+		out = SpeechMessagesMode::Silent;
+		return true;
+	}
+	if (value == L"context") {
+		out = SpeechMessagesMode::Context;
+		return true;
+	}
+	return false;
+}
+
 bool ReadPositiveInt(std::wstring const &value, int &out) {
 	if (value.empty()) {
 		return false;
@@ -322,7 +340,7 @@ void ApplySetting(PluginConfig &config,
 		return;
 	}
 	if (key == L"speech_messages") {
-		ReadSwitch(value, config.SpeechMessages);
+		ReadSpeechMessagesMode(value, config.SpeechMessages);
 		return;
 	}
 	if (key == L"voice_descriptions") {
@@ -509,7 +527,6 @@ struct RuntimeSwitch {
 constexpr RuntimeSwitch kRuntimeSwitches[] = {
     {"allow_save_overwrite", &PluginConfig::AllowSaveOverwrite},
     {"allow_save_delete", &PluginConfig::AllowSaveDelete},
-    {"speech_messages", &PluginConfig::SpeechMessages},
     {"audio_context_music", &PluginConfig::AudioContextMusic},
     {"audio_context_sounds", &PluginConfig::AudioContextSounds},
     {"notebook", &PluginConfig::Notebook},
@@ -583,7 +600,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.TitleOverlay = true;
 	config.AllowSaveOverwrite = false;
 	config.AllowSaveDelete = false;
-	config.SpeechMessages = true;
+	config.SpeechMessages = SpeechMessagesMode::On;
 	config.VoiceDescriptions = true;
 	config.AutoPause = {AutoPauseMode::Boundary, 4, 12, 8000, 60000};
 	config.AudioContext = true;
@@ -678,6 +695,9 @@ bool ApplyRuntimeOption(PluginConfig &config,
 	if (key == "observer") {
 		return ReadObserverMode(word, config.Observer);
 	}
+	if (key == "speech_messages") {
+		return ReadSpeechMessagesMode(word, config.SpeechMessages);
+	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {
 		return false;
@@ -737,6 +757,16 @@ std::string RuntimeOptionValue(PluginConfig const &config,
 				return "dialogue";
 			case ObserverMode::Watch:
 				return "on";
+		}
+	}
+	if (key == "speech_messages") {
+		switch (config.SpeechMessages) {
+			case SpeechMessagesMode::On:
+				return "on";
+			case SpeechMessagesMode::Silent:
+				return "silent";
+			case SpeechMessagesMode::Context:
+				return "context";
 		}
 	}
 	RuntimeSwitch const *const entry = FindSwitch(key);

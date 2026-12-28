@@ -342,5 +342,28 @@ void RunPluginConfigTests() {
 		CHECK(config.Observer == ObserverMode::Watch);
 		CHECK(ApplyRuntimeOption(config, "observer", "off"));
 		CHECK(!PluginConfigActionDisabled(config, "advance_text"));
+
+		CHECK(ParsePluginConfig(L"").SpeechMessages == SpeechMessagesMode::On);
+		CHECK(ParsePluginConfig(L"speech_messages = off").SpeechMessages ==
+		      SpeechMessagesMode::Silent);
+		CHECK(ParsePluginConfig(L"speech_messages = silent").SpeechMessages ==
+		      SpeechMessagesMode::Silent);
+		CHECK(ParsePluginConfig(L"speech_messages = context").SpeechMessages ==
+		      SpeechMessagesMode::Context);
+		CHECK(ParsePluginConfig(L"speech_messages = bogus").SpeechMessages ==
+		      SpeechMessagesMode::On);
+		CHECK(RuntimeOptionValue(config, "speech_messages") == "on");
+		CHECK(ApplyRuntimeOption(config, "speech_messages", "silent"));
+		CHECK(config.SpeechMessages == SpeechMessagesMode::Silent);
+		CHECK(RuntimeOptionValue(config, "speech_messages") == "silent");
+		CHECK(ApplyRuntimeOption(config, "speech_messages", "context"));
+		CHECK(config.SpeechMessages == SpeechMessagesMode::Context);
+		CHECK(RuntimeOptionValue(config, "speech_messages") == "context");
+		CHECK(ApplyRuntimeOption(config, "speech_messages", "off"));
+		CHECK(config.SpeechMessages == SpeechMessagesMode::Silent);
+		CHECK(!ApplyRuntimeOption(config, "speech_messages", "invalid"));
+		CHECK(config.SpeechMessages == SpeechMessagesMode::Silent);
+		CHECK(ApplyRuntimeOption(config, "speech_messages", "on"));
+		CHECK(config.SpeechMessages == SpeechMessagesMode::On);
 	}
 }

@@ -421,7 +421,8 @@ void HandlePlayVoiceAction(std::string const &id, std::string const &data) {
 			}
 			start = tab + 1;
 		}
-		if (!GetPluginConfig().SpeechMessages && !fields[2].empty()) {
+		if (GetPluginConfig().SpeechMessages != SpeechMessagesMode::On &&
+		    !fields[2].empty()) {
 			message += HasVisibleCharacters(fields[0])
 			               ? " " + fields[0] + ": " + fields[2]
 			               : " " + fields[2];

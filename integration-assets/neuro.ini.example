@@ -59,8 +59,10 @@ notebook = on
 ; through the whole game.
 notebook_story_gate = on
 
-; Send voiced lines as speech so Neuro does not talk over them. Off sends them
-; as plain context.
+; How voiced lines are sent to Neuro:
+;   on      - speech/started and speech/ended so Neuro does not talk over them
+;   silent  - plain context with silent: true (alias: off)
+;   context - plain context with silent: false, for servers without speech/*
 speech_messages = on
 
 ; Say how a voice sounds beside the speaker's name the first time it is heard

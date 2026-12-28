@@ -40,6 +40,15 @@ enum class ObserverMode {
 	Watch,
 };
 
+enum class SpeechMessagesMode {
+	// Send voiced lines as speech/started and speech/ended.
+	On,
+	// Send voiced lines as silent context (silent: true).
+	Silent,
+	// Send voiced lines as regular context (silent: false).
+	Context,
+};
+
 struct PluginConfig {
 	int TcpPort;
 	// Where the logs are written. Empty means the process's current directory,
@@ -89,9 +98,8 @@ struct PluginConfig {
 	bool AllowSaveOverwrite;
 	// Whether a save or a kept voice line may be erased.
 	bool AllowSaveDelete;
-	// Whether voiced lines are sent as speech, which keeps Neuro from talking
-	// over them. Off, they go as context, for a server without those messages.
-	bool SpeechMessages;
+	// How voiced lines are sent: as speech, silent context, or regular context.
+	SpeechMessagesMode SpeechMessages;
 	// Whether a speaker's name carries how the voice sounds, the first time it
 	// is heard, worded by the table in neuro-assets.
 	bool VoiceDescriptions;

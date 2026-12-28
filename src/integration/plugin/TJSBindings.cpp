@@ -414,7 +414,8 @@ tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 		return TJS_S_OK;
 	}
 	bool sent = false;
-	if (GetPluginConfig().SpeechMessages) {
+	SpeechMessagesMode const speechMode = GetPluginConfig().SpeechMessages;
+	if (speechMode == SpeechMessagesMode::On) {
 		SpokenLine const line = DescribeSpokenLine(name, text);
 		sent = NeuroSendSpeechStarted(
 		    DescribedSpeaker(file, line.speaker, key).c_str(), line.text.c_str(),
@@ -423,7 +424,8 @@ tjs_error TJS_INTF_METHOD NeuroVoiceStarted(tTJSVariant *result,
 		if (HasVisibleCharacters(name)) {
 			name = DescribedSpeaker(file, name, key);
 		}
-		sent = NeuroSendContext(DescribeDialogue(name, text).c_str(), true);
+		bool const silent = speechMode != SpeechMessagesMode::Context;
+		sent = NeuroSendContext(DescribeDialogue(name, text).c_str(), silent);
 	}
 	if (sent) {
 		HeardStoryLines().Remember(key, language);
@@ -456,7 +458,7 @@ tjs_error TJS_INTF_METHOD NeuroVoiceReplayed(tTJSVariant *result,
 	if (numparams < 3 || !param) {
 		return TJS_E_BADPARAMCOUNT;
 	}
-	if (!GetPluginConfig().SpeechMessages) {
+	if (GetPluginConfig().SpeechMessages != SpeechMessagesMode::On) {
 		return TJS_S_OK;
 	}
 	int length = 0;
