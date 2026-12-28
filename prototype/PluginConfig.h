@@ -49,6 +49,14 @@ enum class SpeechMessagesMode {
 	Context,
 };
 
+enum class QuickMenuMode {
+	// Buttons stay behind open_quick_menu / close_quick_menu.
+	Panel,
+	// Quick-menu actions stay registered directly in play without opening the
+	// bar.
+	Direct,
+};
+
 struct PluginConfig {
 	int TcpPort;
 	// Where the logs are written. Empty means the process's current directory,
@@ -80,6 +88,7 @@ struct PluginConfig {
 	// Co-play observer mode: off, dialogue (advance_text + select_choice), or
 	// watch/on (read-only queries and the notebook only).
 	ObserverMode Observer;
+	QuickMenuMode QuickMenu;
 	// The red dot that blinks in the corner while the link is down.
 	bool LinkIndicator;
 	// Neuro's notebook: pages she can write and read back.

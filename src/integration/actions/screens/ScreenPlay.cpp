@@ -708,7 +708,8 @@ void AppendActions(ActionSet &set, int payload) {
 // can be built from this same list: a reference assembled by hand would drift
 // from the bar the first time a button changed.
 void AppendQuickMenuActions(ActionSet &set, int payload) {
-	if ((payload & kFlagPanelOut) == 0) {
+	bool const direct = GetPluginConfig().QuickMenu == QuickMenuMode::Direct;
+	if (!direct && (payload & kFlagPanelOut) == 0) {
 		set.add("open_quick_menu",
 		        "Slide out the quick menu bar so its buttons are visible.",
 		        kOpenQuickMenuSchema);
@@ -732,8 +733,10 @@ void AppendQuickMenuActions(ActionSet &set, int payload) {
 	// The bar itself first, then its buttons in the order they sit on it: three
 	// icons across the top, then five rows of two. A set that mirrors the panel
 	// reads like the panel.
-	set.add("close_quick_menu", "Retract the quick menu bar.",
-	        kCloseQuickMenuSchema);
+	if (!direct) {
+		set.add("close_quick_menu", "Retract the quick menu bar.",
+		        kCloseQuickMenuSchema);
+	}
 	set.add("hide_ui", "Hide the text window so only the artwork is on screen.",
 	        kHideUiSchema);
 	// Offered whether or not the game will take them right now, because that is

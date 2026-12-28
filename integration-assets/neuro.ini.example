@@ -49,6 +49,11 @@ auto_pause_max_wait = 60
 ;   skip  -- never; leave the player's own game settings untouched
 first_run = auto
 
+; Quick menu bar in story play:
+;   panel  - buttons stay behind open_quick_menu / close_quick_menu (default)
+;   direct - quick-menu actions are registered directly without opening the bar
+quick_menu = panel
+
 ; The red dot that blinks in a corner of the game while the link to Neuro is down.
 link_indicator = on
 

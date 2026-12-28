@@ -247,6 +247,18 @@ bool ReadSpeechMessagesMode(std::wstring const &value,
 	return false;
 }
 
+bool ReadQuickMenuMode(std::wstring const &value, QuickMenuMode &out) {
+	if (value == L"panel" || value == L"collapsed" || value == L"bar") {
+		out = QuickMenuMode::Panel;
+		return true;
+	}
+	if (value == L"direct" || value == L"flat" || value == L"open") {
+		out = QuickMenuMode::Direct;
+		return true;
+	}
+	return false;
+}
+
 bool ReadPositiveInt(std::wstring const &value, int &out) {
 	if (value.empty()) {
 		return false;
@@ -438,6 +450,10 @@ void ApplySetting(PluginConfig &config,
 	}
 	if (key == L"speech_messages") {
 		ReadSpeechMessagesMode(value, config.SpeechMessages);
+		return;
+	}
+	if (key == L"quick_menu") {
+		ReadQuickMenuMode(value, config.QuickMenu);
 		return;
 	}
 	if (key == L"voice_descriptions") {
@@ -634,6 +650,7 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.Logs = true;
 	config.FirstRun = FirstRunMode::Auto;
 	config.Observer = ObserverMode::Off;
+	config.QuickMenu = QuickMenuMode::Panel;
 	config.LinkIndicator = true;
 	config.Notebook = true;
 	config.NotebookStoryGate = true;
@@ -789,6 +806,9 @@ bool ApplyRuntimeOption(PluginConfig &config,
 	if (key == "speech_messages") {
 		return ReadSpeechMessagesMode(word, config.SpeechMessages);
 	}
+	if (key == "quick_menu") {
+		return ReadQuickMenuMode(word, config.QuickMenu);
+	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {
 		return false;
@@ -859,6 +879,9 @@ std::string RuntimeOptionValue(PluginConfig const &config,
 			case SpeechMessagesMode::Context:
 				return "context";
 		}
+	}
+	if (key == "quick_menu") {
+		return config.QuickMenu == QuickMenuMode::Direct ? "direct" : "panel";
 	}
 	RuntimeSwitch const *const entry = FindSwitch(key);
 	if (entry == nullptr) {

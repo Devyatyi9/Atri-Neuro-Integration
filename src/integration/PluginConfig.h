@@ -31,6 +31,14 @@ enum class SpeechMessagesMode {
 	Context,
 };
 
+enum class QuickMenuMode {
+	// Buttons stay behind open_quick_menu / close_quick_menu.
+	Panel,
+	// Quick-menu actions stay registered directly in play without opening the
+	// bar.
+	Direct,
+};
+
 struct PluginConfig {
 	// WebSocket endpoint for Neuro; empty falls back to NEURO_WS_URL.
 	std::string WsUrl;
@@ -38,6 +46,7 @@ struct PluginConfig {
 	// Comma-separated action names never registered with Neuro.
 	std::string DisabledActions;
 	ObserverMode Observer;
+	QuickMenuMode QuickMenu;
 	bool LinkIndicator;
 	bool Notebook;
 	// Restrict Neuro's notebook to story sections where Atri has hers.

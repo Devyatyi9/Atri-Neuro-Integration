@@ -272,5 +272,23 @@ void RunPluginConfigTests() {
 		CHECK(config.SpeechMessages == SpeechMessagesMode::Silent);
 		CHECK(ApplyRuntimeOption(config, "speech_messages", "on"));
 		CHECK(config.SpeechMessages == SpeechMessagesMode::On);
+
+		CHECK(ParsePluginConfig(L"").QuickMenu == QuickMenuMode::Panel);
+		CHECK(ParsePluginConfig(L"quick_menu = direct").QuickMenu ==
+		      QuickMenuMode::Direct);
+		CHECK(ParsePluginConfig(L"quick_menu = flat").QuickMenu ==
+		      QuickMenuMode::Direct);
+		CHECK(ParsePluginConfig(L"quick_menu = panel").QuickMenu ==
+		      QuickMenuMode::Panel);
+		CHECK(ParsePluginConfig(L"quick_menu = bogus").QuickMenu ==
+		      QuickMenuMode::Panel);
+		CHECK(RuntimeOptionValue(config, "quick_menu") == "panel");
+		CHECK(ApplyRuntimeOption(config, "quick_menu", "direct"));
+		CHECK(config.QuickMenu == QuickMenuMode::Direct);
+		CHECK(RuntimeOptionValue(config, "quick_menu") == "direct");
+		CHECK(!ApplyRuntimeOption(config, "quick_menu", "invalid"));
+		CHECK(config.QuickMenu == QuickMenuMode::Direct);
+		CHECK(ApplyRuntimeOption(config, "quick_menu", "panel"));
+		CHECK(config.QuickMenu == QuickMenuMode::Panel);
 	}
 }
