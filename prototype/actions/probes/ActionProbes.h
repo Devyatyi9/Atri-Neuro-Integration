@@ -89,7 +89,9 @@ bool ProbeScreen(ScreenSnapshot &out);
 // "back" and "title" on the settings screens. Pressing the screen's own button
 // rather than calling SystemAction directly keeps the action visible on screen.
 bool ProbeScreenButtonReady(char const *button, char const *tag);
-bool DispatchScreenButton(char const *button, char const *tag);
+bool DispatchScreenButton(char const *button,
+                          char const *tag,
+                          bool hover = true);
 // Runs the button's own enter or leave handler, so the game reacts as it does
 // to a cursor arriving or departing: the button lights up and shows whatever it
 // reveals -- the title's Continue shows a preview of the save it would resume.

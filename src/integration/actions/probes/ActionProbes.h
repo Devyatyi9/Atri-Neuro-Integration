@@ -42,7 +42,9 @@ bool ProbeScreen(ScreenSnapshot &out);
 
 // Controls in kag.current.names[...].
 bool ProbeScreenButtonReady(char const *button, char const *tag);
-bool DispatchScreenButton(char const *button, char const *tag);
+bool DispatchScreenButton(char const *button,
+                          char const *tag,
+                          bool hover = true);
 bool DispatchScreenButtonHover(char const *button, bool on, char const *tag);
 bool ProbeScreenButtonHovered(char const *button, char const *tag);
 // First-launch language confirmation screen (reports state "option" with

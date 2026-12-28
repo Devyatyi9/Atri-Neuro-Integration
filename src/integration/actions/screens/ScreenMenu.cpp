@@ -355,9 +355,10 @@ void HandleConfirmLanguageAction(std::string const &id,
 
 	// The same "back" control as every other menu screen, pressed the same way;
 	// here it is the OK of the first-run prompt.
-	bool const ok = ProbeLanguageScreen("confirm_language screen") &&
-	                ProbeScreenButtonReady("back", "confirm_language button") &&
-	                DispatchScreenButton("back", "confirm_language dispatch");
+	bool const ok =
+	    ProbeLanguageScreen("confirm_language screen") &&
+	    ProbeScreenButtonReady("back", "confirm_language button") &&
+	    DispatchScreenButton("back", "confirm_language dispatch", false);
 	// A success for the same reason as with a dialog already closed.
 	if (!ok && !ProbeLanguageScreen("confirm_language gone")) {
 		NeuroSendActionResult(

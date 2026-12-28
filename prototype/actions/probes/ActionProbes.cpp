@@ -458,12 +458,12 @@ bool ProbeScreenButtonHovered(char const *button, char const *tag) {
 	    tag, button);
 }
 
-bool DispatchScreenButton(char const *button, char const *tag) {
+bool DispatchScreenButton(char const *button, char const *tag, bool hover) {
 	// A press a player makes is always preceded by the cursor arriving: the
 	// button lights up, its hover sound plays, and whatever it reveals appears
 	// for a moment before it is pressed. Doing the same here is what makes the
 	// press look like a press rather than a value changing on its own.
-	if (AskFormatted(kScreenButtonHover, tag, button, "onMouseEnter")) {
+	if (hover && AskFormatted(kScreenButtonHover, tag, button, "onMouseEnter")) {
 		// Long enough for the engine to light the button and start its sound,
 		// not long enough to be a third of the action. The backlog's jump
 		// preview is the one that still waits for something to be rendered.
