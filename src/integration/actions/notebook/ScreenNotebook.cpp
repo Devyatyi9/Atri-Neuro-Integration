@@ -17,6 +17,7 @@
 #include "NotebookStore.h"
 #include "ParseNumber.h"
 #include "PluginConfig.h"
+#include "TJSBindings.h"
 #include "ThreadGuard.h"
 #include "UtfConversion.h"
 
@@ -818,6 +819,7 @@ void NoteMonitorOutput(std::string const &output) {
 
 void NoteJump() {
 	g_Jumps.fetch_add(1);
+	ResetFlatVoiceState();
 }
 
 void NoteJumpAsked(bool asked) {

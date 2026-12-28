@@ -17,6 +17,7 @@
 #include "NotebookGate.h"
 #include "NotebookStore.h"
 #include "PluginConfig.h"
+#include "TJSBindings.h"
 #include "UtfConversion.h"
 
 namespace {
@@ -819,6 +820,7 @@ void NoteMonitorOutput(std::string const &output) {
 
 void NoteJump() {
 	g_Jumps.fetch_add(1);
+	ResetFlatVoiceState();
 }
 
 void NoteJumpAsked(bool asked) {
