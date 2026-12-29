@@ -41,7 +41,7 @@ import threading
 import time
 from collections import deque
 from datetime import datetime
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # How many context lines are kept for reading back. A turn adds a line or two,
 # and anything older than this is in the game's own logs anyway.
@@ -56,7 +56,9 @@ NEVER_UNASKED = ("continue_game", "exit_game", "start_true_end", "start_new_game
 # Preferred order for a forced turn nobody left an order for, most harmless
 # first: reading a line changes nothing, advancing changes only position.
 FORCED_ORDER = ("read_current_line", "advance_text", "close_quick_menu",
-                "open_quick_menu")
+                "close_edit_menu", "open_quick_menu")
+
+AVAILABLE_PREFIX = "Currently available actions (complete list): "
 
 
 def stamp():
@@ -99,6 +101,34 @@ def allows_wait(schema):
         if isinstance(branch, dict) and "wait" in branch.get("enum", []):
             return True
     return False
+
+
+def prompt_available_actions(messages):
+    """Action names Gary listed as currently active in the latest message, or None."""
+    if not messages:
+        return None
+    content = messages[-1].get("content")
+    if not isinstance(content, str):
+        return None
+    for line in reversed(content.splitlines()):
+        line = line.strip()
+        if line.startswith(AVAILABLE_PREFIX):
+            raw = line[len(AVAILABLE_PREFIX):].rstrip(".")
+            try:
+                names = json.loads(raw)
+            except json.JSONDecodeError:
+                return None
+            if isinstance(names, list):
+                return {name for name in names if isinstance(name, str)}
+    return None
+
+
+def prompt_is_forced(messages):
+    """Gary keeps 'wait' in the cached schema even on forced turns; the prompt says."""
+    if not messages:
+        return False
+    content = messages[-1].get("content")
+    return isinstance(content, str) and "This turn is forced." in content
 
 
 def fill(schema):
@@ -157,11 +187,14 @@ def context_texts(messages):
 class Engine:
     """What the last turn offered, and what to do on the next one."""
 
-    def __init__(self):
-        self.lock = threading.Lock()
+    def __init__(self, forced_wait=25.0):
+        self.cond = threading.Condition()
         self.turns = 0
         self.actions = {}
         self.wait_allowed = False
+        self.forced_wait = forced_wait
+        self.holding_forced = False
+        self.stopping = False
         self.context = deque(maxlen=CONTEXT_KEPT)
         self.seen = 0
         # The standing order: what to send on the next turn, or None to wait.
@@ -171,6 +204,11 @@ class Engine:
         # without a word -- which is the failure this whole tool exists to see.
         self.last = None
 
+    def stop(self):
+        with self.cond:
+            self.stopping = True
+            self.cond.notify_all()
+
     def place(self, action, data, forced=False):
         """Leaves the order for the next turn.
 
@@ -179,28 +217,35 @@ class Engine:
         registered. The API says to expect that of Neuro, so the game has to
         answer for it, and nothing else here can produce one.
         """
-        with self.lock:
+        with self.cond:
             if action is not None and not forced and action not in self.actions:
                 return False, (f"{action} is not on offer right now; "
                                f"offered: {', '.join(sorted(self.actions)) or 'nothing'}")
             self.order = (None if action is None
                           else {"action": action, "data": data, "forced": forced})
+            self.cond.notify_all()
             if action is None:
                 return True, "waiting this turn out"
             return True, f"{action} queued" + (" (unchecked)" if forced else "")
 
     def place_say(self, text):
         """Leaves words to be spoken on the next turn."""
-        with self.lock:
+        with self.cond:
             self.order = {"say": text}
+            self.cond.notify_all()
             return True, "speech queued"
 
     def observe(self, schema, messages):
         """Takes in the turn Gary is asking about."""
-        with self.lock:
+        with self.cond:
             self.turns += 1
-            self.actions = offered_actions(schema)
-            self.wait_allowed = allows_wait(schema)
+            actions = offered_actions(schema)
+            available = prompt_available_actions(messages)
+            if available is not None:
+                actions = {name: sch for name, sch in actions.items()
+                           if name in available}
+            self.actions = actions
+            self.wait_allowed = allows_wait(schema) and not prompt_is_forced(messages)
             for text in context_texts(messages):
                 if not self.context or self.context[-1] != text:
                     self.context.append(text)
@@ -208,7 +253,20 @@ class Engine:
 
     def decide(self):
         """What to send, and why. Consumes the standing order if there is one."""
-        with self.lock:
+        with self.cond:
+            if (self.order is None and not self.wait_allowed
+                    and self.forced_wait > 0 and not self.stopping):
+                self.holding_forced = True
+                say(f"turn {self.turns}: holding forced turn up to {self.forced_wait:g}s "
+                    f"({', '.join(sorted(self.actions)) or 'none'})")
+                deadline = time.monotonic() + self.forced_wait
+                while self.order is None and not self.stopping:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    self.cond.wait(timeout=remaining)
+                self.holding_forced = False
+
             order = self.order
             self.order = None
 
@@ -222,6 +280,8 @@ class Engine:
                     command = {"action": name}
                     if order["data"] is not None:
                         command["data"] = order["data"]
+                    elif self.actions.get(name) is not None:
+                        command["data"] = fill(self.actions[name])
                     self.last = f"sent {name} unchecked"
                     return command, "ordered, unchecked"
                 if name not in self.actions:
@@ -276,11 +336,12 @@ class Engine:
         return command, f"forced, falling back to {name}"
 
     def snapshot(self):
-        with self.lock:
+        with self.cond:
             return {
                 "turn": self.turns,
                 "actions": {name: schema for name, schema in sorted(self.actions.items())},
                 "wait_allowed": self.wait_allowed,
+                "holding_forced": self.holding_forced,
                 "order": self.order,
                 "last": self.last,
                 "context_seen": self.seen,
@@ -288,7 +349,7 @@ class Engine:
             }
 
     def lines(self, since):
-        with self.lock:
+        with self.cond:
             kept = list(self.context)
             first = self.seen - len(kept)
             start = max(0, since - first)
@@ -322,6 +383,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.rstrip("/")
         if path.endswith("/stop"):
+            Handler.engine.stop()
             self._json(200, {"stopping": True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return
@@ -419,6 +481,8 @@ def main():
     parser.add_argument("--port", type=int, default=5150,
                         help="where Gary reaches this engine (default 5150)")
     parser.add_argument("--model", default="manual")
+    parser.add_argument("--forced-wait", type=float, default=25.0,
+                        help="seconds to hold a forced turn waiting for POST /act (0 = immediate fallback)")
     options = parser.parse_args()
 
     # Windows lets a second listener bind a port another process is already on,
@@ -434,9 +498,9 @@ def main():
     finally:
         probe.close()
 
-    Handler.engine = Engine()
+    Handler.engine = Engine(forced_wait=options.forced_wait)
     Handler.model = options.model
-    server = HTTPServer(("127.0.0.1", options.port), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", options.port), Handler)
     say(f"manual engine on http://127.0.0.1:{options.port}/v1")
     say("in Gary: OpenAI-compatible engine with that Server URL")
     say("drive it with GET /turn, GET /context, POST /act, POST /say, "
