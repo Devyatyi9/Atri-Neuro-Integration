@@ -57,10 +57,6 @@ wchar_t const *const kDefaultConfigText =
     L"auto_pause_wait = 8\n"
     L"auto_pause_max_wait = 60\n"
     L"\n"
-    L"; The red dot that blinks in a corner of the game while the link to "
-    L"Neuro is down.\n"
-    L"link_indicator = on\n"
-    L"\n"
     L"; Neuro's notebook: pages she can write and read back during the game.\n"
     L"notebook = on\n"
     L"\n"
@@ -327,10 +323,6 @@ bool WriteDefaultConfig(std::wstring const &path) {
 void ApplySetting(PluginConfig &config,
                   std::wstring const &key,
                   std::wstring const &value) {
-	if (key == L"link_indicator") {
-		ReadSwitch(value, config.LinkIndicator);
-		return;
-	}
 	if (key == L"notebook") {
 		ReadSwitch(value, config.Notebook);
 		return;
@@ -548,7 +540,6 @@ constexpr RuntimeSwitch kRuntimeSwitches[] = {
     {"notebook", &PluginConfig::Notebook},
     {"notebook_story_gate", &PluginConfig::NotebookStoryGate},
     {"title_overlay", &PluginConfig::TitleOverlay},
-    {"link_indicator", &PluginConfig::LinkIndicator},
 };
 
 RuntimeSwitch const *FindSwitch(std::string const &key) {
@@ -611,7 +602,6 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.FirstRun = FirstRunMode::Auto;
 	config.Observer = ObserverMode::Off;
 	config.QuickMenu = QuickMenuMode::Panel;
-	config.LinkIndicator = true;
 	config.Notebook = true;
 	config.NotebookStoryGate = true;
 	config.TitleOverlay = true;

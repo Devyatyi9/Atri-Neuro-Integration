@@ -89,8 +89,6 @@ struct PluginConfig {
 	// watch/on (read-only queries and the notebook only).
 	ObserverMode Observer;
 	QuickMenuMode QuickMenu;
-	// The red dot that blinks in the corner while the link is down.
-	bool LinkIndicator;
 	// Neuro's notebook: pages she can write and read back.
 	bool Notebook;
 	// Whether she has a notebook only while Atri does. Off, there is one

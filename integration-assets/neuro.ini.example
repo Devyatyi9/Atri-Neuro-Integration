@@ -54,9 +54,6 @@ first_run = auto
 ;   direct - quick-menu actions are registered directly without opening the bar
 quick_menu = panel
 
-; The red dot that blinks in a corner of the game while the link to Neuro is down.
-link_indicator = on
-
 ; Neuro's notebook: pages she can write and read back during the game.
 notebook = on
 

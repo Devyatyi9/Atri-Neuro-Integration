@@ -36,12 +36,6 @@ void ExpectLogs(wchar_t const *text, bool expected) {
 	ReportCheck(config.Logs == expected, __FILE__, __LINE__, "logs");
 }
 
-void ExpectIndicator(wchar_t const *text, bool expected) {
-	PluginConfig const config = ParsePluginConfig(text);
-	ReportCheck(config.LinkIndicator == expected, __FILE__, __LINE__,
-	            "link_indicator");
-}
-
 void ExpectTitleOverlay(wchar_t const *text, bool expected) {
 	PluginConfig const config = ParsePluginConfig(text);
 	ReportCheck(config.TitleOverlay == expected, __FILE__, __LINE__,
@@ -160,9 +154,6 @@ void RunPluginConfigTests() {
 	ExpectLogs(L"", true);
 	ExpectLogs(L"logs = off", false);
 	ExpectLogs(L"logs = nonsense", true);
-	ExpectIndicator(L"", true);
-	ExpectIndicator(L"link_indicator = off", false);
-	ExpectIndicator(L"link_indicator = nonsense", true);
 	ExpectNotebook(L"", true);
 	ExpectNotebook(L"notebook = off", false);
 	ExpectNotebook(L"notebook = nonsense", true);

@@ -9,12 +9,6 @@ void ExpectWsUrl(wchar_t const *text, char const *expected) {
 	ReportCheck(config.WsUrl == expected, __FILE__, __LINE__, "ws_url");
 }
 
-void ExpectIndicator(wchar_t const *text, bool expected) {
-	PluginConfig const config = ParsePluginConfig(text);
-	ReportCheck(config.LinkIndicator == expected, __FILE__, __LINE__,
-	            "link_indicator");
-}
-
 void ExpectTitleOverlay(wchar_t const *text, bool expected) {
 	PluginConfig const config = ParsePluginConfig(text);
 	ReportCheck(config.TitleOverlay == expected, __FILE__, __LINE__,
@@ -76,9 +70,6 @@ void RunPluginConfigTests() {
 	            "scheme kept");
 	ReportCheck(EnsureWsScheme("").empty(), __FILE__, __LINE__, "empty kept");
 
-	ExpectIndicator(L"", true);
-	ExpectIndicator(L"link_indicator = off", false);
-	ExpectIndicator(L"link_indicator = nonsense", true);
 	ExpectNotebook(L"", true);
 	ExpectNotebook(L"notebook = off", false);
 	ExpectNotebook(L"notebook = nonsense", true);

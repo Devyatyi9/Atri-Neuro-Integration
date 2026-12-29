@@ -47,7 +47,6 @@ struct PluginConfig {
 	std::string DisabledActions;
 	ObserverMode Observer;
 	QuickMenuMode QuickMenu;
-	bool LinkIndicator;
 	bool Notebook;
 	// Restrict Neuro's notebook to story sections where Atri has hers.
 	bool NotebookStoryGate;

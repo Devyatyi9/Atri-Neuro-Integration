@@ -86,11 +86,6 @@ wchar_t const *const kDefaultConfigText =
     L"; (read-only queries and the notebook only).\n"
     L"observer = off\n"
     L"\n"
-    L"; The red dot that blinks in a corner of the game while the link to "
-    L"Neuro\n"
-    L"; is down.\n"
-    L"link_indicator = on\n"
-    L"\n"
     L"; Neuro's notebook: pages she can write and read back during the game.\n"
     L"notebook = on\n"
     L"\n"
@@ -416,10 +411,6 @@ void ApplySetting(PluginConfig &config,
 		ReadSwitch(value, config.Logs);
 		return;
 	}
-	if (key == L"link_indicator") {
-		ReadSwitch(value, config.LinkIndicator);
-		return;
-	}
 	if (key == L"notebook") {
 		ReadSwitch(value, config.Notebook);
 		return;
@@ -651,7 +642,6 @@ PluginConfig ParsePluginConfig(std::wstring const &text) {
 	config.FirstRun = FirstRunMode::Auto;
 	config.Observer = ObserverMode::Off;
 	config.QuickMenu = QuickMenuMode::Panel;
-	config.LinkIndicator = true;
 	config.Notebook = true;
 	config.NotebookStoryGate = true;
 	config.TitleOverlay = true;
@@ -743,7 +733,6 @@ constexpr RuntimeSwitch kRuntimeSwitches[] = {
     {"notebook", &PluginConfig::Notebook},
     {"notebook_story_gate", &PluginConfig::NotebookStoryGate},
     {"title_overlay", &PluginConfig::TitleOverlay},
-    {"link_indicator", &PluginConfig::LinkIndicator},
     {"log_timestamps", &PluginConfig::LogTimestamps},
     {"log_action_timing", &PluginConfig::LogActionTiming},
 };

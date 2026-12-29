@@ -48,6 +48,27 @@ std::atomic<unsigned int> g_ScreenEpisode(1);
 // holding the next one back for an answer could hold it for good.
 std::atomic<unsigned int> g_ForcedEpisode(0);
 
+// When the current screen episode started, used to delay forcing modals that
+// the player opened by hand rather than Neuro.
+std::atomic<ULONGLONG> g_EpisodeEnteredMs(0);
+
+// Deadline until which a newly appearing modal is treated as opened by Neuro's
+// own action and forced immediately.
+std::atomic<ULONGLONG> g_NeuroModalUntilMs(0);
+
+constexpr ULONGLONG kNeuroModalWindowMs = 3000;
+constexpr ULONGLONG kManualModalForceDelayMs = 8000;
+
+bool ActionMayOpenModal(std::string const &name) {
+	return name == "load_save" || name == "save_game" ||
+	       name == "open_edit_menu" || name == "edit_erase" ||
+	       name == "choose_destination" || name == "jump_to_line" ||
+	       name == "return_to_title" || name == "exit_game" ||
+	       name == "quick_load" || name == "previous_scene" ||
+	       name == "next_scene" || name == "start_new_game" ||
+	       name == "save_voice_to_slot";
+}
+
 // Kind in the high half, payload in the low half. Sharing one half lets a
 // payload reach a kind constant, which registers the wrong screen entirely.
 std::atomic<long long> g_SyncedCapabilityState(-1);
@@ -188,6 +209,7 @@ void HandleNeuroAction(std::string const &id,
 	     name == "edit_comment" || name == "edit_copy" || name == "edit_move" ||
 	     name == "edit_erase" || name == "confirm_language") &&
 	    NeuroActionIsRegistered(name.c_str());
+	bool const mayOpenModal = ActionMayOpenModal(name);
 	// Cleared before the handler runs so a handler that answers nothing at all
 	// cannot be read as a success left over from the previous action.
 	g_LastActionResultSucceeded.store(false, std::memory_order_release);
@@ -197,17 +219,23 @@ void HandleNeuroAction(std::string const &id,
 	g_ActionInFlight.store(true, std::memory_order_release);
 	struct InFlightGuard {
 		bool answersModal;
+		bool mayOpenModal;
 		unsigned int episode;
 		~InFlightGuard() {
+			bool const ok =
+			    g_LastActionResultSucceeded.load(std::memory_order_acquire);
 			// A failed answer leaves the modal wanting its force. Settled before
 			// the flag clears, so the refresh cannot slip one in between.
-			if (answersModal &&
-			    g_LastActionResultSucceeded.load(std::memory_order_acquire)) {
+			if (answersModal && ok) {
 				g_ForcedEpisode.store(episode, std::memory_order_release);
+			}
+			if (mayOpenModal && ok) {
+				g_NeuroModalUntilMs.store(GetTickCount64() + kNeuroModalWindowMs,
+				                          std::memory_order_release);
 			}
 			g_ActionInFlight.store(false, std::memory_order_release);
 		}
-	} guard{answersModal, episode};
+	} guard{answersModal, mayOpenModal, episode};
 
 	// Every action belongs to the screen that offers it, and each module answers
 	// for its own names. An action nobody claims is answered here rather than
@@ -444,6 +472,7 @@ void SyncCapabilities(int kind, int payload = 0) {
 	// against the screen being left.
 	if (previousKind != kind) {
 		g_ScreenEpisode.fetch_add(1, std::memory_order_acq_rel);
+		g_EpisodeEnteredMs.store(GetTickCount64(), std::memory_order_release);
 	}
 	g_SyncedCapabilityState.store(key, std::memory_order_release);
 }
@@ -475,6 +504,7 @@ void ForgetSession() {
 	// every reconnect would say the same thing twice. A force is the opposite:
 	// the new server never saw it, so it has to go again.
 	g_ActionInFlight.store(false, std::memory_order_release);
+	g_NeuroModalUntilMs.store(0, std::memory_order_release);
 	std::lock_guard<std::mutex> lock(g_ActionIdsMutex);
 	g_ActionIds.clear();
 	g_ActionIdSet.clear();
@@ -581,7 +611,10 @@ void SyncScreenByControls(bool stateChanged) {
 // action of Neuro's own, and the server refuses a force while that action's
 // result is still owed, so the first calls may have to wait.
 template <typename Send>
-void ForceModalOnce(char const *what, Send send) {
+void ForceModalOnce(char const *what, Send send, bool immediate = false) {
+	if (!NeuroIsReady()) {
+		return;
+	}
 	// Asked first: an action that has just finished has settled its modal by the
 	// time the flag reads clear.
 	if (g_ActionInFlight.load(std::memory_order_acquire)) {
@@ -591,6 +624,17 @@ void ForceModalOnce(char const *what, Send send) {
 	if (g_ForcedEpisode.load(std::memory_order_acquire) == episode) {
 		return;
 	}
+	ULONGLONG const now = GetTickCount64();
+	bool const byNeuro =
+	    immediate || now <= g_NeuroModalUntilMs.load(std::memory_order_acquire);
+	if (!byNeuro) {
+		ULONGLONG const entered =
+		    g_EpisodeEnteredMs.load(std::memory_order_acquire);
+		if (entered != 0 && now - entered < kManualModalForceDelayMs) {
+			return;
+		}
+	}
+	g_NeuroModalUntilMs.store(0, std::memory_order_release);
 	g_ForcedEpisode.store(episode, std::memory_order_release);
 	Log((std::string("[Action] Forced: ") + what + "\n").c_str());
 	send();
@@ -604,7 +648,8 @@ void ForceLanguageOnceNoticed() {
 	if (!ScreenMenu::TrySendLanguageNotice()) {
 		return;
 	}
-	ForceModalOnce("language", []() { ScreenMenu::ForceLanguageConfirm(); });
+	ForceModalOnce(
+	    "language", []() { ScreenMenu::ForceLanguageConfirm(); }, true);
 }
 
 void RefreshActionState() {
