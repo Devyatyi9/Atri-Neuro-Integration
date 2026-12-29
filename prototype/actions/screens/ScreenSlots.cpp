@@ -454,12 +454,13 @@ void HandleChooseDestinationAction(std::string const &id,
 		return;
 	}
 	// The question is a setting; without it the save is already there.
-	Sleep(kDialogSettleMs);
+	bool const asked = WaitForScreen(
+	    []() { return ProbeDialogVisible("choose_destination asked"); },
+	    kDialogSettleMs);
 	NeuroSendActionResult(
 	    id.c_str(), true,
-	    ProbeDialogVisible("choose_destination asked")
-	        ? "Chose that slot. The game is asking to confirm it."
-	        : "Chose that slot; the save is in it now.");
+	    asked ? "Chose that slot. The game is asking to confirm it."
+	          : "Chose that slot; the save is in it now.");
 }
 
 void HandleCancelCopyAction(std::string const &id) {

@@ -203,8 +203,9 @@ void HandleReturnToTitleAction(std::string const &id, std::string const &data) {
 	// and the answer says so instead of sending her to confirm nothing.
 	bool asked = true;
 	if (ok) {
-		Sleep(kDialogSettleMs);
-		asked = ProbeDialogVisible("return_to_title asked");
+		asked = WaitForScreen(
+		    []() { return ProbeDialogVisible("return_to_title asked"); },
+		    kDialogSettleMs);
 	}
 	AnswerPress(
 	    id, ok,

@@ -121,8 +121,8 @@ void HandleExitGameAction(std::string const &id, std::string const &data) {
 		NeuroSendActionResult(id.c_str(), true, "The game is quitting.");
 		return;
 	}
-	Sleep(kDialogSettleMs);
-	if (!ProbeDialogVisible("exit_game asked")) {
+	if (!WaitForScreen([]() { return ProbeDialogVisible("exit_game asked"); },
+	                   kDialogSettleMs)) {
 		NeuroSendActionResult(id.c_str(), false, "The game did not ask to quit.");
 		return;
 	}

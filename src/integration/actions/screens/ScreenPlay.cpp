@@ -343,8 +343,9 @@ void HandleSceneStepAction(std::string const &id,
 		    LastPressWasBusy() ? kPressStillRunning : action.fail);
 		return;
 	}
-	Sleep(kDialogSettleMs);
-	bool const asked = ProbeDialogVisible((tag + " asked").c_str());
+	bool const asked = WaitForScreen(
+	    [&]() { return ProbeDialogVisible((tag + " asked").c_str()); },
+	    kDialogSettleMs);
 	if (!asked) {
 		// With no question raised the jump is under way, and nothing else will
 		// tell the notebook.
