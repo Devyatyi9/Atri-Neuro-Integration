@@ -108,6 +108,10 @@ size_t FindValueStart(std::string const &json, char const *key) {
 
 }  // namespace
 
+bool HasJsonKey(std::string const &json, char const *key) {
+	return FindValueStart(json, key) != std::string::npos;
+}
+
 bool IsEmptyJsonObject(std::string const &data) {
 	size_t const first = data.find_first_not_of(" \t\r\n");
 	if (first == std::string::npos) {

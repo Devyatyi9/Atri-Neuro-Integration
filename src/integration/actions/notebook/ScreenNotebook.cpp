@@ -155,7 +155,7 @@ std::string PageRangeError() {
 // An absent key is fine and leaves `page` alone; a present one must be valid.
 bool ReadPageArgument(std::string const &data, int &page, bool &valid) {
 	valid = true;
-	if (data.find("\"page\"") == std::string::npos) {
+	if (!HasJsonKey(data, "\"page\"")) {
 		return false;
 	}
 	int value = 0;
@@ -173,7 +173,7 @@ bool ReadIntArgument(std::string const &data,
                      int &value,
                      bool &valid) {
 	valid = true;
-	if (data.find(key) == std::string::npos) {
+	if (!HasJsonKey(data, key)) {
 		return false;
 	}
 	int parsed = 0;

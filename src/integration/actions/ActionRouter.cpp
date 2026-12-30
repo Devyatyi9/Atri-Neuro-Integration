@@ -66,7 +66,7 @@ bool ActionMayOpenModal(std::string const &name) {
 	       name == "return_to_title" || name == "exit_game" ||
 	       name == "quick_load" || name == "previous_scene" ||
 	       name == "next_scene" || name == "start_new_game" ||
-	       name == "save_voice_to_slot";
+	       name == "save_voice_to_slot" || name == "answer_dialog";
 }
 
 // Kind in the high half, payload in the low half. Sharing one half lets a
@@ -469,8 +469,9 @@ void SyncCapabilities(int kind, int payload = 0) {
 		g_AnnouncedKind.store(kind, std::memory_order_release);
 	}
 	// After the registration: an action arriving in between is then counted
-	// against the screen being left.
-	if (previousKind != kind) {
+	// against the screen being left. Back-to-back dialogs share the same kind
+	// but carry a different text-part hash, so each dialog gets its own episode.
+	if (previousKind != kind || kind == kCapabilityStateDialog) {
 		g_ScreenEpisode.fetch_add(1, std::memory_order_acq_rel);
 		g_EpisodeEnteredMs.store(GetTickCount64(), std::memory_order_release);
 	}
@@ -676,7 +677,16 @@ void RefreshActionState() {
 	}
 
 	if (screen.dialogVisible) {
-		SyncCapabilities(kCapabilityStateDialog);
+		int payload = 0;
+		std::string dialogPart;
+		if (ProbeDialogTextPart(dialogPart)) {
+			unsigned int h = 2166136261u;
+			for (unsigned char c : dialogPart) {
+				h = (h ^ c) * 16777619u;
+			}
+			payload = static_cast<int>(h & 0x7fffffffu);
+		}
+		SyncCapabilities(kCapabilityStateDialog, payload);
 		ForceModalOnce("dialog", []() { ScreenMenu::ForceDialogAnswer(); });
 		return;
 	}

@@ -16,6 +16,7 @@
 bool IsEmptyJsonObject(std::string const &data);
 
 // `key` must include its quotes, e.g. "\"index\"".
+bool HasJsonKey(std::string const &json, char const *key);
 bool ParseJsonInteger(std::string const &json, char const *key, int &out);
 
 // A string value, unescaped into UTF-8. The whole escape set JSON defines is

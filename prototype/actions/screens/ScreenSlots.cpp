@@ -380,8 +380,8 @@ void HandleSaveVoiceToSlotAction(std::string const &id,
 	if (!ParseSlot(id, data, "save_voice_to_slot", position, &index)) {
 		return;
 	}
-	if (!GetPluginConfig().AllowSaveOverwrite &&
-	    ProbeVoiceExists(index, "save_voice_to_slot occupied")) {
+	bool const occupied = ProbeVoiceExists(index, "save_voice_to_slot occupied");
+	if (occupied && !GetPluginConfig().AllowSaveOverwrite) {
 		NeuroSendActionResult(
 		    id.c_str(), false,
 		    "That slot already holds a kept voice line, and overwriting is "
@@ -393,6 +393,16 @@ void HandleSaveVoiceToSlotAction(std::string const &id,
 	if (!PressSlot(position, "save_voice_to_slot slot")) {
 		NeuroSendActionResult(id.c_str(), false,
 		                      "That slot is not selectable right now.");
+		return;
+	}
+	if (WaitForScreen(
+	        [&]() { return ProbeDialogVisible("save_voice_to_slot asked"); },
+	        kDialogSettleMs)) {
+		NeuroSendActionResult(
+		    id.c_str(), true,
+		    occupied ? "That slot holds a kept voice line. Confirm or cancel "
+		               "the dialog to overwrite it."
+		             : "Confirm or cancel the dialog to keep that line.");
 		return;
 	}
 	NeuroSendActionResult(id.c_str(), true, "Kept the line in that slot.");

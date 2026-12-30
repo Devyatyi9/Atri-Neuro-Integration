@@ -26,7 +26,7 @@
 			var names = Scripts.getObjectKeys(plugin.envobjects);
 			for (var i = 0; i < names.count; i++) {
 				var layer = plugin.envobjects[names[i]];
-				if (typeof layer != "Object") continue;
+				if (layer === null || typeof layer != "Object") continue;
 				if (typeof layer._filename == "undefined") continue;
 				if (layer.className != "bgm") continue;
 				if (!layer.playing) continue;
@@ -49,7 +49,7 @@
 			var keys = Scripts.getObjectKeys(plugin.envobjects);
 			for (var i = 0; i < keys.count; i++) {
 				var layer = plugin.envobjects[keys[i]];
-				if (typeof layer != "Object") continue;
+				if (layer === null || typeof layer != "Object") continue;
 				if (typeof layer._filename == "undefined") continue;
 				if (layer.className != "loopse") continue;
 				if (!layer.playing) continue;
@@ -69,6 +69,7 @@
 		try {
 			for (var i = 0; i < kag.voices.count; i++) {
 				var buffer = kag.voices[i];
+				if (buffer === void || buffer === null || typeof buffer != "Object") continue;
 				if (buffer.status != "play") continue;
 				var storage = "" + buffer.storage;
 				if (storage != "") return storage;

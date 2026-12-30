@@ -98,6 +98,13 @@ void RunActionJsonTests() {
 
 	ExpectStringRefused(R"({"text": 5})", "\"text\"");
 	ExpectStringRefused(R"({"text": "unclosed})", "\"text\"");
+
+	ReportCheck(HasJsonKey(R"({"page": 2})", "\"page\""), __FILE__, __LINE__,
+	            "HasJsonKey present");
+	ReportCheck(!HasJsonKey(R"({"text": "see \"page\" 2"})", "\"page\""),
+	            __FILE__, __LINE__, "HasJsonKey ignores key inside string");
+	ReportCheck(!HasJsonKey(R"({"nested": {"page": 2}})", "\"page\""), __FILE__,
+	            __LINE__, "HasJsonKey ignores nested key");
 	ExpectStringRefused("{\"text\": \"bad\\q\"}", "\"text\"");
 	ExpectStringRefused("{\"text\": \"\\u04\"}", "\"text\"");
 	// A lone half of a surrogate pair is not a character.
