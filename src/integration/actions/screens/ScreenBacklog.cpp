@@ -519,6 +519,11 @@ void PollScroll() {
 	}
 }
 
+void ForgetScroll() {
+	std::lock_guard<std::mutex> lock(g_ScrollMutex);
+	g_ScrollPending.store(false, std::memory_order_release);
+}
+
 void SendEnteringContext() {
 	g_ScrollPending.store(false, std::memory_order_release);
 	int total = 0;

@@ -344,6 +344,9 @@ void SyncCapabilities(int kind, int payload = 0) {
 	if (kind != kCapabilityStateGallery) {
 		ScreenGallery::ForgetMusicWindow();
 	}
+	if (kind != kCapabilityStateBacklog) {
+		ScreenBacklog::ForgetScroll();
+	}
 	if (kind == kCapabilityStateTitleLoading) {
 		// No action can succeed yet, so advertise none. The explanatory context
 		// is not sent here: this state is entered during plugin init, before the
@@ -667,7 +670,7 @@ void RefreshPrototypeActionState() {
 	if (SyncedCapabilityKind() == kCapabilityStateGallery) {
 		ScreenGallery::PollMusicWindow();
 	}
-	if (screen.state == "backlog") {
+	if (SyncedCapabilityKind() == kCapabilityStateBacklog) {
 		ScreenBacklog::PollScroll();
 	}
 

@@ -395,14 +395,14 @@ void HandleSaveVoiceToSlotAction(std::string const &id,
 		                      "That slot is not selectable right now.");
 		return;
 	}
-	if (WaitForScreen(
+	if (occupied &&
+	    WaitForScreen(
 	        [&]() { return ProbeDialogVisible("save_voice_to_slot asked"); },
 	        kDialogSettleMs)) {
 		NeuroSendActionResult(
 		    id.c_str(), true,
-		    occupied ? "That slot holds a kept voice line. Confirm or cancel "
-		               "the dialog to overwrite it."
-		             : "Confirm or cancel the dialog to keep that line.");
+		    "That slot holds a kept voice line. Confirm or cancel "
+		    "the dialog to overwrite it.");
 		return;
 	}
 	NeuroSendActionResult(id.c_str(), true, "Kept the line in that slot.");

@@ -20,6 +20,7 @@ void AppendActions(ActionSet &set, int payload);
 // scroll, the total does not.
 // Says the rows a scroll brought up, once the list has stopped.
 void PollScroll();
+void ForgetScroll();
 
 void SendEnteringContext();
 
