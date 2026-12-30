@@ -287,8 +287,9 @@ char const *ScreenName(int kind) {
 		case kCapabilityStateVoice:
 			return "the voice collection";
 		case kCapabilityStateMenu:
-		case kCapabilityStateMenuBackOnly:
 			return "a settings screen";
+		case kCapabilityStateMenuBackOnly:
+			return "a menu screen";
 		case kCapabilityStateDialog:
 			return "a confirmation dialog";
 		// Named but not announced through this path: the branch that registers
@@ -813,14 +814,14 @@ void RefreshPrototypeActionState() {
 		if (ScreenGallery::ReadPayload(payload)) {
 			SyncCapabilities(kCapabilityStateGallery, payload);
 		} else if (SyncedCapabilityKind() != kCapabilityStateGallery) {
-			SyncScreenByControls(stateChanged);
+			SyncCapabilities(kCapabilityStateBare);
 		}
 	} else if (screen.state == "backlog") {
 		int payload = 0;
 		if (ScreenBacklog::ReadPayload(payload)) {
 			SyncCapabilities(kCapabilityStateBacklog, payload);
 		} else {
-			SyncScreenByControls(stateChanged);
+			SyncCapabilities(kCapabilityStateBare);
 		}
 	} else {
 		SyncScreenByControls(stateChanged);
