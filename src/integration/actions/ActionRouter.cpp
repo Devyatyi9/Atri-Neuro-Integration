@@ -237,6 +237,11 @@ void HandleNeuroAction(std::string const &id,
 		}
 	} guard{answersModal, mayOpenModal, episode};
 
+	if (name == "go_back" || name == "return_to_title" ||
+	    name == "jump_to_line" || name == "save_backlog_voice") {
+		ScreenBacklog::ForgetScroll();
+	}
+
 	// Every action belongs to the screen that offers it, and each module answers
 	// for its own names. An action nobody claims is answered here rather than
 	// left silent: the specification asks for a failing result on an unknown
