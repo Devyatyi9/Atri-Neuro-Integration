@@ -533,7 +533,7 @@ neurosdk_error_e ProcessMessages(neurosdk_message_t *messages, int count) {
 					Log("[Neuro] Re-registering current actions\n");
 					{
 						std::lock_guard<std::mutex> lock(g_ActionsMutex);
-						QueueActionsSnapshot({g_RegisteredActions, {}});
+						QueueActionsSnapshot({g_RegisteredActions, {}}, false);
 					}
 					break;
 				case NeuroSDK_MessageKind_StartupAcknowledgement: {
@@ -719,7 +719,15 @@ bool CreateSession() {
 
 void NeuroPollThread() {
 	struct AliveGuard {
+		bool released = false;
 		~AliveGuard() {
+			if (released) {
+				return;
+			}
+			g_NeuroConnected.store(false, std::memory_order_release);
+			g_NeuroReady.store(false, std::memory_order_release);
+			DestroyContext();
+			ClearOutboundQueues();
 			std::lock_guard<std::mutex> lock(g_PollThreadLifecycleMutex);
 			g_PollThreadAlive = false;
 		}
@@ -731,6 +739,7 @@ void NeuroPollThread() {
 			std::lock_guard<std::mutex> lock(g_PollThreadLifecycleMutex);
 			if (!g_NeuroPollThreadRunning.load(std::memory_order_acquire)) {
 				g_PollThreadAlive = false;
+				aliveGuard.released = true;
 				break;
 			}
 		}
@@ -804,10 +813,6 @@ void NeuroPollThread() {
 			        : NextBackoff(backoffMs);
 		}
 	}
-	g_NeuroConnected.store(false, std::memory_order_release);
-	g_NeuroReady.store(false, std::memory_order_release);
-	DestroyContext();
-	ClearOutboundQueues();
 	Log("[Neuro] Poll thread stopped\n");
 }
 }  // namespace
@@ -930,6 +935,19 @@ bool NeuroSendContext(char const *message, bool silent) {
 	return true;
 }
 
+std::string TruncateUtf8(char const *text, size_t maxBytes) {
+	std::string out(text);
+	if (out.size() <= maxBytes) {
+		return out;
+	}
+	size_t cut = maxBytes;
+	while (cut > 0 && (static_cast<unsigned char>(out[cut]) & 0xC0) == 0x80) {
+		--cut;
+	}
+	out.resize(cut);
+	return out;
+}
+
 bool NeuroSendSpeechStarted(char const *speaker,
                             char const *text,
                             int durationMs,
@@ -939,8 +957,8 @@ bool NeuroSendSpeechStarted(char const *speaker,
 	}
 	OutboundContext entry;
 	entry.kind = NeuroSDK_MessageKind_SpeechStarted;
-	entry.speaker = speaker;
-	entry.message = text;
+	entry.speaker = TruncateUtf8(speaker, 200);
+	entry.message = TruncateUtf8(text, 4000);
 	entry.durationMs = durationMs < 0                      ? 0
 	                   : durationMs > kMaxSpeechDurationMs ? kMaxSpeechDurationMs
 	                                                       : durationMs;

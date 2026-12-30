@@ -520,6 +520,7 @@ void PollScroll() {
 }
 
 void SendEnteringContext() {
+	g_ScrollPending.store(false, std::memory_order_release);
 	int total = 0;
 	if (ProbeBacklogBlockCount(total) && total > 0) {
 		// Named for what is on screen: the backlog opens on whichever mode it

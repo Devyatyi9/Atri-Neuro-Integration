@@ -44,6 +44,7 @@ void ApplyConfig() {
 		if (g_Installed.load()) {
 			ExecuteTJSAsync(
 			    L"typeof global.neuroTitleOverlay == 'Object' && "
+			    L"isvalid global.neuroTitleOverlay && "
 			    L"global.neuroTitleOverlay.leave()",
 			    TJSExecMode::Expression);
 		}
