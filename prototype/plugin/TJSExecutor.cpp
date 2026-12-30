@@ -267,10 +267,12 @@ static std::shared_ptr<TJSSyncCallData> TakeNextTJSSyncCall() {
 		if (it == g_TJSSyncCalls.end()) {
 			continue;
 		}
-		// Return a copy: the caller will execute and signal, but the original
-		// shared_ptr stays alive in the map until ExecuteTJSSync completes its
-		// wait.
-		return it->second;
+		// Erase on take so CancelTJSSyncCalls cannot signal a call that is
+		// already running on the main thread; the caller's shared_ptr keeps it
+		// alive until ExecuteTJSSync finishes waiting.
+		std::shared_ptr<TJSSyncCallData> call = std::move(it->second);
+		g_TJSSyncCalls.erase(it);
+		return call;
 	}
 	return nullptr;
 }

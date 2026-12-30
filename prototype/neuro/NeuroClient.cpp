@@ -121,8 +121,8 @@ NeuroSessionHandler g_SessionHandler = nullptr;
 
 void LogError(char const *operation, neurosdk_error_e error) {
 	char message[256];
-	sprintf_s(message, "[Neuro] %s: %s\n", operation,
-	          neurosdk_error_string(error));
+	std::snprintf(message, sizeof(message), "[Neuro] %s: %s\n", operation,
+	              neurosdk_error_string(error));
 	Log(message);
 }
 
@@ -145,14 +145,21 @@ void NeuroLogCallback(neurosdk_severity_e severity,
 			severityName = "error";
 			break;
 	}
-	char log[1024];
-	sprintf_s(log, "[NeuroSDK %s] %s\n", severityName,
-	          message ? message : "(null)");
-	Log(log);
+	std::string log = "[NeuroSDK ";
+	log += severityName;
+	log += "] ";
+	log += message ? message : "(null)";
+	log += "\n";
+	Log(log.c_str());
 }
 
-bool SleepUntilRetry(unsigned int milliseconds) {
+std::mutex g_PollThreadLifecycleMutex;
+std::atomic<unsigned long long> g_ConnectGeneration(0);
+bool g_PollThreadAlive = false;
+
+bool SleepUntilRetry(unsigned int milliseconds, unsigned long long generation) {
 	while (g_NeuroPollThreadRunning.load(std::memory_order_acquire) &&
+	       g_ConnectGeneration.load(std::memory_order_acquire) == generation &&
 	       milliseconds > 0) {
 		unsigned int const interval = milliseconds > 100 ? 100 : milliseconds;
 		Sleep(interval);
@@ -211,31 +218,41 @@ struct ActionSnapshot {
 	std::vector<std::string> previousNames;
 };
 
-void QueueActionsSnapshot(ActionSnapshot snapshot) {
+void QueueActionsSnapshot(ActionSnapshot snapshot, bool dropForces = true) {
 	OutboundMessage message = {};
 	message.isActionsSnapshot = true;
 	message.actionNames = std::move(snapshot.previousNames);
 	message.actions = std::move(snapshot.actions);
 	std::lock_guard<std::mutex> lock(g_OutboundMessagesMutex);
-	for (size_t index = 0; index < g_OutboundMessages.size(); ++index) {
-		if (!g_OutboundMessages[index].isActionsSnapshot) {
-			continue;
+	// Preserve previousNames from the earliest pending snapshot so the server
+	// unregisters the set it last saw, and drop any superseded snapshots (and
+	// forces targeting the replaced set unless re-registering in place).
+	for (OutboundMessage const &entry : g_OutboundMessages) {
+		if (entry.isActionsSnapshot) {
+			message.actionNames = entry.actionNames;
+			break;
 		}
-		// Keep the names from the first pending snapshot: they represent the
-		// server-visible set, while the replacement carries only the newest state.
-		message.actionNames = g_OutboundMessages[index].actionNames;
-		g_OutboundMessages[index] = std::move(message);
-		g_OutboundMessages.erase(
-		    std::remove_if(
-		        g_OutboundMessages.begin() + static_cast<std::ptrdiff_t>(index) + 1,
-		        g_OutboundMessages.end(),
-		        [](OutboundMessage const &entry) {
-			        return entry.isActionsSnapshot;
-		        }),
-		    g_OutboundMessages.end());
-		return;
 	}
+	g_OutboundMessages.erase(
+	    std::remove_if(g_OutboundMessages.begin(), g_OutboundMessages.end(),
+	                   [dropForces](OutboundMessage const &entry) {
+		                   return entry.isActionsSnapshot ||
+		                          (dropForces &&
+		                           entry.kind == NeuroSDK_MessageKind_ActionsForce);
+	                   }),
+	    g_OutboundMessages.end());
 	MakeRoomForOutboundMessage();
+	if (!dropForces) {
+		auto firstForce =
+		    std::find_if(g_OutboundMessages.begin(), g_OutboundMessages.end(),
+		                 [](OutboundMessage const &entry) {
+			                 return entry.kind == NeuroSDK_MessageKind_ActionsForce;
+		                 });
+		if (firstForce != g_OutboundMessages.end()) {
+			g_OutboundMessages.insert(firstForce, std::move(message));
+			return;
+		}
+	}
 	g_OutboundMessages.push_back(std::move(message));
 }
 
@@ -725,21 +742,44 @@ bool CreateSession() {
 }
 
 void NeuroPollThread() {
+	struct AliveGuard {
+		~AliveGuard() {
+			std::lock_guard<std::mutex> lock(g_PollThreadLifecycleMutex);
+			g_PollThreadAlive = false;
+		}
+	} aliveGuard;
 	unsigned int backoffMs = kReconnectInitialMs;
 	Log("[Neuro] Poll thread started\n");
-	while (g_NeuroPollThreadRunning.load(std::memory_order_acquire)) {
-		g_NeuroReady.store(false, std::memory_order_release);
-		if (!CreateSession()) {
-			if (!SleepUntilRetry(backoffMs)) {
+	for (;;) {
+		{
+			std::lock_guard<std::mutex> lock(g_PollThreadLifecycleMutex);
+			if (!g_NeuroPollThreadRunning.load(std::memory_order_acquire)) {
+				g_PollThreadAlive = false;
 				break;
 			}
-			backoffMs = NextBackoff(backoffMs);
+		}
+		unsigned long long const generation =
+		    g_ConnectGeneration.load(std::memory_order_acquire);
+		g_NeuroReady.store(false, std::memory_order_release);
+		if (!CreateSession()) {
+			if (g_ConnectGeneration.load(std::memory_order_acquire) != generation) {
+				backoffMs = kReconnectInitialMs;
+				continue;
+			}
+			if (!SleepUntilRetry(backoffMs, generation)) {
+				continue;
+			}
+			backoffMs =
+			    g_ConnectGeneration.load(std::memory_order_acquire) != generation
+			        ? kReconnectInitialMs
+			        : NextBackoff(backoffMs);
 			continue;
 		}
 		backoffMs = kReconnectInitialMs;
 
 		neurosdk_error_e error = NeuroSDK_None;
 		while (g_NeuroPollThreadRunning.load(std::memory_order_acquire) &&
+		       g_ConnectGeneration.load(std::memory_order_acquire) == generation &&
 		       error == NeuroSDK_None) {
 			neurosdk_message_t *messages = nullptr;
 			int count = 0;
@@ -789,12 +829,19 @@ void NeuroPollThread() {
 		g_NeuroReady.store(false, std::memory_order_release);
 		DestroyContext();
 		ClearOutboundQueues();
+		if (g_ConnectGeneration.load(std::memory_order_acquire) != generation) {
+			backoffMs = kReconnectInitialMs;
+			continue;
+		}
 		if (g_NeuroPollThreadRunning.load(std::memory_order_acquire)) {
 			LogError("Disconnected", error);
-			if (!SleepUntilRetry(backoffMs)) {
-				break;
+			if (!SleepUntilRetry(backoffMs, generation)) {
+				continue;
 			}
-			backoffMs = NextBackoff(backoffMs);
+			backoffMs =
+			    g_ConnectGeneration.load(std::memory_order_acquire) != generation
+			        ? kReconnectInitialMs
+			        : NextBackoff(backoffMs);
 		}
 	}
 	g_NeuroConnected.store(false, std::memory_order_release);
@@ -803,10 +850,6 @@ void NeuroPollThread() {
 	ClearOutboundQueues();
 	Log("[Neuro] Poll thread stopped\n");
 }
-}  // namespace
-
-namespace {
-std::mutex g_PollThreadLifecycleMutex;
 }  // namespace
 
 void NeuroSetActionHandler(NeuroActionHandler handler) {
@@ -820,13 +863,6 @@ void NeuroSetSessionHandler(NeuroSessionHandler handler) {
 }
 
 bool NeuroConnect(char const *url, char const *gameName) {
-	std::lock_guard<std::mutex> lifecycleLock(g_PollThreadLifecycleMutex);
-	if (g_NeuroPollThreadRunning.exchange(true, std::memory_order_acq_rel)) {
-		return true;
-	}
-	if (g_NeuroPollThread.joinable()) {
-		g_NeuroPollThread.join();
-	}
 	{
 		std::lock_guard<std::mutex> lock(g_ConfigurationMutex);
 		if (url && *url) {
@@ -839,6 +875,17 @@ bool NeuroConnect(char const *url, char const *gameName) {
 			g_NeuroGameName = gameName;
 		}
 	}
+	std::lock_guard<std::mutex> lifecycleLock(g_PollThreadLifecycleMutex);
+	g_ConnectGeneration.fetch_add(1, std::memory_order_acq_rel);
+	g_NeuroPollThreadRunning.store(true, std::memory_order_release);
+	if (g_PollThreadAlive) {
+		return true;
+	}
+	if (g_NeuroPollThread.joinable()) {
+		// Never join here: NeuroConnect may be called from the game's main thread.
+		g_NeuroPollThread.detach();
+	}
+	g_PollThreadAlive = true;
 	g_NeuroPollThread =
 	    std::thread([] { RunThreadGuarded("neuro poll", NeuroPollThread); });
 	return true;
@@ -880,10 +927,17 @@ void NeuroDropLink(unsigned int afterMs) {
 }
 
 void NeuroDisconnect() {
-	std::lock_guard<std::mutex> lifecycleLock(g_PollThreadLifecycleMutex);
-	g_NeuroPollThreadRunning.store(false, std::memory_order_release);
-	if (g_NeuroPollThread.joinable()) {
-		g_NeuroPollThread.join();
+	std::thread threadToJoin;
+	{
+		std::lock_guard<std::mutex> lifecycleLock(g_PollThreadLifecycleMutex);
+		g_NeuroPollThreadRunning.store(false, std::memory_order_release);
+		g_ConnectGeneration.fetch_add(1, std::memory_order_acq_rel);
+		if (g_NeuroPollThread.joinable()) {
+			threadToJoin = std::move(g_NeuroPollThread);
+		}
+	}
+	if (threadToJoin.joinable()) {
+		threadToJoin.join();
 	}
 	g_NeuroConnected.store(false, std::memory_order_release);
 	g_NeuroReady.store(false, std::memory_order_release);
@@ -916,6 +970,9 @@ bool NeuroSendContext(char const *message, bool silent) {
 	entry.silent = silent;
 	{
 		std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+		if (!NeuroIsReady()) {
+			return false;
+		}
 		QueueContextEntry(std::move(entry));
 	}
 	if (g_DropLinkOnNextContext.exchange(false, std::memory_order_acq_rel)) {
@@ -942,6 +999,9 @@ bool NeuroSendSpeechStarted(char const *speaker,
 	entry.expectReply = expectReply;
 	{
 		std::lock_guard<std::mutex> lock(g_OutboundContextMutex);
+		if (!NeuroIsReady()) {
+			return false;
+		}
 		QueueSpeechEnd();
 		// The tick keeps ids apart between runs of the game, the count within one.
 		g_OpenSpeechId = "line-" + std::to_string(GetTickCount64()) + "-" +
@@ -1104,7 +1164,7 @@ bool NeuroReregisterActions() {
 		std::lock_guard<std::mutex> lock(g_ActionsMutex);
 		snapshot = g_RegisteredActions;
 	}
-	QueueActionsSnapshot({snapshot, {}});
+	QueueActionsSnapshot({snapshot, {}}, false);
 	return true;
 }
 
@@ -1133,6 +1193,12 @@ bool NeuroSendActionResult(char const *id, bool success, char const *message) {
 	msg.message = message ? message : "";
 	{
 		std::lock_guard<std::mutex> lock(g_OutboundMessagesMutex);
+		if (!NeuroIsReady()) {
+			Log(("[Neuro] Not connected, dropped the result for " + std::string(id) +
+			     "\n")
+			        .c_str());
+			return false;
+		}
 		MakeRoomForOutboundMessage();
 		g_OutboundMessages.push_back(msg);
 	}
@@ -1166,6 +1232,9 @@ bool NeuroForceAction(char const *state,
 	}
 	{
 		std::lock_guard<std::mutex> lock(g_OutboundMessagesMutex);
+		if (!NeuroIsReady()) {
+			return false;
+		}
 		MakeRoomForOutboundMessage();
 		g_OutboundMessages.push_back(msg);
 	}

@@ -467,6 +467,11 @@ void HandleCloseCgAction(std::string const &id, std::string const &data) {
 		                      "That only works on the Extra screen.");
 		return;
 	}
+	GalleryState gallery;
+	if (!ProbeGallery(gallery) || !gallery.viewOpen) {
+		NeuroSendActionResult(id.c_str(), false, "There is no picture open.");
+		return;
+	}
 	if (!DispatchGalleryExit("close_cg dispatch")) {
 		NeuroSendActionResult(
 		    id.c_str(), false,
@@ -543,6 +548,9 @@ void HandleSwitchTrackAction(std::string const &id, std::string const &data) {
 		NeuroSendActionResult(id.c_str(), false, message.c_str());
 		return;
 	}
+	std::string beforeStorage;
+	std::string beforeTitle;
+	ProbeMusicPlaying(beforeStorage, beforeTitle, "switch_track before");
 	int const button = number - firstTrack;
 	HoverGalleryItem("sitem", button, "switch_track hover");
 	if (!DispatchGalleryItem("mselect", button, "switch_track dispatch")) {
@@ -551,12 +559,18 @@ void HandleSwitchTrackAction(std::string const &id, std::string const &data) {
 		                                         : "That track did not respond.");
 		return;
 	}
-	// Read back which track the player landed on rather than trusting the
-	// press: the answer names it, and naming the wrong one would be worse
-	// than naming none.
+	// DispatchGalleryItem fires via runOnceDelayedTrigger, so poll until the
+	// playing track actually changes before reporting its title.
 	std::string storage;
 	std::string title;
-	if (!ProbeMusicPlaying(storage, title, "switch_track playing")) {
+	bool hasTrack = false;
+	WaitForScreen(
+	    [&]() {
+		    hasTrack = ProbeMusicPlaying(storage, title, "switch_track playing");
+		    return hasTrack && (storage != beforeStorage || title != beforeTitle);
+	    },
+	    kDialogSettleMs);
+	if (!hasTrack) {
 		NeuroSendActionResult(id.c_str(), true, "Switched to that track.");
 		return;
 	}

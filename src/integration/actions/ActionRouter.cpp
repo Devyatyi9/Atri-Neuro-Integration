@@ -574,9 +574,8 @@ void SyncScreenByControls(bool stateChanged) {
 	// Re-probed only when the state string changes, so sitting on a screen
 	// costs nothing beyond the one snapshot.
 	int const synced = SyncedCapabilityKind();
-	bool const settled = synced == kCapabilityStateMenu ||
-	                     synced == kCapabilityStateMenuBackOnly ||
-	                     synced == kCapabilityStateBare;
+	bool const settled =
+	    synced == kCapabilityStateMenu || synced == kCapabilityStateMenuBackOnly;
 	// Re-read every poll, not once on the way in: the seventh settings tab is
 	// not there yet when the screen is entered, so a single early sample fixes
 	// the maximum at six for as long as it stays open. The button probes below
@@ -760,7 +759,9 @@ void RefreshActionState() {
 		// the tabs move between the scenarios while the state keeps naming the
 		// first one entered.
 		int payload = 0;
-		ScreenSlots::ReadPayload(screen, payload);
+		if (!ScreenSlots::ReadPayload(screen, payload)) {
+			return;
+		}
 		if (ScreenSlots::PayloadHasEditMenu(payload)) {
 			SyncCapabilities(kCapabilityStateEditMenu, payload);
 			ForceModalOnce("edit menu", [payload]() {

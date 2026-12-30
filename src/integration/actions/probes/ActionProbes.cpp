@@ -643,10 +643,14 @@ bool DispatchChoice(int index, char const *tag) {
 	// handler to call -- the engine drives the state itself from a flag -- so
 	// the flag is raised and the button asked to redraw.
 	if (AskFormatted(L"(function(){ var layer = kag.selectLayer;"
+	                 L"if (typeof layer != 'Object' || !isvalid layer || "
+	                 L"layer.selects == void || layer.selects.count <= %d) "
+	                 L"return 0;"
 	                 L"var button = layer.selects[%d];"
-	                 L"if (!isvalid button) return 0;"
+	                 L"if (typeof button != 'Object' || !isvalid button) "
+	                 L"return 0;"
 	                 L"button.Butt_mouseOn = 1; button.update(); return 1; })()",
-	                 tag, index)) {
+	                 tag, index, index)) {
 		// A redraw, not a preview: the same short wait as the other buttons.
 		Sleep(kHoverSoundMs);
 	}
@@ -660,19 +664,25 @@ bool DispatchChoice(int index, char const *tag) {
 	// on its own after a few seconds.
 	return TakePressFormatted(
 	    L"(function(){ var layer = kag.selectLayer;"
-	    L" if (layer.selects == void || layer.selects.count <= %d) {"
+	    L" if (typeof layer != 'Object' || !isvalid layer || "
+	    L"layer.selects == void || layer.selects.count <= %d) {"
 	    L" global.__neuroChoicePending = 0; return 0; }"
 	    L" var p = typeof global.__neuroChoicePending != 'undefined'"
 	    L" ? +global.__neuroChoicePending : 0;"
 	    L" if (p > 0 && System.getTickCount() - p < 5000) return 2;"
 	    L" if (p > 0) Debug.message('[neuro] stale choice flag cleared');"
-	    L" if (!isvalid layer.selects[%d]) return 0;"
+	    L" var btn = layer.selects[%d];"
+	    L" if (typeof btn != 'Object' || !isvalid btn) return 0;"
 	    L" runOnceDelayedTrigger(function {"
+	    L" try {"
 	    L" global.__neuroChoicePending = 0;"
 	    L" var l = kag.selectLayer;"
-	    L" if (l.selects == void || l.selects.count <= %d) return;"
-	    L" var b = l.selects[%d]; if (isvalid b) l.onButtonClick(b); }"
-	    L" incontextof global);"
+	    L" if (typeof l != 'Object' || !isvalid l || l.selects == void || "
+	    L"l.selects.count <= %d) return;"
+	    L" var b = l.selects[%d];"
+	    L" if (typeof b == 'Object' && isvalid b) l.onButtonClick(b);"
+	    L" } catch (e) { global.__neuroChoicePending = 0; }"
+	    L" } incontextof global);"
 	    L" global.__neuroChoicePending = System.getTickCount();"
 	    L" return 1; })()",
 	    tag, index, index, index, index);
@@ -1175,11 +1185,13 @@ bool ProbeSlotWindow(bool voice,
 	        L"(function(){ if (typeof global.__cm_saveStore != 'Object') "
 	        L"return '';"
 	        L"var st = global.__cm_saveStore;"
+	        L"if (!isvalid st) return '';"
 	        // lastSaved is the entry the screen badges "New", -1 where the store
 	        // has none. It belongs with the window rather than with a row: it
 	        // names an entry of the whole list, which may sit on another page.
-	        L"var f = (typeof st.lastSaved != 'undefined') ? +st.lastSaved : -1;"
-	        L"try { var s = st.offset + '|' + st.page + '|' + f;"
+	        L"try { var f = (typeof st.lastSaved == 'Integer') ? +st.lastSaved : "
+	        L"-1;"
+	        L"var s = st.offset + '|' + st.page + '|' + f;"
 	        L"for (var i = 0; i < 10; i++) {"
 	        L"var idx = st.offset + i;"
 	        L"s += '\n' + (i + 1) + '\t';"

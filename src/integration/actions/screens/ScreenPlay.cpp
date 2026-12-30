@@ -609,9 +609,12 @@ bool Handle(std::string const &id,
 		                      {"quick_save", "qsave", "Saved to the quick slot.",
 		                       "Quick save is greyed out right now."});
 	} else if (name == "quick_load") {
-		HandleQuickMenuToggle(id, data,
-		                      {"quick_load", "qload", "Loading the quick save.",
-		                       "There is no quick save to load."});
+		HandleSceneStepAction(
+		    id, data,
+		    {"quick_load", "qload",
+		     "Asked to load the quick save; confirm or cancel "
+		     "the dialog.",
+		     "Loading the quick save.", "There is no quick save to load."});
 	} else if (name == "save_voice_line") {
 		HandleQuickMenuToggle(
 		    id, data,

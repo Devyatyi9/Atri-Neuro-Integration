@@ -22,14 +22,15 @@ bool AutoPause::LineEnded(AutoPauseRules const &rules,
 	m_WaitMs = rules.waitMs;
 	m_MaxWaitMs = rules.maxWaitMs;
 	// A final report that never came must not stretch every later pause.
-	if (m_Speaking && now - m_SpokeAt >= m_MaxWaitMs) {
+	if (m_Speaking && now >= m_SpokeAt && now - m_SpokeAt >= m_MaxWaitMs) {
 		m_Speaking = false;
 	}
 	return true;
 }
 
 bool AutoPause::Expired(std::uint64_t now) const {
-	return now - m_Since >= (m_Speaking ? m_MaxWaitMs : m_WaitMs);
+	return now >= m_Since &&
+	       now - m_Since >= (m_Speaking ? m_MaxWaitMs : m_WaitMs);
 }
 
 bool AutoPause::Holding(std::uint64_t now) {

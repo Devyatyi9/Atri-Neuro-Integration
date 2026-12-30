@@ -605,7 +605,7 @@ void RetryFirstRunIfReady() {
 	if (!ExecuteTJSSync(
 	        L"Neuro.execFile('neuro-assets/install/first_run.tjs', 1)", &answer,
 	        5000, TJSExecMode::Expression) ||
-	    answer == "0") {
+	    (answer != "1" && answer != "2")) {
 		return;
 	}
 	g_FirstRunChecked = true;
@@ -780,7 +780,7 @@ void RetryInstallExitHookIfReady() {
 	bool const installExecuted = ExecuteTJSSync(
 	    L"(function(){ "
 	    L"MyYesNoDialogLayer.onItemClick = function(itemName) { "
-	    L"var result = itemName == 'yes' || itemName.indexOf('\\u306f\\u3044') "
+	    L"var result = itemName == 'yes' || itemName.indexOf('\\x306f\\x3044') "
 	    L">= 0; "
 	    L"if (result && MyYesNoDialog.currentTextPart == 'AskExit') { "
 	    L"global.Neuro.beginExitShutdown(); "

@@ -151,12 +151,22 @@ void Payload() {
 		return;
 	}
 
+	// Pre-populate gOriginalWndProc before installing BootstrapWndProc so any
+	// window message arriving before SetWindowLongPtrW returns still forwards
+	// to the real window procedure.
+	// NOLINTNEXTLINE(performance-no-int-to-ptr)
+	WNDPROC const current =
+	    reinterpret_cast<WNDPROC>(GetWindowLongPtrW(gGameWindow, GWLP_WNDPROC));
+	if (current) {
+		gOriginalWndProc.store(current, std::memory_order_release);
+	}
 	// SetWindowLongPtrW stores a WNDPROC as LONG_PTR by Win32 API contract.
 	// NOLINTNEXTLINE(performance-no-int-to-ptr)
 	WNDPROC const prev = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
 	    gGameWindow, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(BootstrapWndProc)));
 	if (!prev) {
 		ReportLastError(L"SetWindowLongPtrW");
+		gOriginalWndProc.store(nullptr, std::memory_order_release);
 		TVPUninitImportStub();
 		return;
 	}

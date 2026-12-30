@@ -312,8 +312,9 @@ void HandleSaveGameAction(std::string const &id, std::string const &data) {
 		return;
 	}
 
-	// An empty slot writes immediately, so the slot turning occupied is the
-	// proof it worked. Overwriting asks first unless the game is set not to.
+	// An empty slot writes immediately unless askSave is enabled in the game's
+	// settings; overwriting asks first unless the game is set not to.
+	constexpr ULONGLONG kSaveWriteSettleMs = 600;
 	bool written = false;
 	if (occupied) {
 		if (WaitForScreen([&]() { return ProbeDialogVisible("save_game asked"); },
@@ -325,9 +326,26 @@ void HandleSaveGameAction(std::string const &id, std::string const &data) {
 		}
 		written = ProbeBookmarkExists(index, "save_game written");
 	} else {
-		written = WaitForScreen(
-		    [&]() { return ProbeBookmarkExists(index, "save_game written"); },
-		    kDialogSettleMs);
+		bool asked = false;
+		WaitForScreen(
+		    [&]() {
+			    if (ProbeDialogVisible("save_game asked")) {
+				    asked = true;
+				    return true;
+			    }
+			    if (ProbeBookmarkExists(index, "save_game written")) {
+				    written = true;
+				    return true;
+			    }
+			    return false;
+		    },
+		    kSaveWriteSettleMs);
+		if (asked) {
+			NeuroSendActionResult(id.c_str(), true,
+			                      "Confirm or cancel the dialog to save to that "
+			                      "slot.");
+			return;
+		}
 	}
 	if (!written) {
 		NeuroSendActionResult(id.c_str(), false, "The save did not go through.");
@@ -358,7 +376,17 @@ void HandleSaveVoiceToSlotAction(std::string const &id,
 	}
 
 	int position = -1;
-	if (!ParseSlot(id, data, "save_voice_to_slot", position)) {
+	int index = -1;
+	if (!ParseSlot(id, data, "save_voice_to_slot", position, &index)) {
+		return;
+	}
+	if (!GetPluginConfig().AllowSaveOverwrite &&
+	    ProbeVoiceExists(index, "save_voice_to_slot occupied")) {
+		NeuroSendActionResult(
+		    id.c_str(), false,
+		    "That slot already holds a kept voice line, and overwriting is "
+		    "switched off in the plugin's settings. Pick an empty slot, or ask "
+		    "Vedal to switch it on.");
 		return;
 	}
 
@@ -435,13 +463,19 @@ void HandleChooseDestinationAction(std::string const &id,
 	if (!ParseSlot(id, data, "choose_destination", position, &index)) {
 		return;
 	}
-	if (!GetPluginConfig().AllowSaveOverwrite &&
-	    ProbeBookmarkExists(index, "choose_destination occupied")) {
+	bool const voice = ProbeScenarioIs(kVoiceScenario, "choose_destination mode");
+	bool const occupied =
+	    voice ? ProbeVoiceExists(index, "choose_destination occupied")
+	          : ProbeBookmarkExists(index, "choose_destination occupied");
+	if (!GetPluginConfig().AllowSaveOverwrite && occupied) {
 		NeuroSendActionResult(
 		    id.c_str(), false,
-		    "That slot already holds a save, and overwriting is switched "
-		    "off in the plugin's settings. Pick an empty slot, or ask "
-		    "Vedal to switch it on.");
+		    voice ? "That slot already holds a kept voice line, and overwriting is "
+		            "switched off in the plugin's settings. Pick an empty slot, or "
+		            "ask Vedal to switch it on."
+		          : "That slot already holds a save, and overwriting is switched "
+		            "off in the plugin's settings. Pick an empty slot, or ask "
+		            "Vedal to switch it on.");
 		return;
 	}
 	if (!PressSlot(position, "choose_destination")) {
@@ -868,43 +902,45 @@ void SendWindowContext(std::string const &opening,
 	if (message == g_LastAnnouncement) {
 		return;
 	}
-	g_LastAnnouncement = message;
-	NeuroSendContext(message.c_str(), false);
+	if (NeuroSendContext(message.c_str(), false)) {
+		g_LastAnnouncement = message;
+	}
 }
 
 // Read every poll while a save screen is up: switching tabs is what changes the
 // bar, and it happens while the screen stays open.
-int ReadPayloadValue(bool editMenuOpen) {
+bool ReadPayloadValue(bool editMenuOpen, int &out) {
 	// While the menu stands, the screen behind it is asleep and its own reading
 	// says nothing about what can be pressed. The menu is the whole payload.
 	if (editMenuOpen) {
 		int shown = 0;
 		int items = 0;
 		if (!ProbeEditMenuItems(shown, items, "edit menu payload")) {
-			return 0;
+			return false;
 		}
 		SlotPayload value;
 		value.editMenuOpen = true;
 		value.editItems = items;
 		value.editItemsShown = shown;
-		return PackSlotPayload(value);
+		out = PackSlotPayload(value);
+		return true;
 	}
 
 	int visible = 0;
 	int enabled = 0;
 	if (!ProbeSaveTabs(visible, enabled)) {
-		return 0;
+		return false;
 	}
 	int copyMode = 0;
 	if (!ProbeCopyMode(copyMode, "copy mode")) {
-		return 0;
+		return false;
 	}
 	int base = 0;
 	int page = 0;
 	// Same treatment as the tab bar above: a window that cannot be read is not
 	// a window on page zero, and must not be folded into the payload as one.
 	if (!ProbeSaveWindow(base, page)) {
-		return 0;
+		return false;
 	}
 	int const pages = ProbeSavePageCount();
 	SlotPayload value;
@@ -913,7 +949,8 @@ int ReadPayloadValue(bool editMenuOpen) {
 	value.pageCount = pages;
 	value.page = page;
 	value.copyMode = copyMode;
-	return PackSlotPayload(value);
+	out = PackSlotPayload(value);
+	return true;
 }
 
 // The tab bar is the same on all three modes, so its action is built in one
@@ -1305,8 +1342,7 @@ bool PayloadHasEditMenu(int payload) {
 }
 
 bool ReadPayload(ScreenSnapshot const &screen, int &payload) {
-	payload = ReadPayloadValue(screen.editMenuReady);
-	return true;
+	return ReadPayloadValue(screen.editMenuReady, payload);
 }
 
 }  // namespace ScreenSlots

@@ -56,21 +56,26 @@ void ApplyConfig() {
 }
 
 void NoteScreen(std::string const &state, bool ready) {
+	if (state.empty()) {
+		return;
+	}
 	if (state != g_LastState) {
 		// Leaving the title for a menu, the picture waits on the pages so it is
 		// back before the title fades in again. Reaching the game drops it,
 		// whichever way the game was reached: a save loaded from the title's
 		// load screen passes through a menu first, and a picture left waiting
 		// there would come back at once instead of being shown anew.
-		if (!state.empty() && GetPluginConfig().TitleOverlay) {
+		if (GetPluginConfig().TitleOverlay) {
 			if (state == "game") {
 				ExecuteTJSAsync(
 				    L"typeof global.neuroTitleOverlay == 'Object' && "
+				    L"isvalid global.neuroTitleOverlay && "
 				    L"global.neuroTitleOverlay.leave()",
 				    TJSExecMode::Expression);
 			} else if (g_LastState == "title") {
 				ExecuteTJSAsync(
 				    L"typeof global.neuroTitleOverlay == 'Object' && "
+				    L"isvalid global.neuroTitleOverlay && "
 				    L"global.neuroTitleOverlay.watch()",
 				    TJSExecMode::Expression);
 			}
@@ -99,6 +104,7 @@ void NoteScreen(std::string const &state, bool ready) {
 		if (picture != g_Picture) {
 			g_Picture = picture;
 			ExecuteTJSAsync((L"typeof global.neuroTitleOverlay == 'Object' && "
+			                 L"isvalid global.neuroTitleOverlay && "
 			                 L"global.neuroTitleOverlay.setPicture('" +
 			                 widePicture + L"')")
 			                    .c_str(),
@@ -114,6 +120,7 @@ void NoteScreen(std::string const &state, bool ready) {
 	g_SawGame = false;
 	std::wstring code =
 	    L"typeof global.neuroTitleOverlay == 'Object' && "
+	    L"isvalid global.neuroTitleOverlay && "
 	    L"global.neuroTitleOverlay.arm('";
 	code += widePicture;
 	code += instant ? L"', true)" : L"')";
