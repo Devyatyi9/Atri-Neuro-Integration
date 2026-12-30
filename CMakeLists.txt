@@ -180,7 +180,7 @@ if(NOT ATRI_BUILD_PROTOTYPE OR ATRI_CONFIGURE_ALL_TARGETS)
         "Neuro-Integration.dll"
         "ATRI Neuro Integration"
         "ATRI Neuro Integration"
-        "1.0.1.0"
+        "1.0.2.0"
     )
 
     enable_testing()
