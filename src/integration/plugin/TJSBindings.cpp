@@ -744,6 +744,28 @@ void ResetFlatVoiceState() {
 	g_ResetFlatVoiceRequested.store(true, std::memory_order_release);
 }
 
+tjs_error TJS_INTF_METHOD NeuroTitleOverlayTransition(tTJSVariant *result,
+                                                      tjs_int numparams,
+                                                      tTJSVariant **param,
+                                                      iTJSDispatch2 *objthis) {
+	(void)numparams;
+	(void)param;
+	(void)objthis;
+	auto const &config = GetPluginConfig();
+	bool const withSound = config.AudioContext && config.AudioContextSounds;
+	char const *const message =
+	    withSound
+	        ? "With a soft airy shimmer of particles over a warm, calm chord "
+	          "blending into the title music, the title screen portrait "
+	          "dissolves from Atri into you."
+	        : "The title screen portrait dissolves from Atri into you.";
+	bool const sent = NeuroSendContext(message, true);
+	if (result) {
+		*result = sent ? 1 : 0;
+	}
+	return TJS_S_OK;
+}
+
 NCB_ATTACH_FUNCTION(getVersion, Neuro, NeuroGetVersion);
 NCB_ATTACH_FUNCTION(mountAssets, Neuro, NeuroMountAssets);
 NCB_ATTACH_FUNCTION(beginExitShutdown, Neuro, NeuroBeginExitShutdown);
@@ -752,6 +774,7 @@ NCB_ATTACH_FUNCTION(disconnect, Neuro, NeuroDisconnectClient);
 NCB_ATTACH_FUNCTION(isConnected, Neuro, NeuroClientConnected);
 NCB_ATTACH_FUNCTION(isReady, Neuro, NeuroClientReady);
 NCB_ATTACH_FUNCTION(sendContextFromTJS, Neuro, NeuroSendContextFromTJS);
+NCB_ATTACH_FUNCTION(titleOverlayTransition, Neuro, NeuroTitleOverlayTransition);
 NCB_ATTACH_FUNCTION(voiceStarted, Neuro, NeuroVoiceStarted);
 NCB_ATTACH_FUNCTION(voiceStopped, Neuro, NeuroVoiceStopped);
 NCB_ATTACH_FUNCTION(lineShown, Neuro, NeuroLineShown);

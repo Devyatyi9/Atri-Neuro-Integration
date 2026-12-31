@@ -1463,7 +1463,31 @@ NCB_ATTACH_FUNCTION(option, Neuro, NeuroOption);
 NCB_ATTACH_FUNCTION(getCurrentContext, Neuro, NeuroGetCurrentContext);
 NCB_ATTACH_FUNCTION(buildVoiceMap, Neuro, NeuroBuildVoiceMap);
 NCB_ATTACH_FUNCTION(execFile, Neuro, NeuroExecFile);
+static tjs_error TJS_INTF_METHOD
+NeuroTitleOverlayTransition(tTJSVariant *result,
+                            tjs_int numparams,
+                            tTJSVariant **param,
+                            iTJSDispatch2 *objthis) {
+	(void)numparams;
+	(void)param;
+	(void)objthis;
+	auto const &config = GetPluginConfig();
+	bool const withSound = config.AudioContext && config.AudioContextSounds;
+	char const *const message =
+	    withSound
+	        ? "With a soft airy shimmer of particles over a warm, calm chord "
+	          "blending into the title music, the title screen portrait "
+	          "dissolves from Atri into you."
+	        : "The title screen portrait dissolves from Atri into you.";
+	bool const sent = NeuroSendContext(message, true);
+	if (result) {
+		*result = sent ? 1 : 0;
+	}
+	return TJS_S_OK;
+}
+
 NCB_ATTACH_FUNCTION(syncNotebookUnlock, Neuro, NeuroSyncNotebookUnlock);
+NCB_ATTACH_FUNCTION(titleOverlayTransition, Neuro, NeuroTitleOverlayTransition);
 
 static bool g_FirstRunChecked = false;
 

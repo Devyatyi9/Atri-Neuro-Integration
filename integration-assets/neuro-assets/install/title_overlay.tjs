@@ -436,6 +436,10 @@ class NeuroTitleOverlay {
 		if (soundPending) {
 			soundPending = false;
 			playSound();
+			if (!manual && typeof global.Neuro == "Object" &&
+			    typeof global.Neuro.titleOverlayTransition == "Object") {
+				global.Neuro.titleOverlayTransition();
+			}
 		}
 		if (!pt.visible) {
 			pt.genratio = 0;
